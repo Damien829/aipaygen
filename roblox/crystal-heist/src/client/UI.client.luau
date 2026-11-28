@@ -1,0 +1,783 @@
+-- The whole UI, built in code: HUD, lock button, heist alerts, feed, event banners,
+-- panels (Base / Shop / Daily / How to play), offers and floating text.
+local Debris = game:GetService("Debris")
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+
+local player = Players.LocalPlayer
+
+local BG = Color3.fromRGB(22, 24, 40)
+local CARD = Color3.fromRGB(38, 42, 70)
+local ACCENT = Color3.fromRGB(98, 126, 255)
+local GOLD = Color3.fromRGB(255, 205, 70)
+local GREEN = Color3.fromRGB(70, 210, 120)
+local RED = Color3.fromRGB(235, 60, 80)
+local GRAY = Color3.fromRGB(90, 90, 110)
+local PURPLE = Color3.fromRGB(170, 90, 255)
+local WHITE = Color3.new(1, 1, 1)
+local FONT = Enum.Font.FredokaOne
+
+local state = nil
+local stateAt = os.clock()
+
+-- Helpers ----------------------------------------------------------------------
+local function new(class, props, kids)
+	local inst = Instance.new(class)
+	local parent
+	for k, v in props or {} do
+		if k == "Parent" then
+			parent = v
+		else
+			inst[k] = v
+		end
+	end
+	for _, kid in kids or {} do
+		kid.Parent = inst
+	end
+	inst.Parent = parent
+	return inst
+end
+
+local function corner(radius)
+	return new("UICorner", { CornerRadius = UDim.new(0, radius or 8) })
+end
+
+local function label(props)
+	props.BackgroundTransparency = props.BackgroundTransparency or 1
+	props.Font = props.Font or FONT
+	props.TextColor3 = props.TextColor3 or WHITE
+	props.TextSize = props.TextSize or 16
+	return new("TextLabel", props)
+end
+
+local function button(text, color, size, parent)
+	return new("TextButton", {
+		Text = text,
+		Font = FONT,
+		TextSize = 18,
+		TextColor3 = WHITE,
+		BackgroundColor3 = color,
+		Size = size,
+		Parent = parent,
+	}, { corner(10), new("UIStroke", { Thickness = 2, Color = color:Lerp(Color3.new(0, 0, 0), 0.4), ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+end
+
+local function sound(speed, volume)
+	local s = Instance.new("Sound")
+	s.SoundId = "rbxasset://sounds/electronicpingshort.wav"
+	s.PlaybackSpeed = speed or 1
+	s.Volume = volume or 0.5
+	s.Parent = SoundService
+	s:Play()
+	Debris:AddItem(s, 3)
+end
+
+local function serverNow()
+	return Workspace:GetServerTimeNow()
+end
+
+local gui = new("ScreenGui", {
+	Name = "HeistUI",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = false,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Parent = player:WaitForChild("PlayerGui"),
+})
+
+-- Toast ------------------------------------------------------------------------------
+local toastLabel = label({
+	Size = UDim2.fromOffset(520, 40),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 12),
+	BackgroundColor3 = BG,
+	BackgroundTransparency = 1,
+	TextTransparency = 1,
+	TextSize = 18,
+	TextWrapped = true,
+	ZIndex = 20,
+	Parent = gui,
+})
+corner(10).Parent = toastLabel
+local toastToken = 0
+local function toast(text)
+	toastToken += 1
+	local token = toastToken
+	toastLabel.Text = text
+	toastLabel.TextTransparency = 0
+	toastLabel.BackgroundTransparency = 0.15
+	task.delay(3, function()
+		if token == toastToken then
+			TweenService:Create(toastLabel, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
+		end
+	end)
+end
+
+-- Event banner (big title in the middle-top) ------------------------------------------
+local banner = new("Frame", {
+	Size = UDim2.fromOffset(560, 96),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 60),
+	BackgroundColor3 = BG,
+	BackgroundTransparency = 0.1,
+	Visible = false,
+	ZIndex = 15,
+	Parent = gui,
+}, { corner(14), new("UIStroke", { Thickness = 3, Color = GOLD }), new("UIScale", { Scale = 1 }) })
+local bannerTitle = label({ Size = UDim2.new(1, 0, 0, 50), TextSize = 40, TextColor3 = GOLD, ZIndex = 16, Parent = banner })
+local bannerText = label({
+	Size = UDim2.new(1, -20, 0, 40), Position = UDim2.fromOffset(10, 50), TextSize = 18, TextWrapped = true, ZIndex = 16, Parent = banner,
+})
+local bannerToken = 0
+local function showBanner(title, text, color, seconds)
+	bannerToken += 1
+	local token = bannerToken
+	bannerTitle.Text = title
+	bannerTitle.TextColor3 = color or GOLD
+	banner.UIStroke.Color = color or GOLD
+	bannerText.Text = text or ""
+	banner.Visible = true
+	banner.UIScale.Scale = 0.3
+	TweenService:Create(banner.UIScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	task.delay(seconds or 5, function()
+		if token == bannerToken then
+			banner.Visible = false
+		end
+	end)
+end
+
+-- Feed (left side) ------------------------------------------------------------------------
+local feed = new("Frame", {
+	Size = UDim2.fromOffset(330, 170),
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 12, 0.5, 30),
+	BackgroundTransparency = 1,
+	Parent = gui,
+}, {
+	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 4) }),
+})
+local feedOrder = 0
+local function addFeed(text, color)
+	feedOrder += 1
+	local line = label({
+		Size = UDim2.new(1, 0, 0, 26),
+		Text = text,
+		TextColor3 = color or WHITE,
+		TextSize = 15,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		BackgroundColor3 = BG,
+		BackgroundTransparency = 0.35,
+		LayoutOrder = feedOrder,
+		Parent = feed,
+	})
+	corner(6).Parent = line
+	new("UIPadding", { PaddingLeft = UDim.new(0, 8), Parent = line })
+	local lines = {}
+	for _, child in feed:GetChildren() do
+		if child:IsA("TextLabel") then
+			table.insert(lines, child)
+		end
+	end
+	table.sort(lines, function(a, b)
+		return a.LayoutOrder < b.LayoutOrder
+	end)
+	while #lines > 5 do
+		table.remove(lines, 1):Destroy()
+	end
+	task.delay(14, function()
+		if line.Parent then
+			TweenService:Create(line, TweenInfo.new(0.6), { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
+			Debris:AddItem(line, 0.7)
+		end
+	end)
+end
+
+-- Alarm: red flashing border when someone robs you ------------------------------------------
+-- The stroke draws outside the frame, so inset the frame by the stroke's thickness to keep it on screen.
+local alarm = new("Frame", {
+	Size = UDim2.new(1, -36, 1, -36),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	BackgroundTransparency = 1,
+	Visible = false,
+	ZIndex = 1,
+	Parent = gui,
+}, { new("UIStroke", { Thickness = 18, Color = RED, Transparency = 0.2 }) })
+local alarmToken = 0
+local function flashAlarm()
+	alarmToken += 1
+	local token = alarmToken
+	alarm.Visible = true
+	task.spawn(function()
+		for i = 1, 6 do
+			if token ~= alarmToken then
+				return
+			end
+			alarm.UIStroke.Transparency = i % 2 == 0 and 0.7 or 0.1
+			if i % 2 == 1 then
+				sound(1.6, 0.6)
+			end
+			task.wait(0.35)
+		end
+		if token == alarmToken then
+			alarm.Visible = false
+		end
+	end)
+end
+
+-- Carry status -------------------------------------------------------------------------------
+local carryLabel = label({
+	Size = UDim2.fromOffset(520, 44),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 164),
+	BackgroundColor3 = Color3.fromRGB(120, 20, 40),
+	BackgroundTransparency = 0.15,
+	TextSize = 20,
+	Visible = false,
+	Parent = gui,
+})
+corner(10).Parent = carryLabel
+local function refreshCarry()
+	local carrying = player:GetAttribute("Carrying")
+	carryLabel.Visible = carrying ~= nil
+	if carrying then
+		carryLabel.Text = "Carrying " .. carrying .. "! Follow the green beam home!"
+	end
+end
+player:GetAttributeChangedSignal("Carrying"):Connect(refreshCarry)
+
+-- Floating world text --------------------------------------------------------------------------
+local function floatText(position, text, color, size)
+	local anchor = Instance.new("Part")
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.one * 0.1
+	anchor.Position = position + Vector3.new(0, 3, 0)
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(size or 160, (size or 160) / 4)
+	bb.AlwaysOnTop = true
+	bb.Adornee = anchor
+	local lbl = label({ Size = UDim2.fromScale(1, 1), Text = text, TextColor3 = color or GOLD, TextScaled = true, TextStrokeTransparency = 0.2, Parent = bb })
+	bb.Parent = anchor
+	anchor.Parent = workspace
+	TweenService:Create(anchor, TweenInfo.new(1), { Position = anchor.Position + Vector3.new(0, 5, 0) }):Play()
+	TweenService:Create(lbl, TweenInfo.new(1), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	Debris:AddItem(anchor, 1.1)
+end
+
+local function shake(strength, seconds)
+	local camera = workspace.CurrentCamera
+	local stop = os.clock() + seconds
+	task.spawn(function()
+		while os.clock() < stop do
+			local s = strength * (stop - os.clock()) / seconds
+			camera.CFrame = camera.CFrame * CFrame.new(math.random() * s - s / 2, math.random() * s - s / 2, 0)
+			task.wait()
+		end
+	end)
+end
+
+-- HUD ------------------------------------------------------------------------------------------
+local hud = new("Frame", {
+	Size = UDim2.fromOffset(250, 150),
+	Position = UDim2.fromOffset(12, 12),
+	BackgroundColor3 = BG,
+	BackgroundTransparency = 0.15,
+	Parent = gui,
+}, {
+	corner(12),
+	new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingTop = UDim.new(0, 6) }),
+	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+local function hudLine(order, color, size)
+	return label({
+		Size = UDim2.new(1, 0, 0, (size or 16) + 7),
+		LayoutOrder = order,
+		TextColor3 = color,
+		TextSize = size or 16,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = hud,
+	})
+end
+local coinsLabel = hudLine(1, GOLD, 24)
+local incomeLabel = hudLine(2, GREEN, 17)
+local vaultLabel = hudLine(3, WHITE, 15)
+local stealsLabel = hudLine(4, Color3.fromRGB(255, 120, 140), 15)
+local bonusLabel = hudLine(5, ACCENT, 14)
+
+local function refreshHud()
+	if not state then
+		return
+	end
+	coinsLabel.Text = "💰 " .. Format.Number(state.Coins)
+	incomeLabel.Text = "+" .. Format.Number(state.Income) .. "/s  (x" .. string.format("%.2f", state.Multiplier) .. ")"
+	vaultLabel.Text = "In your base: " .. Format.Number(state.Vault) .. " - step on COLLECT"
+	stealsLabel.Text = "Steals: " .. state.Steals .. "   Robbed: " .. state.TimesRobbed
+	local remaining = state.BoostUntil - (state.ServerTime + (os.clock() - stateAt))
+	if remaining > 0 then
+		bonusLabel.Text = "2x Boost: " .. Format.Time(remaining)
+	elseif state.Club then
+		bonusLabel.Text = Config.Subscription.Name .. " active"
+	elseif state.FriendBonus > 0 then
+		bonusLabel.Text = string.format("Friends bonus: +%d%%", math.floor(state.FriendBonus * 100 + 0.5))
+	else
+		bonusLabel.Text = "Play with friends: +10% each"
+	end
+end
+
+-- Lock button ------------------------------------------------------------------------------------
+local lockButton = button("🔒 LOCK BASE", GREEN, UDim2.fromOffset(170, 64), gui)
+lockButton.AnchorPoint = Vector2.new(1, 1)
+lockButton.Position = UDim2.new(1, -16, 1, -84)
+lockButton.TextSize = 22
+lockButton.Activated:Connect(function()
+	Remotes.Lock:FireServer()
+end)
+local function refreshLock()
+	local t = serverNow()
+	local lockUntil = player:GetAttribute("LockUntil") or 0
+	local readyAt = player:GetAttribute("LockReadyAt") or 0
+	if t < lockUntil then
+		lockButton.Text = "🔒 LOCKED " .. math.ceil(lockUntil - t) .. "s"
+		lockButton.BackgroundColor3 = ACCENT
+	elseif t < readyAt then
+		lockButton.Text = "Recharging " .. math.ceil(readyAt - t) .. "s"
+		lockButton.BackgroundColor3 = GRAY
+	else
+		lockButton.Text = "🔒 LOCK BASE"
+		lockButton.BackgroundColor3 = (player:GetAttribute("BeingRobbed") or 0) > 0 and RED or GREEN
+	end
+end
+
+task.spawn(function()
+	while true do
+		task.wait(0.25)
+		refreshHud()
+		refreshLock()
+	end
+end)
+
+-- Panels ---------------------------------------------------------------------------------------
+local panel = new("Frame", {
+	Size = UDim2.fromOffset(500, 390),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	BackgroundColor3 = BG,
+	Visible = false,
+	ZIndex = 5,
+	Parent = gui,
+}, { corner(16), new("UIStroke", { Thickness = 3, Color = ACCENT }), new("UISizeConstraint", { MaxSize = Vector2.new(500, 390) }) })
+local panelTitle = label({
+	Size = UDim2.new(1, -60, 0, 40),
+	Position = UDim2.fromOffset(16, 6),
+	TextSize = 26,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = panel,
+})
+local closeButton = button("X", RED, UDim2.fromOffset(34, 34), panel)
+closeButton.Position = UDim2.new(1, -44, 0, 8)
+local content = new("Frame", {
+	Size = UDim2.new(1, -24, 1, -58),
+	Position = UDim2.fromOffset(12, 50),
+	BackgroundTransparency = 1,
+	Parent = panel,
+})
+
+local builders = {}
+local current, lastSig = nil, nil
+
+local function rebuild()
+	content:ClearAllChildren()
+	if current and state then
+		builders[current].build(content)
+		lastSig = builders[current].sig(state)
+	end
+end
+
+local function closePanel()
+	current = nil
+	panel.Visible = false
+end
+
+local function openPanel(name)
+	if current == name then
+		return closePanel()
+	end
+	if not state then
+		return
+	end
+	current = name
+	panelTitle.Text = builders[name].title
+	panel.Visible = true
+	rebuild()
+end
+closeButton.Activated:Connect(closePanel)
+
+local function refreshPanel()
+	if current and state and builders[current].sig(state) ~= lastSig then
+		rebuild()
+	end
+end
+
+local function scrollList(parent)
+	return new("ScrollingFrame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarThickness = 6,
+		Parent = parent,
+	}, { new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
+end
+
+local function row(scroll, order, name, desc, buttonText, buttonColor, onClick)
+	local frame = new("Frame", {
+		Size = UDim2.new(1, -10, 0, 58), BackgroundColor3 = CARD, LayoutOrder = order, Parent = scroll,
+	}, { corner(10) })
+	label({
+		Size = UDim2.new(1, -150, 0, 26), Position = UDim2.fromOffset(12, 4), Text = name, TextSize = 18,
+		TextXAlignment = Enum.TextXAlignment.Left, Parent = frame,
+	})
+	label({
+		Size = UDim2.new(1, -150, 0, 22), Position = UDim2.fromOffset(12, 30), Text = desc, TextSize = 13, TextWrapped = true,
+		TextColor3 = Color3.fromRGB(190, 195, 220), TextXAlignment = Enum.TextXAlignment.Left, Parent = frame,
+	})
+	local b = button(buttonText, buttonColor, UDim2.fromOffset(124, 38), frame)
+	b.Position = UDim2.new(1, -132, 0.5, -19)
+	b.TextSize = 15
+	if onClick then
+		b.Activated:Connect(function()
+			task.spawn(onClick)
+		end)
+	else
+		b.AutoButtonColor = false
+	end
+	return frame
+end
+
+-- Purchases ------------------------------------------------------------------------------------
+local function promptPass(info)
+	if info.Id == 0 then
+		return toast("Set this pass's Id in Config.luau first (see HANDOFF.md).")
+	end
+	MarketplaceService:PromptGamePassPurchase(player, info.Id)
+end
+
+local function promptProduct(info)
+	if info.Id == 0 then
+		return toast("Set this product's Id in Config.luau first (see HANDOFF.md).")
+	end
+	MarketplaceService:PromptProductPurchase(player, info.Id)
+end
+
+local function promptSubscription()
+	if Config.Subscription.Id == "" then
+		return toast("Set the subscription Id in Config.luau first (see HANDOFF.md).")
+	end
+	MarketplaceService:PromptSubscriptionPurchase(player, Config.Subscription.Id)
+end
+
+-- Base panel: pads + rebirth -----------------------------------------------------------------------
+builders.Base = {
+	title = "Your Base",
+	sig = function(s)
+		return table.concat({ s.Pads, s.MaxSlots, s.CrystalCount, tostring(s.PadCost), s.Rebirths,
+			tostring(s.PadCost ~= nil and s.Coins >= s.PadCost), tostring(s.Coins >= s.RebirthCost) }, ":")
+	end,
+	build = function(c)
+		local s = state
+		local scroll = scrollList(c)
+		label({
+			Size = UDim2.new(1, -10, 0, 50), LayoutOrder = 0, TextWrapped = true, TextSize = 16,
+			Text = string.format("Crystals: %d / %d pads   -   Income +%s/s", s.CrystalCount, s.MaxSlots, Format.Number(s.Income)),
+			Parent = scroll,
+		})
+		if s.PadCost then
+			local can = s.Coins >= s.PadCost
+			row(scroll, 1, "New Crystal Pad", "Hold one more crystal (" .. s.Pads .. " / " .. Config.MaxPads .. " bought).",
+				Format.Number(s.PadCost), can and GOLD or GRAY, function()
+					Remotes.BuyPad:InvokeServer()
+				end)
+		else
+			row(scroll, 1, "New Crystal Pad", "You bought every pad! The +2 Pads pass adds more.", "Maxed", GREEN, nil)
+		end
+		local canRebirth = s.Coins >= s.RebirthCost
+		row(scroll, 2, "Rebirth " .. (s.Rebirths + 1),
+			string.format("Reset coins + crystals for a permanent +%d%% income and +1 starting pad.", Config.RebirthBonus * 100),
+			Format.Number(s.RebirthCost), canRebirth and GREEN or GRAY, function()
+				if canRebirth then
+					Remotes.Rebirth:InvokeServer()
+				else
+					toast("You need " .. Format.Number(s.RebirthCost) .. " coins to rebirth.")
+				end
+			end)
+		label({
+			Size = UDim2.new(1, -10, 0, 70), LayoutOrder = 3, TextWrapped = true, TextSize = 14,
+			TextColor3 = Color3.fromRGB(190, 195, 220),
+			Text = "Tip: hold E on one of your own crystals to sell it for half price. Lock your base when you see a thief coming!",
+			Parent = scroll,
+		})
+	end,
+}
+
+-- Shop -------------------------------------------------------------------------------------------
+builders.Shop = {
+	title = "Shop",
+	sig = function(s)
+		local owned = {}
+		for _, key in Config.PassOrder do
+			table.insert(owned, tostring(s.Passes[key] == true))
+		end
+		return table.concat(owned, ",") .. tostring(s.Club) .. tostring(s.StarterBought)
+	end,
+	build = function(c)
+		local scroll = scrollList(c)
+		local order = 0
+		local function add(...)
+			order += 1
+			row(scroll, order, ...)
+		end
+		local sub = Config.Subscription
+		if state.Club then
+			add(sub.Name, sub.Desc, "Active", GREEN, nil)
+		else
+			add(sub.Name .. " (monthly)", sub.Desc, "R$ " .. sub.Price .. "/mo", PURPLE, promptSubscription)
+		end
+		for _, key in Config.ProductOrder do
+			local info = Config.Products[key]
+			if not (info.OneTime and state.StarterBought) then
+				add(info.Name, info.Desc, "R$ " .. info.Price, GOLD, function()
+					promptProduct(info)
+				end)
+			end
+		end
+		for _, key in Config.PassOrder do
+			local info = Config.GamePasses[key]
+			if state.Passes[key] then
+				add(info.Name, info.Desc, "Owned", GREEN, nil)
+			else
+				add(info.Name, info.Desc, "R$ " .. info.Price, ACCENT, function()
+					promptPass(info)
+				end)
+			end
+		end
+	end,
+}
+
+-- Daily --------------------------------------------------------------------------------------------
+builders.Daily = {
+	title = "Daily Reward",
+	sig = function(s)
+		return tostring(s.DailyReady) .. ":" .. s.DailyNext .. ":" .. s.Rebirths
+	end,
+	build = function(c)
+		local s = state
+		local strip = new("Frame", { Size = UDim2.new(1, 0, 0, 90), BackgroundTransparency = 1, Parent = c }, {
+			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }),
+		})
+		local nextDay = s.DailyNext
+		for i, reward in Config.DailyRewards do
+			local box = new("Frame", {
+				Size = UDim2.fromOffset(62, 84), BackgroundColor3 = i == nextDay and ACCENT or CARD, Parent = strip,
+			}, { corner(8) })
+			label({ Size = UDim2.new(1, 0, 0, 24), Text = "Day " .. i, TextSize = 14, Parent = box })
+			label({
+				Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 30),
+				Text = "+" .. Format.Number(reward * (1 + s.Rebirths)), TextSize = 14, TextColor3 = GOLD, Parent = box,
+			})
+		end
+		label({
+			Size = UDim2.new(1, 0, 0, 60), Position = UDim2.fromOffset(0, 110), TextWrapped = true, TextSize = 15,
+			Text = "Come back every day to keep your streak going. VIP doubles every reward!", Parent = c,
+		})
+		local claim = button(s.DailyReady and "CLAIM" or "Come back later", s.DailyReady and GREEN or GRAY, UDim2.fromOffset(240, 50), c)
+		claim.Position = UDim2.new(0.5, -120, 0, 190)
+		claim.TextSize = 22
+		claim.Activated:Connect(function()
+			if s.DailyReady then
+				task.spawn(function()
+					Remotes.ClaimDaily:InvokeServer()
+				end)
+			end
+		end)
+	end,
+}
+
+-- How to play ------------------------------------------------------------------------------------
+builders.Help = {
+	title = "How to play Crystal Heist",
+	sig = function()
+		return "help"
+	end,
+	build = function(c)
+		local scroll = scrollList(c)
+		local steps = {
+			{ "1. Buy crystals", "Crystals ride the belt in the hub. Hold E to buy one. It goes onto a pad in your base." },
+			{ "2. Collect coins", "Your crystals earn coins every second. Step on the green COLLECT plate in your base." },
+			{ "3. Steal!", "Sneak into another base, hold E on a crystal and run it home. You'll be slower and glow red." },
+			{ "4. Bonk thieves", "Click with your Bonk Bat to knock a thief down. They drop the crystal and it flies home." },
+			{ "5. Lock your base", "The LOCK button keeps everyone out for 30 seconds. Use it when someone is coming!" },
+			{ "6. Watch for events", "Meteor showers drop free rare crystals in the hub. Grab one and race home!" },
+		}
+		for i, step in steps do
+			local frame = new("Frame", { Size = UDim2.new(1, -10, 0, 62), BackgroundColor3 = CARD, LayoutOrder = i, Parent = scroll }, { corner(10) })
+			label({ Size = UDim2.new(1, -16, 0, 24), Position = UDim2.fromOffset(10, 4), Text = step[1], TextSize = 18, TextColor3 = GOLD,
+				TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
+			label({ Size = UDim2.new(1, -16, 0, 32), Position = UDim2.fromOffset(10, 28), Text = step[2], TextSize = 13, TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = frame })
+		end
+	end,
+}
+
+-- Bottom bar -------------------------------------------------------------------------------------
+local bar = new("Frame", {
+	Size = UDim2.fromOffset(420, 56),
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -14),
+	BackgroundTransparency = 1,
+	Parent = gui,
+}, {
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8) }),
+})
+local dailyDot
+for _, entry in { { "Base", ACCENT }, { "Shop", GOLD }, { "Daily", RED }, { "Help", PURPLE } } do
+	local name, color = entry[1], entry[2]
+	local b = button(name == "Help" and "?" or name, color, UDim2.fromOffset(name == "Help" and 56 or 96, 52), bar)
+	b.TextSize = 20
+	b.Activated:Connect(function()
+		openPanel(name)
+	end)
+	if name == "Daily" then
+		dailyDot = new("Frame", {
+			Size = UDim2.fromOffset(16, 16), Position = UDim2.new(1, -8, 0, -8), BackgroundColor3 = WHITE, Visible = false, Parent = b,
+		}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	end
+end
+
+-- Contextual purchase offer -------------------------------------------------------------------------
+local offerFrame = new("Frame", {
+	Size = UDim2.fromOffset(300, 104),
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -16, 1, -160),
+	BackgroundColor3 = BG,
+	Visible = false,
+	Parent = gui,
+}, { corner(12), new("UIStroke", { Thickness = 2, Color = GOLD }) })
+local offerText = label({
+	Size = UDim2.new(1, -16, 0, 50), Position = UDim2.fromOffset(8, 6), TextWrapped = true, TextSize = 15,
+	TextXAlignment = Enum.TextXAlignment.Left, Parent = offerFrame,
+})
+local offerBuy = button("Buy", GOLD, UDim2.fromOffset(134, 34), offerFrame)
+offerBuy.Position = UDim2.fromOffset(8, 62)
+local offerClose = button("No thanks", GRAY, UDim2.fromOffset(134, 34), offerFrame)
+offerClose.Position = UDim2.fromOffset(152, 62)
+local offerProduct, offerToken = nil, 0
+
+local function showOffer(info)
+	local product = Config.Products[info.Product]
+	if not product then
+		return
+	end
+	offerToken += 1
+	local token = offerToken
+	offerProduct = product
+	offerText.Text = info.Text
+	offerBuy.Text = "R$ " .. product.Price
+	offerFrame.Visible = true
+	task.delay(20, function()
+		if token == offerToken then
+			offerFrame.Visible = false
+		end
+	end)
+end
+offerBuy.Activated:Connect(function()
+	if offerProduct then
+		promptProduct(offerProduct)
+	end
+	offerFrame.Visible = false
+	offerToken += 1
+end)
+offerClose.Activated:Connect(function()
+	offerFrame.Visible = false
+	offerToken += 1
+end)
+
+-- Remote handlers ------------------------------------------------------------------------------------
+local warnedSaving = false
+local shownHelp = false
+Remotes.State.OnClientEvent:Connect(function(newState)
+	local first = state == nil
+	if first and player:GetAttribute("SavingOff") and not warnedSaving then
+		warnedSaving = true
+		task.delay(1, toast, "Test mode: progress won't save. Turn on Studio API access (see Output).")
+	end
+	state = newState
+	stateAt = os.clock()
+	dailyDot.Visible = newState.DailyReady
+	if first and not shownHelp and newState.CrystalCount == 0 and newState.Rebirths == 0 then
+		shownHelp = true
+		task.delay(1.5, openPanel, "Help")
+	end
+	refreshHud()
+	refreshPanel()
+end)
+
+-- Keep asking until the server has our state (it may still be loading our data).
+task.spawn(function()
+	while not state do
+		Remotes.RequestState:FireServer()
+		task.wait(2)
+	end
+end)
+
+Remotes.Notify.OnClientEvent:Connect(function(info)
+	local kind = info.Type
+	if kind == "Toast" then
+		toast(info.Text)
+	elseif kind == "Feed" then
+		addFeed(info.Text, info.Color)
+	elseif kind == "Banner" then
+		showBanner(info.Title, info.Text, GOLD, 6)
+		sound(0.8, 0.7)
+	elseif kind == "Offer" then
+		showOffer(info)
+	elseif kind == "Collect" then
+		floatText(info.Position, "+" .. Format.Number(info.Amount), GOLD, 200)
+		sound(1.2, 0.5)
+	elseif kind == "Buy" then
+		sound(1, 0.5)
+	elseif kind == "Bonk" then
+		floatText(info.Position, "BONK!", Color3.fromRGB(255, 90, 120), 220)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position - info.Position).Magnitude < 4 then
+			shake(1.2, 0.4)
+		end
+	elseif kind == "Meteor" then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position - info.Position).Magnitude < 80 then
+			shake(0.8, 0.5)
+		end
+	elseif kind == "Alarm" then
+		flashAlarm()
+		showBanner("THIEF!", info.Text, RED, 4)
+	elseif kind == "Robbed" then
+		showBanner("ROBBED!", info.Text, RED, 4)
+	elseif kind == "Secured" then
+		showBanner("SECURED!", info.Text, GREEN, 3)
+		sound(1.5, 0.7)
+	end
+end)
+
+refreshCarry()
