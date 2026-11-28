@@ -123,6 +123,9 @@ function Visuals.Crystal(typeId, mutation, opts)
 	if opts.Price then
 		table.insert(lines, { Format.Number(Config.CrystalPrice(typeId, mutation)) .. " coins", Color3.fromRGB(255, 215, 70), 22 })
 	end
+	if opts.Robux then
+		table.insert(lines, { "or R$ " .. opts.Robux .. " now [F]", Color3.fromRGB(120, 255, 160), 18 })
+	end
 	if info.Rarity == "Secret" then
 		lines[2][2] = Color3.new(1, 1, 1)
 	end

@@ -51,7 +51,7 @@ local function buildPlot(index, folder)
 		return Visuals.Part(props)
 	end
 
-	part({
+	local floor = part({
 		Name = "Floor",
 		Size = Vector3.new(half * 2, 0.4, half * 2),
 		CFrame = at(Vector3.new(0, 0.2, 0)),
@@ -61,6 +61,7 @@ local function buildPlot(index, folder)
 	-- Walls on three sides and the front, with a 16-stud gate facing the hub.
 	local wallColor = color:Lerp(Color3.new(1, 1, 1), 0.25)
 	local wallHeight = 14
+	local walls = {}
 	for _, w in {
 		{ Vector3.new(-half, wallHeight / 2, 0), Vector3.new(1, wallHeight, half * 2) },
 		{ Vector3.new(half, wallHeight / 2, 0), Vector3.new(1, wallHeight, half * 2) },
@@ -68,7 +69,7 @@ local function buildPlot(index, folder)
 		{ Vector3.new(-19, wallHeight / 2, -half), Vector3.new(22, wallHeight, 1) },
 		{ Vector3.new(19, wallHeight / 2, -half), Vector3.new(22, wallHeight, 1) },
 	} do
-		part({ Name = "Wall", Size = w[2], CFrame = at(w[1]), Color = wallColor, Material = Enum.Material.Brick })
+		table.insert(walls, part({ Name = "Wall", Size = w[2], CFrame = at(w[1]), Color = wallColor, Material = Enum.Material.Brick }))
 	end
 	-- Gate beam over the entrance with the owner's name.
 	local beam = part({
@@ -136,7 +137,13 @@ local function buildPlot(index, folder)
 		Index = index,
 		CFrame = cf,
 		Color = color,
+		Accent = color, -- changed by base themes
 		Model = model,
+		Floor = floor,
+		Walls = walls,
+		Beam = beam,
+		DefaultFloor = { floor.Color, floor.Material },
+		DefaultWall = { wallColor, Enum.Material.Brick },
 		Pads = pads,
 		Laser = laser,
 		Collect = collect,

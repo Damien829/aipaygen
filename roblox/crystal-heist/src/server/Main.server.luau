@@ -9,6 +9,7 @@ local World = require(script.Parent.World)
 local Plots = require(script.Parent.Plots)
 local Heist = require(script.Parent.Heist)
 local Combat = require(script.Parent.Combat)
+local Cosmetics = require(script.Parent.Cosmetics)
 local Market = require(script.Parent.Market)
 local Events = require(script.Parent.Events)
 local Monetization = require(script.Parent.Monetization)
@@ -19,6 +20,9 @@ Plots.Init(World.Build())
 Heist.Init()
 Market.Init()
 Events.Init()
+Cosmetics.Init()
+
+Remotes.Style.OnServerInvoke = Cosmetics.Handle
 
 Remotes.BuyPad.OnServerInvoke = function(player)
 	local ok = Economy.BuyPad(player)
@@ -46,6 +50,7 @@ end)
 local function onCharacter(player)
 	task.delay(0.2, function() -- let Roblox finish placing the character first
 		Combat.GiveBat(player)
+		Cosmetics.ApplyCharacter(player) -- trail + name tag
 		Plots.SendHome(player)
 	end)
 end
@@ -76,6 +81,8 @@ local function onPlayerAdded(player)
 		return
 	end
 	Plots.Refresh(player) -- again, now that passes are known (+pads)
+	Cosmetics.Validate(player)
+	Cosmetics.ApplyTheme(player)
 	task.spawn(Economy.TrackFriends, player)
 
 	player.CharacterAdded:Connect(function()
@@ -91,11 +98,18 @@ local function onPlayerAdded(player)
 			Economy.Offer(player, "StarterPack", "New here? The Starter Pack gives 5K coins and a Ruby crystal!")
 		end
 	end)
+	-- Players who stay 8 minutes are enjoying it: show the best long-term value once.
+	task.delay(480, function()
+		if player.Parent then
+			Economy.OfferPass(player, "VIP", "Enjoying the heist? VIP: x1.25 income, double daily rewards, a gold name and VIP styles.")
+		end
+	end)
 end
 
 local function onPlayerRemoving(player)
 	Heist.ClearPlayer(player)
 	Combat.ClearPlayer(player)
+	Market.ClearPlayer(player)
 	Plots.Release(player)
 	DataService.Release(player)
 	Economy.ClearPlayer(player)

@@ -140,6 +140,56 @@ function Economy.Offer(player, productKey, text, cooldown)
 	Remotes.Notify:FireClient(player, { Type = "Offer", Product = productKey, Text = text })
 end
 
+-- Same as Offer, for a game pass the player doesn't own yet.
+function Economy.OfferPass(player, passKey, text, cooldown)
+	local info = Config.GamePasses[passKey]
+	if not info or info.Id == 0 or Economy.HasPass(player, passKey) then
+		return
+	end
+	if lastOffer[player] and os.clock() - lastOffer[player] < (cooldown or 180) then
+		return
+	end
+	lastOffer[player] = os.clock()
+	Remotes.Notify:FireClient(player, { Type = "Offer", Pass = passKey, Text = text })
+end
+
+-- Base is full: once every pad is bought, the +2 Pads pass is the only way to grow.
+function Economy.OfferMorePads(player)
+	local data = DataService.Get(player)
+	if data and data.Pads >= Config.MaxPads then
+		Economy.OfferPass(player, "ExtraPads", "Base full! +2 Crystal Pads lets you hold two more crystals forever.", 120)
+	end
+end
+
+-- The player is `shortfall` coins short: offer the smallest pack that covers it (honest, exact numbers).
+function Economy.OfferCoinsFor(player, shortfall, what)
+	local data = DataService.Get(player)
+	if not data then
+		return
+	end
+	local scale = 1 + data.Rebirths
+	if not data.StarterBought and Config.Products.StarterPack.Coins * scale >= shortfall then
+		return Economy.Offer(player, "StarterPack",
+			"You need " .. Format.Number(shortfall) .. " more for " .. what .. ". The Starter Pack covers it AND adds a Ruby!")
+	end
+	local pick
+	for _, key in Config.CoinOrder do
+		local info = Config.Products[key]
+		local coins = info.Coins * scale * (data.FirstPackUsed and 1 or Config.FirstPackMultiplier)
+		pick = key
+		if coins >= shortfall then
+			break
+		end
+	end
+	if pick then
+		local info = Config.Products[pick]
+		local coins = info.Coins * scale * (data.FirstPackUsed and 1 or Config.FirstPackMultiplier)
+		local bonus = data.FirstPackUsed and "" or " (2x on your first pack!)"
+		Economy.Offer(player, pick, "You need " .. Format.Number(shortfall) .. " more for " .. what .. ". "
+			.. info.Name .. " gives " .. Format.Number(coins) .. bonus .. ".")
+	end
+end
+
 -- Leaderstats ---------------------------------------------------------------
 function Economy.SetupPlayer(player)
 	local stats = Instance.new("Folder")
@@ -232,6 +282,9 @@ function Economy.GetMultiplier(player)
 	end
 	if Economy.IsClub(player) then
 		mult *= Config.Subscription.IncomeMultiplier
+	end
+	if player.MembershipType == Enum.MembershipType.Premium then
+		mult *= 1 + Config.PremiumBonus
 	end
 	mult *= 1 + Economy.FriendBonus(player)
 	return mult
@@ -358,6 +411,10 @@ local function buildState(player)
 		Club = Economy.IsClub(player),
 		FriendBonus = Economy.FriendBonus(player),
 		StarterBought = data.StarterBought,
+		FirstPackUsed = data.FirstPackUsed,
+		Premium = player.MembershipType == Enum.MembershipType.Premium,
+		Owned = data.Owned,
+		Style = data.Style,
 		DailyReady = dailyReady(data),
 		DailyStreak = data.DailyStreak,
 		-- The day the next claim will give (the streak resets after the window passes).

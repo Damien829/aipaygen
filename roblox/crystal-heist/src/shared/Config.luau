@@ -153,18 +153,119 @@ Config.GamePasses = {
 }
 Config.ExtraPadsBonus = 2
 
-Config.ProductOrder = { "StarterPack", "InstantLock", "CoinsSmall", "CoinsMedium", "CoinsLarge", "Boost" }
+-- Shop tabs. Featured = the items that convert best: one-time value, social, and "right now" buys.
+Config.FeaturedOrder = { "StarterPack", "GalaxyBundle", "ServerLuck", "InstantLock", "Boost" }
+Config.CoinOrder = { "CoinsSmall", "CoinsMedium", "CoinsLarge" }
 Config.Products = {
 	-- Coins granted = Coins * (1 + rebirths), so packs stay useful late-game.
 	StarterPack = { Id = 0, Name = "Starter Pack", Price = 99, Coins = 5000, Crystal = "Ruby", OneTime = true,
-		Desc = "5K coins + a Ruby crystal." },
+		Badge = "ONE TIME", Desc = "5K coins + a Ruby crystal (+35/s). Best deal in the game." },
+	GalaxyBundle = { Id = 0, Name = "Galaxy Bundle", Price = 499, Styles = { "Bat_Galaxy", "Theme_Galaxy", "Trail_Galaxy" },
+		Badge = "SAVE 37%", Desc = "Galaxy Bat + Galaxy Vault base + Galaxy Trail." },
+	ServerLuck = { Id = 0, Name = "Server Luck (15 min)", Price = 149, ServerLuckSeconds = 900,
+		Desc = "2x rare crystals for EVERYONE here. Your name goes up in lights." },
 	InstantLock = { Id = 0, Name = "Instant Lock", Price = 25, InstantLock = true,
 		Desc = "Lock your base right now, even on cooldown." },
-	CoinsSmall = { Id = 0, Name = "Coin Pouch", Price = 49, Coins = 2500, Desc = "+2.5K coins (x rebirths)." },
-	CoinsMedium = { Id = 0, Name = "Coin Bag", Price = 199, Coins = 25000, Desc = "+25K coins (x rebirths)." },
-	CoinsLarge = { Id = 0, Name = "Coin Vault", Price = 799, Coins = 250000, Desc = "+250K coins (x rebirths)." },
-	Boost = { Id = 0, Name = "2x Boost (15 min)", Price = 79, BoostSeconds = 900, Desc = "Double income for 15 minutes." },
+	Boost = { Id = 0, Name = "2x Income (15 min)", Price = 79, BoostSeconds = 900, Desc = "Double income for 15 minutes." },
+	CoinsSmall = { Id = 0, Name = "Coin Pouch", Price = 49, Coins = 2500 },
+	CoinsMedium = { Id = 0, Name = "Coin Bag", Price = 199, Coins = 25000, Badge = "POPULAR" },
+	CoinsLarge = { Id = 0, Name = "Coin Vault", Price = 799, Coins = 250000, Badge = "BEST VALUE" },
+	-- "Buy it now with Robux" on market belt crystals (press F). One product per rarity.
+	BeltRare = { Id = 0, Name = "Instant Rare", Price = 19, BeltRarity = "Rare", Hidden = true },
+	BeltEpic = { Id = 0, Name = "Instant Epic", Price = 49, BeltRarity = "Epic", Hidden = true },
+	BeltLegendary = { Id = 0, Name = "Instant Legendary", Price = 129, BeltRarity = "Legendary", Hidden = true },
+	BeltMythic = { Id = 0, Name = "Instant Mythic", Price = 349, BeltRarity = "Mythic", Hidden = true },
+	BeltSecret = { Id = 0, Name = "Instant Secret", Price = 899, BeltRarity = "Secret", Hidden = true },
 }
+Config.BeltProductByRarity = {}
+for key, info in Config.Products do
+	if info.BeltRarity then
+		Config.BeltProductByRarity[info.BeltRarity] = key
+	end
+end
+Config.BeltReserveSeconds = 25 -- a crystal is held for you while the Robux prompt is open
+Config.FirstPackMultiplier = 2 -- your first coin pack ever gives double coins
+Config.ServerLuckMultiplier = 2
+Config.PremiumBonus = 0.10 -- Roblox Premium members earn +10% (Roblox also pays creators for their playtime)
+
+-- Styles (cosmetics) ------------------------------------------------------------
+-- How each item is unlocked: Free, Cost (coins), Id/Price (Robux developer product),
+-- VIPOnly / ClubOnly (from the pass / subscription), Steals (earned by stealing).
+-- Owned items are saved as "<Category>_<Key>", for example "Bat_Gold".
+Config.StyleCategories = { "Bat", "Theme", "Trail", "Title" }
+Config.StyleLabels = { Bat = "Bats", Theme = "Bases", Trail = "Trails", Title = "Titles" }
+Config.StyleDefaults = { Bat = "Classic", Theme = "Default", Trail = "None", Title = "Rookie" }
+Config.Styles = {
+	Bat = {
+		Order = { "Classic", "Candy", "Gold", "Neon", "Galaxy", "VIP", "Club" },
+		Items = {
+			Classic = { Name = "Classic Bat", Free = true, Handle = Color3.fromRGB(150, 95, 50), Tip = Color3.fromRGB(255, 90, 120), Material = Enum.Material.Wood },
+			Candy = { Name = "Candy Bat", Cost = 15000, Handle = Color3.fromRGB(255, 255, 255), Tip = Color3.fromRGB(255, 60, 90), Material = Enum.Material.SmoothPlastic },
+			Gold = { Name = "Golden Bat", Id = 0, Price = 99, Handle = Color3.fromRGB(255, 200, 50), Tip = Color3.fromRGB(255, 230, 120), Material = Enum.Material.Metal, Shine = true },
+			Neon = { Name = "Neon Bat", Id = 0, Price = 149, Handle = Color3.fromRGB(40, 230, 255), Tip = Color3.fromRGB(255, 50, 220), Material = Enum.Material.Neon },
+			Galaxy = { Name = "Galaxy Bat", Id = 0, Price = 249, Handle = Color3.fromRGB(45, 25, 110), Tip = Color3.fromRGB(180, 110, 255), Material = Enum.Material.Neon, Sparkles = true },
+			VIP = { Name = "VIP Bat", VIPOnly = true, Handle = Color3.fromRGB(25, 25, 30), Tip = Color3.fromRGB(255, 205, 60), Material = Enum.Material.Neon, Sparkles = true },
+			Club = { Name = "Club Bat", ClubOnly = true, Handle = Color3.fromRGB(255, 120, 200), Tip = Color3.fromRGB(255, 255, 255), Material = Enum.Material.Neon, Sparkles = true },
+		},
+	},
+	Theme = {
+		Order = { "Default", "Ice", "Lava", "Galaxy", "Gold" },
+		Items = {
+			Default = { Name = "Classic Base", Free = true },
+			Ice = { Name = "Ice Fortress", Cost = 50000, Floor = Color3.fromRGB(205, 235, 255), FloorMaterial = Enum.Material.Ice,
+				Wall = Color3.fromRGB(150, 210, 255), WallMaterial = Enum.Material.Glacier, Accent = Color3.fromRGB(120, 225, 255) },
+			Lava = { Name = "Lava Lair", Id = 0, Price = 199, Floor = Color3.fromRGB(55, 25, 20), FloorMaterial = Enum.Material.Basalt,
+				Wall = Color3.fromRGB(110, 35, 20), WallMaterial = Enum.Material.CrackedLava, Accent = Color3.fromRGB(255, 110, 30) },
+			Galaxy = { Name = "Galaxy Vault", Id = 0, Price = 299, Floor = Color3.fromRGB(25, 15, 60), FloorMaterial = Enum.Material.Glass,
+				Wall = Color3.fromRGB(60, 30, 130), WallMaterial = Enum.Material.Foil, Accent = Color3.fromRGB(180, 100, 255) },
+			Gold = { Name = "Golden Palace", VIPOnly = true, Floor = Color3.fromRGB(240, 225, 190), FloorMaterial = Enum.Material.Marble,
+				Wall = Color3.fromRGB(255, 200, 60), WallMaterial = Enum.Material.Metal, Accent = Color3.fromRGB(255, 220, 100) },
+		},
+	},
+	Trail = {
+		Order = { "None", "Sparkle", "Ocean", "Rainbow", "Galaxy", "Club" },
+		Items = {
+			None = { Name = "No Trail", Free = true },
+			Sparkle = { Name = "Gold Sparkle", Cost = 5000, Colors = { Color3.fromRGB(255, 220, 90), Color3.fromRGB(255, 255, 255) } },
+			Ocean = { Name = "Ocean Wave", Cost = 50000, Colors = { Color3.fromRGB(60, 200, 255), Color3.fromRGB(40, 80, 255) } },
+			Rainbow = { Name = "Rainbow Trail", Id = 0, Price = 149, Colors = {
+				Color3.fromRGB(255, 70, 70), Color3.fromRGB(255, 200, 60), Color3.fromRGB(90, 220, 110),
+				Color3.fromRGB(60, 200, 255), Color3.fromRGB(150, 90, 255),
+			} },
+			Galaxy = { Name = "Galaxy Trail", Id = 0, Price = 249, Colors = { Color3.fromRGB(30, 20, 90), Color3.fromRGB(170, 90, 255), Color3.fromRGB(255, 255, 255) } },
+			Club = { Name = "Club Gold", ClubOnly = true, Colors = { Color3.fromRGB(255, 190, 40), Color3.fromRGB(255, 120, 200), Color3.fromRGB(255, 255, 255) } },
+		},
+	},
+	Title = {
+		Order = { "Rookie", "Pickpocket", "Thief", "MasterThief", "Legend", "VIP", "Club" },
+		Items = {
+			Rookie = { Name = "Rookie", Free = true, Color = Color3.fromRGB(200, 200, 200) },
+			Pickpocket = { Name = "Pickpocket", Steals = 10, Color = Color3.fromRGB(90, 220, 120) },
+			Thief = { Name = "Thief", Steals = 50, Color = Color3.fromRGB(70, 150, 255) },
+			MasterThief = { Name = "Master Thief", Steals = 200, Color = Color3.fromRGB(180, 90, 255) },
+			Legend = { Name = "Heist Legend", Steals = 1000, Color = Color3.fromRGB(255, 170, 40) },
+			VIP = { Name = "VIP", VIPOnly = true, Color = Color3.fromRGB(255, 205, 60) },
+			Club = { Name = "Heist Club", ClubOnly = true, Color = Color3.fromRGB(255, 120, 200) },
+		},
+	},
+}
+
+-- Finds the style item sold as the Robux developer product `productId`. Returns "Category_Key".
+function Config.StyleByProductId(productId)
+	for category, group in Config.Styles do
+		for key, item in group.Items do
+			if item.Id and item.Id ~= 0 and item.Id == productId then
+				return category .. "_" .. key
+			end
+		end
+	end
+	return nil
+end
+
+function Config.SplitStyle(ownKey)
+	local category, key = string.match(ownKey, "^(%a+)_(%w+)$")
+	return category, key
+end
 
 -- Lookups ---------------------------------------------------------------
 function Config.RollWeighted(rng, list) -- list = { {key, weight}, ... }

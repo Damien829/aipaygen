@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
+local Cosmetics = require(script.Parent.Cosmetics)
 local Economy = require(script.Parent.Economy)
 local Plots = require(script.Parent.Plots)
 local Visuals = require(script.Parent.Visuals)
@@ -226,7 +227,9 @@ local function secure(thief)
 		if data then
 			data.Steals += 1
 			Economy.SyncLeaderstats(thief)
+			Cosmetics.OnSteal(thief)
 		end
+		Economy.OfferPass(victim, "LongLock", "Robbed! Long Lock keeps your base sealed twice as long.", 120)
 		local rarity = Config.Rarities[Config.Crystals[carry.T].Rarity]
 		Economy.Feed(thief.DisplayName .. " stole " .. victim.DisplayName .. "'s " .. title .. "!", rarity.Color)
 		notify(victim, { Type = "Robbed", Text = thief.DisplayName .. " stole your " .. title .. "! Get it back!" })
@@ -277,6 +280,7 @@ local function steal(thief, plot, index)
 		return
 	end
 	if not Economy.FreePad(thief) then
+		Economy.OfferMorePads(thief)
 		return Economy.Toast(thief, "Your base is full! Sell a crystal or buy a pad first.")
 	end
 	local root = rootOf(thief)

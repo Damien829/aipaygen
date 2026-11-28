@@ -6,6 +6,8 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Cosmetics = require(script.Parent.Cosmetics)
+local Economy = require(script.Parent.Economy)
 local Heist = require(script.Parent.Heist)
 local World = require(script.Parent.World)
 
@@ -50,6 +52,9 @@ local function bonk(attacker, target, direction)
 	target:SetAttribute("StunnedUntil", t + Config.BonkStun)
 	target:SetAttribute("ImmuneUntil", t + Config.BonkImmunity)
 	humanoid.WalkSpeed = 0
+	if Heist.IsCarrying(target) then
+		Economy.OfferPass(target, "FastHands", "So close! Fast Hands lets you grab in 0.6s and outrun bonkers.", 120)
+	end
 	Heist.Drop(target, "bonk")
 	Heist.UpdateSpeed(target) -- keeps the stun speed (0)
 	local flat = Vector3.new(direction.X, 0, direction.Z)
@@ -165,6 +170,7 @@ function Combat.GiveBat(player)
 		return
 	end
 	local tool = makeBat()
+	Cosmetics.StyleBat(player, tool)
 	tool.Activated:Connect(function()
 		swing(player, tool)
 	end)

@@ -64,7 +64,7 @@ function Plots.RenderPad(owner, index)
 		return
 	end
 	local maxSlots = Economy.GetMaxSlots(owner)
-	pad.Color = index <= maxSlots and plot.Color or EMPTY_PAD
+	pad.Color = index <= maxSlots and plot.Accent or EMPTY_PAD
 	pad.Transparency = index <= maxSlots and 0 or 0.6
 	pad.Material = index <= maxSlots and Enum.Material.Neon or Enum.Material.SmoothPlastic
 
@@ -104,6 +104,27 @@ function Plots.SetCarried(owner, index, isCarried)
 	end
 	carried(plot)[index] = isCarried or nil
 	Plots.RenderPad(owner, index)
+end
+
+-- Base themes (cosmetic) ---------------------------------------------------------
+function Plots.ApplyTheme(plot, themeKey)
+	local theme = Config.Styles.Theme.Items[themeKey or "Default"] or Config.Styles.Theme.Items.Default
+	local floorColor = theme.Floor or plot.DefaultFloor[1]
+	local floorMaterial = theme.FloorMaterial or plot.DefaultFloor[2]
+	local wallColor = theme.Wall or plot.DefaultWall[1]
+	local wallMaterial = theme.WallMaterial or plot.DefaultWall[2]
+	plot.Accent = theme.Accent or plot.Color
+	plot.Floor.Color = floorColor
+	plot.Floor.Material = floorMaterial
+	for _, wall in plot.Walls do
+		wall.Color = wallColor
+		wall.Material = wallMaterial
+	end
+	plot.Beam.Color = plot.Accent
+	plot.Home.Color = plot.Accent
+	if plot.Owner then
+		Plots.Refresh(plot.Owner)
+	end
 end
 
 -- Assignment -----------------------------------------------------------------
@@ -167,6 +188,7 @@ function Plots.Release(player)
 	plot.SignLabels[1].TextColor3 = Color3.new(1, 1, 1)
 	plot.SignLabels[2].Text = ""
 	plot.VaultLabels[2].Text = "0"
+	Plots.ApplyTheme(plot, "Default")
 	for _, pad in plot.Pads do
 		pad.Color = EMPTY_PAD
 		pad.Transparency = 0

@@ -44,6 +44,9 @@ local DEFAULT = {
 	DailyStreak = 0,
 	BoostUntil = 0,
 	StarterBought = false,
+	FirstPackUsed = false, -- the first coin pack ever gives double coins
+	Owned = {}, -- ["Bat_Gold"] = true, ... (styles bought with coins or Robux)
+	Style = { Bat = "Classic", Theme = "Default", Trail = "None", Title = "Rookie" }, -- equipped styles
 	Receipts = {}, -- recent PurchaseIds (idempotent ProcessReceipt)
 }
 
@@ -87,6 +90,12 @@ local function sanitize(data)
 		end
 	end
 	data.Crystals = cleaned
+	for _, category in Config.StyleCategories do
+		local key = data.Style[category]
+		if type(key) ~= "string" or not Config.Styles[category].Items[key] then
+			data.Style[category] = Config.StyleDefaults[category]
+		end
+	end
 end
 
 function DataService.Load(player)

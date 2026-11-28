@@ -325,7 +325,10 @@ local function refreshHud()
 	vaultLabel.Text = "In your base: " .. Format.Number(state.Vault) .. " - step on COLLECT"
 	stealsLabel.Text = "Steals: " .. state.Steals .. "   Robbed: " .. state.TimesRobbed
 	local remaining = state.BoostUntil - (state.ServerTime + (os.clock() - stateAt))
-	if remaining > 0 then
+	local luckLeft = (Workspace:GetAttribute("ServerLuckEnds") or 0) - serverNow()
+	if luckLeft > 0 then
+		bonusLabel.Text = "🍀 2x Server Luck: " .. Format.Time(luckLeft)
+	elseif remaining > 0 then
 		bonusLabel.Text = "2x Boost: " .. Format.Time(remaining)
 	elseif state.Club then
 		bonusLabel.Text = Config.Subscription.Name .. " active"
@@ -370,14 +373,14 @@ end)
 
 -- Panels ---------------------------------------------------------------------------------------
 local panel = new("Frame", {
-	Size = UDim2.fromOffset(500, 390),
+	Size = UDim2.fromScale(0.9, 0.75),
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.48),
 	BackgroundColor3 = BG,
 	Visible = false,
 	ZIndex = 5,
 	Parent = gui,
-}, { corner(16), new("UIStroke", { Thickness = 3, Color = ACCENT }), new("UISizeConstraint", { MaxSize = Vector2.new(500, 390) }) })
+}, { corner(16), new("UIStroke", { Thickness = 3, Color = ACCENT }), new("UISizeConstraint", { MaxSize = Vector2.new(560, 440) }) })
 local panelTitle = label({
 	Size = UDim2.new(1, -60, 0, 40),
 	Position = UDim2.fromOffset(16, 6),
@@ -396,13 +399,41 @@ local content = new("Frame", {
 
 local builders = {}
 local current, lastSig = nil, nil
+local activeTab = {} -- [panelName] = tab key
+
+local function signature()
+	return builders[current].sig(state) .. "#" .. tostring(activeTab[current])
+end
 
 local function rebuild()
 	content:ClearAllChildren()
 	if current and state then
 		builders[current].build(content)
-		lastSig = builders[current].sig(state)
+		lastSig = signature()
 	end
+end
+
+-- A row of tab buttons at the top of a panel. Returns the area below it.
+local function tabBar(parent, tabs, labels)
+	activeTab[current] = activeTab[current] or tabs[1]
+	local bar = new("Frame", { Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, Parent = parent }, {
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }),
+	})
+	for _, key in tabs do
+		local selected = activeTab[current] == key
+		local b = button(labels and labels[key] or key, selected and ACCENT or CARD, UDim2.fromOffset(104, 32), bar)
+		b.TextSize = 16
+		b.Activated:Connect(function()
+			activeTab[current] = key
+			rebuild()
+		end)
+	end
+	return new("Frame", {
+		Size = UDim2.new(1, 0, 1, -42),
+		Position = UDim2.fromOffset(0, 42),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	}), activeTab[current]
 end
 
 local function closePanel()
@@ -425,7 +456,7 @@ end
 closeButton.Activated:Connect(closePanel)
 
 local function refreshPanel()
-	if current and state and builders[current].sig(state) ~= lastSig then
+	if current and state and signature() ~= lastSig then
 		rebuild()
 	end
 end
@@ -442,10 +473,19 @@ local function scrollList(parent)
 	}, { new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
 end
 
-local function row(scroll, order, name, desc, buttonText, buttonColor, onClick)
+local function row(scroll, order, name, desc, buttonText, buttonColor, onClick, badge)
 	local frame = new("Frame", {
 		Size = UDim2.new(1, -10, 0, 58), BackgroundColor3 = CARD, LayoutOrder = order, Parent = scroll,
 	}, { corner(10) })
+	if badge then
+		-- Value badges ("BEST VALUE", "SAVE 37%") are only ever true statements from Config.
+		new("UIStroke", { Thickness = 2, Color = GOLD, Parent = frame })
+		local tag = label({
+			Size = UDim2.fromOffset(96, 18), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -140, 0, 6),
+			Text = badge, TextSize = 12, TextColor3 = BG, BackgroundColor3 = GOLD, BackgroundTransparency = 0, Parent = frame,
+		})
+		corner(6).Parent = tag
+	end
 	label({
 		Size = UDim2.new(1, -150, 0, 26), Position = UDim2.fromOffset(12, 4), Text = name, TextSize = 18,
 		TextXAlignment = Enum.TextXAlignment.Left, Parent = frame,
@@ -543,33 +583,170 @@ builders.Shop = {
 		return table.concat(owned, ",") .. tostring(s.Club) .. tostring(s.StarterBought)
 	end,
 	build = function(c)
-		local scroll = scrollList(c)
+		local area, tab = tabBar(c, { "Featured", "Passes", "Coins" })
+		local scroll = scrollList(area)
 		local order = 0
 		local function add(...)
 			order += 1
 			row(scroll, order, ...)
 		end
 		local sub = Config.Subscription
-		if state.Club then
-			add(sub.Name, sub.Desc, "Active", GREEN, nil)
-		else
-			add(sub.Name .. " (monthly)", sub.Desc, "R$ " .. sub.Price .. "/mo", PURPLE, promptSubscription)
-		end
-		for _, key in Config.ProductOrder do
-			local info = Config.Products[key]
-			if not (info.OneTime and state.StarterBought) then
-				add(info.Name, info.Desc, "R$ " .. info.Price, GOLD, function()
-					promptProduct(info)
+
+		if tab == "Featured" then
+			for _, key in Config.FeaturedOrder do
+				local info = Config.Products[key]
+				if not (info.OneTime and state.StarterBought) then
+					add(info.Name, info.Desc, "R$ " .. info.Price, GOLD, function()
+						promptProduct(info)
+					end, info.Badge)
+				end
+			end
+			if state.Club then
+				add(sub.Name, sub.Desc, "Active", GREEN, nil)
+			else
+				add(sub.Name .. " (monthly)", sub.Desc, "R$ " .. sub.Price .. "/mo", PURPLE, promptSubscription)
+			end
+			if state.Premium then
+				add("Roblox Premium", "Active: you earn +" .. math.floor(Config.PremiumBonus * 100) .. "% income here.", "Active", GREEN, nil)
+			else
+				add("Roblox Premium", "Premium members earn +" .. math.floor(Config.PremiumBonus * 100) .. "% income here, plus monthly Robux.", "Get Premium", ACCENT, function()
+					MarketplaceService:PromptPremiumPurchase(player)
 				end)
 			end
+		elseif tab == "Passes" then
+			for _, key in Config.PassOrder do
+				local info = Config.GamePasses[key]
+				if state.Passes[key] then
+					add(info.Name, info.Desc, "Owned", GREEN, nil)
+				else
+					add(info.Name, info.Desc, "R$ " .. info.Price, ACCENT, function()
+						promptPass(info)
+					end)
+				end
+			end
+		else
+			local scale = 1 + state.Rebirths
+			local first = not state.FirstPackUsed
+			if first then
+				label({
+					Size = UDim2.new(1, -10, 0, 28), LayoutOrder = 0, Text = "🎁 Your first coin pack gives DOUBLE coins!",
+					TextColor3 = GOLD, TextSize = 18, Parent = scroll,
+				})
+			end
+			local base = Config.Products.CoinsSmall
+			for _, key in Config.CoinOrder do
+				local info = Config.Products[key]
+				local coins = info.Coins * scale * (first and Config.FirstPackMultiplier or 1)
+				-- Coins per Robux compared with the smallest pack (a true number, shown as "+N% more").
+				local extra = math.floor(((info.Coins / info.Price) / (base.Coins / base.Price) - 1) * 100 + 0.5)
+				local desc = "+" .. Format.Number(coins) .. " coins" .. (extra > 0 and ("  (" .. extra .. "% more per Robux)") or "")
+				add(info.Name, desc, "R$ " .. info.Price, GOLD, function()
+					promptProduct(info)
+				end, info.Badge)
+			end
 		end
-		for _, key in Config.PassOrder do
-			local info = Config.GamePasses[key]
-			if state.Passes[key] then
-				add(info.Name, info.Desc, "Owned", GREEN, nil)
+	end,
+}
+
+-- Style (cosmetics) --------------------------------------------------------------------------------
+local function canUse(category, key)
+	local item = Config.Styles[category].Items[key]
+	if item.Free or state.Owned[category .. "_" .. key] then
+		return true
+	end
+	if item.VIPOnly then
+		return state.Passes.VIP == true
+	end
+	if item.ClubOnly then
+		return state.Club == true
+	end
+	if item.Steals then
+		return state.Steals >= item.Steals
+	end
+	return false
+end
+
+local function swatchColor(category, item)
+	if category == "Bat" then
+		return item.Tip
+	elseif category == "Theme" then
+		return item.Accent or ACCENT
+	elseif category == "Trail" then
+		return item.Colors and item.Colors[1] or GRAY
+	end
+	return item.Color or WHITE
+end
+
+builders.Style = {
+	title = "Style",
+	sig = function(s)
+		local owned = {}
+		for key in s.Owned do
+			table.insert(owned, key)
+		end
+		table.sort(owned)
+		local equipped = {}
+		for _, category in Config.StyleCategories do
+			table.insert(equipped, s.Style[category])
+		end
+		return table.concat(owned, ",") .. ";" .. table.concat(equipped, ",") .. tostring(s.Club) .. tostring(s.Passes.VIP) .. s.Steals
+	end,
+	build = function(c)
+		local area, category = tabBar(c, Config.StyleCategories, Config.StyleLabels)
+		local scroll = new("ScrollingFrame", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, Parent = area,
+		}, { new("UIGridLayout", { CellSize = UDim2.fromOffset(122, 132), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+		local group = Config.Styles[category]
+		for i, key in group.Order do
+			local item = group.Items[key]
+			local usable = canUse(category, key)
+			local equipped = state.Style[category] == key
+			local card = new("Frame", { BackgroundColor3 = CARD, LayoutOrder = i, Parent = scroll }, {
+				corner(12),
+				new("UIStroke", { Thickness = equipped and 3 or 1, Color = equipped and GREEN or Color3.fromRGB(70, 75, 110) }),
+			})
+			new("Frame", {
+				Size = UDim2.fromOffset(46, 46), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10),
+				BackgroundColor3 = swatchColor(category, item), Parent = card,
+			}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), new("UIStroke", { Thickness = 2, Color = WHITE, Transparency = 0.5 }) })
+			label({ Size = UDim2.new(1, -8, 0, 22), Position = UDim2.fromOffset(4, 60), Text = item.Name, TextSize = 14, TextScaled = true, Parent = card })
+
+			local text, color, onClick
+			if equipped then
+				text, color = "Equipped", GREEN
+			elseif usable then
+				text, color = "Equip", ACCENT
+				onClick = function()
+					Remotes.Style:InvokeServer("Equip", category, key)
+				end
+			elseif item.Cost then
+				text, color = Format.Number(item.Cost), GOLD
+				onClick = function()
+					Remotes.Style:InvokeServer("Buy", category, key)
+				end
+			elseif item.Price then
+				text, color = "R$ " .. item.Price, RED
+				onClick = function()
+					promptProduct(item)
+				end
+			elseif item.VIPOnly then
+				text, color = "VIP only", GOLD
+				onClick = function()
+					promptPass(Config.GamePasses.VIP)
+				end
+			elseif item.ClubOnly then
+				text, color = "Club only", PURPLE
+				onClick = promptSubscription
 			else
-				add(info.Name, info.Desc, "R$ " .. info.Price, ACCENT, function()
-					promptPass(info)
+				text, color = item.Steals .. " steals", GRAY
+			end
+			local b = button(text, color, UDim2.new(1, -16, 0, 32), card)
+			b.Position = UDim2.new(0, 8, 1, -40)
+			b.TextSize = 15
+			if onClick then
+				b.Activated:Connect(function()
+					task.spawn(onClick)
 				end)
 			end
 		end
@@ -651,14 +828,23 @@ local bar = new("Frame", {
 }, {
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8) }),
 })
+bar.Size = UDim2.fromOffset(520, 56)
 local dailyDot
-for _, entry in { { "Base", ACCENT }, { "Shop", GOLD }, { "Daily", RED }, { "Help", PURPLE } } do
+for _, entry in { { "Base", ACCENT }, { "Shop", GOLD }, { "Style", PURPLE }, { "Daily", RED }, { "Help", GRAY } } do
 	local name, color = entry[1], entry[2]
 	local b = button(name == "Help" and "?" or name, color, UDim2.fromOffset(name == "Help" and 56 or 96, 52), bar)
 	b.TextSize = 20
 	b.Activated:Connect(function()
 		openPanel(name)
 	end)
+	if name == "Shop" then
+		-- Gentle glow so the shop is easy to find (no fake urgency).
+		local glow = b:FindFirstChildOfClass("UIStroke") -- reuse the button's own border
+		glow.Thickness = 3
+		glow.Color = WHITE
+		glow.Transparency = 0.2
+		TweenService:Create(glow, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.9 }):Play()
+	end
 	if name == "Daily" then
 		dailyDot = new("Frame", {
 			Size = UDim2.fromOffset(16, 16), Position = UDim2.new(1, -8, 0, -8), BackgroundColor3 = WHITE, Visible = false, Parent = b,
@@ -685,14 +871,16 @@ local offerClose = button("No thanks", GRAY, UDim2.fromOffset(134, 34), offerFra
 offerClose.Position = UDim2.fromOffset(152, 62)
 local offerProduct, offerToken = nil, 0
 
+local offerIsPass = false
 local function showOffer(info)
-	local product = Config.Products[info.Product]
+	local product = info.Pass and Config.GamePasses[info.Pass] or Config.Products[info.Product or ""]
 	if not product then
 		return
 	end
 	offerToken += 1
 	local token = offerToken
 	offerProduct = product
+	offerIsPass = info.Pass ~= nil
 	offerText.Text = info.Text
 	offerBuy.Text = "R$ " .. product.Price
 	offerFrame.Visible = true
@@ -704,7 +892,11 @@ local function showOffer(info)
 end
 offerBuy.Activated:Connect(function()
 	if offerProduct then
-		promptProduct(offerProduct)
+		if offerIsPass then
+			promptPass(offerProduct)
+		else
+			promptProduct(offerProduct)
+		end
 	end
 	offerFrame.Visible = false
 	offerToken += 1
