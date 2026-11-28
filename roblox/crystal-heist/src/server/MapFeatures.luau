@@ -69,8 +69,8 @@ local function buildPads(plots)
 			CFrame = CFrame.new(launchAt + Vector3.new(0, 0.35, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Color = Color3.fromRGB(255, 80, 200), Material = Enum.Material.Neon, CanCollide = false,
 		})
-		launch:SetAttribute("Up", Config.JumpPadPower * 0.7)
-		launch:SetAttribute("Forward", outward * 75)
+		launch:SetAttribute("Up", 70) -- tuned to land just outside the gate (about radius 100)
+		launch:SetAttribute("Forward", outward * 45)
 		CollectionService:AddTag(launch, "JumpPad")
 		Visuals.Billboard(launch, { { "🚀 LAUNCH", Color3.new(1, 1, 1), 22 } }, 3, 140, 60)
 
@@ -178,9 +178,15 @@ local function buildTower()
 			Visuals.Billboard(step, { { math.floor(i / steps * 100) .. "%", Color3.new(1, 1, 1), 20 } }, 2, 80, 60)
 		end
 	end
-	local deck = part({ Name = "TowerDeck", Size = Vector3.new(16, 1, 16), Position = center + Vector3.new(0, height + 0.5, 0), Color = Color3.fromRGB(255, 215, 80), Material = Enum.Material.Neon })
-	local chest = part({ Name = "TowerChest", Size = Vector3.new(4, 3, 3), Position = deck.Position + Vector3.new(0, 2, 0), Color = Color3.fromRGB(150, 90, 40), Material = Enum.Material.Wood })
-	part({ Name = "TowerLid", Size = Vector3.new(4.2, 0.8, 3.2), Position = chest.Position + Vector3.new(0, 1.8, 0), Color = Color3.fromRGB(255, 210, 60), Material = Enum.Material.Neon })
+	-- Round deck of radius 5: it must stay inside the steps' inner edge (radius 6.5), or the last
+	-- steps end up underneath it with no headroom.
+	local deck = part({
+		Name = "TowerDeck", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 10, 10),
+		CFrame = CFrame.new(center + Vector3.new(0, height + 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(255, 215, 80), Material = Enum.Material.Neon,
+	})
+	local chest = part({ Name = "TowerChest", Size = Vector3.new(3, 2, 2), Position = deck.Position + Vector3.new(0, 1.5, 0), Color = Color3.fromRGB(150, 90, 40), Material = Enum.Material.Wood })
+	part({ Name = "TowerLid", Size = Vector3.new(3.2, 0.6, 2.2), Position = chest.Position + Vector3.new(0, 1.3, 0), Color = Color3.fromRGB(255, 210, 60), Material = Enum.Material.Neon })
 	local sparkles = Instance.new("Sparkles")
 	sparkles.Parent = chest
 	Visuals.Billboard(chest, { { "🏆 FREE CHEST", Color3.new(1, 1, 1), 26 }, { "Refills every 15 minutes", Color3.fromRGB(255, 230, 150), 18 } }, 4, 220, 80)
@@ -292,6 +298,22 @@ local function spin(player)
 	local index = Config.RollWeighted(rng, list)
 	local slice = Config.WheelSlices[index]
 	local n = #Config.WheelSlices
+
+	-- Grant the prize right away (so leaving mid-spin never loses it); only the toast waits for the wheel.
+	local text
+	if slice.Kind == "Cash" then
+		local cash = math.max(slice.Min, math.floor(incomeOf(player) * slice.IncomeSeconds))
+		Economy.AddCoins(player, cash)
+		text = "+" .. Format.Number(cash) .. " cash"
+	elseif slice.Kind == "Boost" then
+		data.BoostUntil = math.max(os.time(), data.BoostUntil) + slice.Seconds
+		text = "2x income for " .. math.floor(slice.Seconds / 60) .. " minutes"
+	else
+		text = giveRandomCrystal(player, slice.Rarity)
+	end
+	Quests.Progress(player, "Spin", 1)
+	Economy.Push(player)
+
 	local finalAngle = -((index - 1) / n) * math.pi * 2 + math.pi * 2 * 5 -- five full turns, then land
 	local start = wheel.Angle % (math.pi * 2)
 	local duration = 4
@@ -308,40 +330,26 @@ local function spin(player)
 			if not player.Parent then
 				return
 			end
-			local text
-			if slice.Kind == "Cash" then
-				local cash = math.max(slice.Min, math.floor(incomeOf(player) * slice.IncomeSeconds))
-				Economy.AddCoins(player, cash)
-				text = "+" .. Format.Number(cash) .. " cash"
-			elseif slice.Kind == "Boost" then
-				local d = DataService.Get(player)
-				if d then
-					d.BoostUntil = math.max(os.time(), d.BoostUntil) + slice.Seconds
-				end
-				text = "2x income for " .. math.floor(slice.Seconds / 60) .. " minutes"
-			else
-				text = giveRandomCrystal(player, slice.Rarity)
-			end
 			Economy.Toast(player, "🎡 Lucky Wheel: " .. text .. "!")
 			if slice.Kind == "Crystal" and slice.Rarity ~= "Rare" then
 				Economy.Feed(player.DisplayName .. " won a " .. slice.Name .. " on the Lucky Wheel!", slice.Color)
 			end
-			Quests.Progress(player, "Spin", 1)
-			Economy.Push(player)
 		end
 	end)
 end
 
 local function buildWheel()
-	local position = Vector3.new(-34, 9, 34)
-	wheel.Center = CFrame.lookAt(position, position + Vector3.new(0, 0, -1)) -- faces the spawn
+	-- At 112.5°, halfway between the paths to plots 3 and 4 (paths run along multiples of 45°).
+	local angle = math.rad(112.5)
+	local position = Vector3.new(math.cos(angle) * 44, 9, math.sin(angle) * 44)
+	wheel.Center = CFrame.lookAt(position, Vector3.new(0, 9, -22)) -- local -Z faces the spawn
 	wheel.Angle = 0
 	part({
 		Name = "WheelDisc", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 15, 15),
 		CFrame = wheel.Center * CFrame.new(0, 0, 0.6) * CFrame.Angles(0, math.rad(90), 0),
 		Color = Color3.fromRGB(30, 30, 45), Material = Enum.Material.SmoothPlastic,
 	})
-	part({ Name = "WheelStand", Size = Vector3.new(2, 9, 2), Position = position - Vector3.new(0, 4.5, -1), Color = Color3.fromRGB(60, 60, 80), Material = Enum.Material.Metal })
+	part({ Name = "WheelStand", Size = Vector3.new(2, 9, 2), CFrame = wheel.Center * CFrame.new(0, -4.5, 1.5), Color = Color3.fromRGB(60, 60, 80), Material = Enum.Material.Metal })
 	local total = wheelOdds()
 	wheel.Slices = {}
 	local oddsLines = { { "🎡 LUCKY WHEEL", Color3.new(1, 1, 1), 34 }, { "FREE spin every 20 minutes", Color3.fromRGB(255, 230, 150), 20 } }
@@ -357,7 +365,7 @@ local function buildWheel()
 		Color = Color3.new(1, 1, 1), Material = Enum.Material.Neon,
 	})
 	Visuals.Billboard(pointer, oddsLines, 5, 240, 120)
-	local button = part({ Name = "WheelButton", Size = Vector3.new(6, 1, 4), Position = position + Vector3.new(0, -8.5, -6), Color = Color3.fromRGB(255, 80, 120), Material = Enum.Material.Neon })
+	local button = part({ Name = "WheelButton", Size = Vector3.new(6, 1, 4), CFrame = wheel.Center * CFrame.new(0, -8.5, -6), Color = Color3.fromRGB(255, 80, 120), Material = Enum.Material.Neon })
 	Visuals.Prompt(button, "Spin (free)", "Lucky Wheel", 0.3, 10).Triggered:Connect(spin)
 end
 

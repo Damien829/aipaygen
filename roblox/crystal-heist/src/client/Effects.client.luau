@@ -29,6 +29,9 @@ track(rainbow, "Rainbow")
 local bobbing = {}
 track(bobbing, "Bob")
 local bobBase = {} -- [part] = CFrame the server placed it at
+CollectionService:GetInstanceRemovedSignal("Bob"):Connect(function(part)
+	bobBase[part] = nil -- destroyed shards must not stay in memory
+end)
 
 RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
@@ -107,13 +110,25 @@ local function hookPad(pad)
 	pad.Touched:Connect(function(hit)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if not root or hit.Parent ~= character or os.clock() - lastLaunch < 0.6 then
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not root or not humanoid or hit.Parent ~= character or os.clock() - lastLaunch < 0.6 then
 			return
+		end
+		if player:GetAttribute("Carrying") then
+			return -- no shortcuts while carrying a crystal: thieves have to run
 		end
 		lastLaunch = os.clock()
 		local forward = pad:GetAttribute("Forward") or Vector3.zero
 		local up = pad:GetAttribute("Up") or Config.JumpPadPower
-		root.AssemblyLinearVelocity = forward + Vector3.new(0, up, 0)
+		local velocity = forward + Vector3.new(0, up, 0)
+		-- Leave the ground first, or the Humanoid's ground control cancels most of the sideways speed.
+		humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+		root.AssemblyLinearVelocity = velocity
+		task.defer(function()
+			if root.Parent then
+				root.AssemblyLinearVelocity = velocity
+			end
+		end)
 		local s = Instance.new("Sound")
 		s.SoundId = "rbxasset://sounds/action_jump.mp3"
 		s.Volume = 0.6

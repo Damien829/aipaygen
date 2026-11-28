@@ -97,6 +97,14 @@ function Quests.State(player)
 	local out = {}
 	for i, entry in quests.List do
 		local quest = Config.Quests[entry.Id]
+		if not quest then
+			-- A quest removed from Config: reset today's list instead of breaking the state sync.
+			local data = DataService.Get(player)
+			if data then
+				data.Quests = { Day = quests.Day, List = pickFor(quests.Day) }
+			end
+			return Quests.State(player)
+		end
 		out[i] = {
 			Name = quest.Name,
 			Goal = quest.Goal,

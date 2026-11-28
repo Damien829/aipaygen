@@ -5,6 +5,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
+local StarterGui = game:GetService("StarterGui")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -96,7 +97,7 @@ local gui = new("ScreenGui", {
 
 -- Toast ------------------------------------------------------------------------------
 local toastLabel = label({
-	Size = UDim2.fromOffset(520, 40),
+	Size = UDim2.new(0.55, 0, 0, 40), -- shrinks on small screens so it never runs under the minimap
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 12),
 	BackgroundColor3 = BG,
@@ -108,6 +109,7 @@ local toastLabel = label({
 	Parent = gui,
 })
 corner(10).Parent = toastLabel
+new("UISizeConstraint", { MaxSize = Vector2.new(520, 40), Parent = toastLabel })
 local toastToken = 0
 local function toast(text)
 	toastToken += 1
@@ -124,7 +126,7 @@ end
 
 -- Event banner (big title in the middle-top) ------------------------------------------
 local banner = new("Frame", {
-	Size = UDim2.fromOffset(560, 96),
+	Size = UDim2.new(0.6, 0, 0, 96),
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 60),
 	BackgroundColor3 = BG,
@@ -132,7 +134,12 @@ local banner = new("Frame", {
 	Visible = false,
 	ZIndex = 15,
 	Parent = gui,
-}, { corner(14), new("UIStroke", { Thickness = 3, Color = GOLD }), new("UIScale", { Scale = 1 }) })
+}, {
+	corner(14),
+	new("UIStroke", { Thickness = 3, Color = GOLD }),
+	new("UIScale", { Scale = 1 }),
+	new("UISizeConstraint", { MaxSize = Vector2.new(560, 96) }),
+})
 local bannerTitle = label({ Size = UDim2.new(1, 0, 0, 50), TextSize = 40, TextColor3 = GOLD, ZIndex = 16, Parent = banner })
 local bannerText = label({
 	Size = UDim2.new(1, -20, 0, 40), Position = UDim2.fromOffset(10, 50), TextSize = 18, TextWrapped = true, ZIndex = 16, Parent = banner,
@@ -993,6 +1000,18 @@ end)
 local homeButton = button("🏠 Go home", GREEN, UDim2.fromOffset(180, 34), gui)
 homeButton.AnchorPoint = Vector2.new(1, 0)
 homeButton.Position = UDim2.new(1, -12, 0, 198)
+
+-- Our minimap sits where Roblox's player list would go. Name tags already show everyone's
+-- steals, so hide the list instead of covering it.
+pcall(function()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+end)
+-- Smaller screens (phones): a smaller map.
+if UserInputService.TouchEnabled then
+	minimap.Size = UDim2.fromOffset(130, 130)
+	homeButton.Size = UDim2.fromOffset(130, 30)
+	homeButton.Position = UDim2.new(1, -12, 0, 146)
+end
 homeButton.TextSize = 16
 homeButton.Activated:Connect(function()
 	Remotes.GoHome:FireServer()
@@ -1074,6 +1093,11 @@ local offerFrame = new("Frame", {
 	Visible = false,
 	Parent = gui,
 }, { corner(12), new("UIStroke", { Thickness = 2, Color = GOLD }) })
+if UserInputService.TouchEnabled then
+	-- Short phone screens: sit centered just above the bottom bar, clear of the minimap and jump button.
+	offerFrame.AnchorPoint = Vector2.new(0.5, 1)
+	offerFrame.Position = UDim2.new(0.5, 0, 1, -80)
+end
 local offerText = label({
 	Size = UDim2.new(1, -16, 0, 50), Position = UDim2.fromOffset(8, 6), TextWrapped = true, TextSize = 15,
 	TextXAlignment = Enum.TextXAlignment.Left, Parent = offerFrame,

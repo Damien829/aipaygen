@@ -50,7 +50,8 @@ function Heist.UpdateSpeed(player)
 	end
 	local t = Workspace:GetServerTimeNow()
 	local stunned = (player:GetAttribute("StunnedUntil") or 0) > t
-	local boost = (player:GetAttribute("SpeedBoostUntil") or 0) > t and Config.SpeedPadBoost or 0
+	-- Speed strips never help a thief carrying a crystal (that would cancel the carry slowdown).
+	local boost = not carries[player] and (player:GetAttribute("SpeedBoostUntil") or 0) > t and Config.SpeedPadBoost or 0
 	if stunned then
 		humanoid.WalkSpeed = 0
 	elseif carries[player] then

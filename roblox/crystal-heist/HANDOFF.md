@@ -47,6 +47,8 @@ If Crystal Pets' `rojo serve` is still running, stop it first (click its window 
 2. **File > Save to Roblox**, and name it "Crystal Heist".
 3. **Home > Game Settings > Security**: turn on **Enable Studio Access to API Services**, then **Save**.
 4. **Plugins > Rojo > Connect**.
+5. In the **Explorer** panel, click **Workspace**. In **Properties**, make sure **StreamingEnabled** is unchecked.
+   Rojo should set this for you. The minimap and the beam home need the whole map loaded.
 
 Before you publish, set the server size to **8** players, because there are 8 bases. Go to the Creator Dashboard,
 open the experience, then **Places > Configure Place > Server Size**.
