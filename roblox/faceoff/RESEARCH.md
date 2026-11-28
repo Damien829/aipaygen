@@ -1,4 +1,4 @@
-# Mix & Smash: Research Notes (2026-11-28)
+# SMASH: Research Notes (2026-11-28)
 
 How this was done:
 - **Tools:** I used [youtube-transcript-api](https://repos.ecosyste.ms/hosts/GitHub/topics/youtube-transcript-api) to read video captions and **yt-dlp** to search YouTube and rank results by views. Nearly every "study YouTube" repo is built on these two ([comparison](https://www.firecrawl.dev/blog/best-youtube-transcript-extractors), [yt-transcripts](https://pypi.org/project/yt-transcripts)).
@@ -10,7 +10,7 @@ How this was done:
   - 20 on Smash movement
   - 5 on Smash and Sakurai design
 - **Gaps:** YouTube rate-limited the caption downloads before UI, monetization and "what makes a game fun" were done. I covered those three from articles, Roblox's Creator Hub docs and GDC material instead (sources at the end).
-- **Process:** each topic was read and summarized, then the techniques that several videos agree on were picked out and mapped onto Mix & Smash.
+- **Process:** each topic was read and summarized, then the techniques that several videos agree on were picked out and mapped onto SMASH.
 
 ---
 
@@ -18,7 +18,7 @@ How this was done:
 
 From 20 Smash movement videos plus "How a Super Smash Bros. Fighter is Designed" ([GMTK](https://www.youtube.com/watch?v=_TjTBE9ii8k)), the [Art of Smash beginner guide](https://www.youtube.com/watch?v=ta3L35wsE6o), [Every Advanced Technique](https://www.youtube.com/watch?v=bZ7PAuRa6N8), and [SmashWiki](https://ssbwiki.com/Jump).
 
-| Smash technique | What Mix & Smash does now |
+| Smash technique | What SMASH does now |
 |---|---|
 | Movement is a tuned state machine, not a generic walk | A custom controller with acceleration, traction and air drift |
 | Initial dash, with instant reversal inside it (dash dance) | A 0.25s dash at 115% speed; reversing during it is instant |
@@ -50,7 +50,7 @@ Recurring principles across many of the top videos:
 3. **The first 30-60 seconds decide everything.** Get players playing immediately, with as little tutorial as possible.
 4. **Juice on every action:** sound, visual feedback and camera shake.
 5. **Ship small, then iterate on data.** Change one thing, measure for 1-2 weeks, keep it or revert it. ([Improve your game stats](https://www.youtube.com/watch?v=HFcegpPPvpI))
-6. **Copy what works, then add a twist.** Mix & Smash is "Smash + build your fighter".
+6. **Copy what works, then add a twist.** SMASH is "Smash + build your fighter".
 7. **Layered loops:** a seconds-long core (fight), a 10-minute loop (match, coins, parts), and a long loop (Star Road, ranks, story). ([How gameplay loops keep you playing](https://www.youtube.com/watch?v=Sk-nbAtIUko))
 8. **Pair snowball loops with comeback loops** so losing never spirals. ([Feedback loops](https://www.youtube.com/watch?v=H4kbJObhcHw))
 9. **Collecting needs a visible destination.** ([Loops vs chains](https://www.youtube.com/watch?v=6SYX17NzNqE))
@@ -67,7 +67,7 @@ Recurring principles across many of the top videos:
 
 **Monetization** ([Roblox monetization](https://create.roblox.com/docs/en-us/production/monetization), [paid random items](https://create.roblox.com/docs/production/monetization/paid-random-items), [Creator Rewards](https://create.roblox.com/docs/creator-rewards)):
 - Passes for one-time perks, developer products for repeat buys, plus a starter pack.
-- Any paid random item must show its odds. Mix & Smash has none, which is good.
+- Any paid random item must show its odds. SMASH has none, which is good.
 - Daily-engagement rewards pay when spenders play 10+ minutes, so retention also means revenue.
 
 **What makes a game fun:**
@@ -80,11 +80,11 @@ Recurring principles across many of the top videos:
 - Steal An Egg, Steal a Brainrot and Grow a Garden: collect, steal and grow loops.
 - Murderers VS Sheriffs and Blade Ball: quick PvP rounds.
 
-Mix & Smash sits in the quick-PvP lane, with collecting (parts) on top.
+SMASH sits in the quick-PvP lane, with collecting (parts) on top.
 
 ---
 
-## 3. Mix & Smash: what's already right
+## 3. SMASH: what's already right
 
 All of these match what the research recommends:
 - physical lobby

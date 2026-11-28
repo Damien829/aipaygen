@@ -253,6 +253,7 @@ function Profile.DressCharacter(player)
 		return
 	end
 	Visuals.Dress(character, data.Loadout, data.Paint)
+	character:SetAttribute("Style", data.Style) -- clients animate this fighting style
 	if Profile.OnLoadoutChanged then
 		Profile.OnLoadoutChanged(player)
 	end
@@ -343,6 +344,29 @@ function Profile.SetPaint(player, key)
 	end
 	data.Paint = key
 	Profile.DressCharacter(player)
+	Profile.Push(player)
+	return true
+end
+
+-- Choose (or buy with coins) a fighting style. Styles change animations, not damage.
+function Profile.SetStyle(player, key)
+	local data = DataService.Get(player)
+	local price = type(key) == "string" and Config.StylePrices[key]
+	if not data or price == nil then
+		return false
+	end
+	if price > 0 and not data.Styles[key] then
+		if not Profile.Spend(player, price) then
+			toast(player, "You need " .. Format.Number(price - data.Coins) .. " more coins for that style.")
+			return false
+		end
+		data.Styles[key] = true
+		Profile.Celebrate(player, "NEW STYLE!", "You learned a new fighting style. Try it in a match!", "🥋")
+	end
+	data.Style = key
+	if player.Character then
+		player.Character:SetAttribute("Style", key)
+	end
 	Profile.Push(player)
 	return true
 end
@@ -664,6 +688,8 @@ local function snapshot(player, data)
 		Loadout = data.Loadout,
 		Paint = data.Paint,
 		Paints = paints,
+		Style = data.Style,
+		Styles = data.Styles,
 		Titles = titles,
 		Title = data.Title,
 		StoryCleared = data.StoryCleared,

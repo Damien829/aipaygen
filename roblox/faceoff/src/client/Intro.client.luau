@@ -20,7 +20,7 @@ local SHOTS = {
 		From = look(Vector3.new(-70, 75, 150), Vector3.new(0, 10, -20)),
 		To = look(Vector3.new(70, 60, 120), Vector3.new(0, 10, -20)),
 		Time = 3.2,
-		Title = "MIX & SMASH",
+		Title = "SMASH",
 		Caption = "Build a fighter from parts. Smash everyone off the stage!",
 	},
 	{

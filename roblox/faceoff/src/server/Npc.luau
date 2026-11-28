@@ -230,6 +230,7 @@ function Npc.Spawn(ctx, def, position, team, parent)
 		end)
 	end
 	CollectionService:AddTag(model, "NpcFighter") -- clients give it a walk cycle
+	model:SetAttribute("Style", def.Style or Config.StyleOrder[math.random(1, #Config.StyleOrder)])
 	local sub = def.Boss and "★ BOSS ★" or (def.IsDummy and "Hit me!" or "")
 	Visuals.Tag(model, def.Name, sub, def.Boss and Color3.fromRGB(255, 90, 90) or Color3.new(1, 1, 1), Color3.fromRGB(255, 200, 80))
 	local rec = Combat.Register(model, {

@@ -1,4 +1,4 @@
--- Plays the Mix & Smash Animation Pack (src/shared/AnimPack.luau) on every fighter this client sees.
+-- Plays the SMASH Animation Pack (src/shared/AnimPack.luau) on every fighter this client sees.
 --
 -- In a fight the whole body is posed in layers:
 --   base   = guard stance (breathing + boxer's bounce), shuffle-steps when moving,
@@ -19,7 +19,12 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local A, P = Pack.A, Pack.P
 local JOINTS, UPPER, LAG = Pack.Joints, Pack.Upper, Pack.Lag
-local GUARD, AIR, TUMBLE, ANIMS = Pack.Guard, Pack.Air, Pack.Tumble, Pack.Anims
+local AIR, TUMBLE, ANIMS = Pack.Air, Pack.Tumble, Pack.Anims
+local STYLES = Pack.Styles
+
+local function styleOf(model)
+	return STYLES[model:GetAttribute("Style") or "Boxer"] or STYLES.Boxer
+end
 local IDENTITY = CFrame.new()
 local DEFAULT_EASE = { Enum.EasingStyle.Sine, Enum.EasingDirection.InOut }
 
@@ -88,7 +93,6 @@ local function trails(model, s)
 	return s.Trails
 end
 
-local COMBO = { "Jab", "Cross", "LeadHook", "RearHook" }
 local QUIET = { Flinch = true, BodyFlinch = true, Hurt = true, Dodge = true, Land = true, JumpSquat = true, Skid = true, FastFall = true }
 local function streak(model, s, key, seconds)
 	if QUIET[key] then
@@ -123,8 +127,9 @@ local function play(model, key)
 			s.Combo = 0
 		end
 		s.LastLight = now
-		s.Combo = (s.Combo or 0) % #COMBO + 1
-		key = COMBO[s.Combo]
+		local combo = styleOf(model).Combo
+		s.Combo = (s.Combo or 0) % #combo + 1
+		key = combo[s.Combo]
 	end
 	local frames = ANIMS[key]
 	if frames then
@@ -204,7 +209,7 @@ local function stancePose(joint, s, now, layer)
 	elseif layer == "Air" then
 		return AIR[joint] or IDENTITY
 	end
-	local p = GUARD[joint] or IDENTITY
+	local p = s.Guard[joint] or IDENTITY
 	local t = now + s.Phase
 	if joint == "Root" then
 		-- Boxer's bounce + a gentle side-to-side weight shift (small, so it never "pops").
@@ -254,6 +259,8 @@ local function animateModel(model, dt, now)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	local fighting = model:GetAttribute("Fighting") == true
 	local owned = CollectionService:HasTag(model, "NpcFighter") -- bots: nothing else animates them
+	local style = styleOf(model)
+	s.Guard = style.Guard
 
 	local anim = s.Anim
 	local t = anim and (now - anim.Start) or 0
@@ -302,12 +309,15 @@ local function animateModel(model, dt, now)
 	local target = (fighting or anim or owned) and 1 or 0
 	s.Weight += math.clamp(target - s.Weight, -dt * 6, dt * 14)
 	local w = s.Weight
+	-- Low styles (Kung Fu, Ninja) keep their crouch through every move on the ground.
+	local crouch = style.Crouch
+	s.CrouchW = (s.CrouchW or 0) + math.clamp(((crouch and fighting and layer == "Ground") and 1 or 0) - (s.CrouchW or 0), -dt * 8, dt * 8)
 	-- Sharp during strikes, softer between layers (air, ground, tumble).
 	local follow = 1 - math.exp(-dt * (anim and 45 or 16))
 
 	for joint, motor in set do
 		local base = animatorPose(s, joint, motor, owned)
-		local lobbyLegs = not fighting and not owned and not UPPER[joint]
+		local lobbyLegs = not fighting and not owned and not UPPER[joint] and not anim -- kicks need the legs
 		if w <= 0.001 or lobbyLegs then
 			-- Leave Roblox's own animation alone.
 			s.Applied[joint] = { Result = base, Base = base }
@@ -325,6 +335,18 @@ local function animateModel(model, dt, now)
 			local smoothed = s.Pose[joint] and s.Pose[joint]:Lerp(goal, follow) or goal
 			s.Pose[joint] = smoothed
 			local result = (fighting or owned) and smoothed or base:Lerp(smoothed, w)
+			if crouch and s.CrouchW > 0.001 then
+				local k = s.CrouchW
+				if joint == "Root" then
+					result = result * P(0, crouch.Y * k, 0)
+				elseif joint == "RH" then
+					result = result * A(crouch.Hip * k, 0, crouch.Wide * k)
+				elseif joint == "LH" then
+					result = result * A(crouch.Hip * k, 0, -crouch.Wide * k)
+				elseif joint == "RK" or joint == "LK" then
+					result = result * A(crouch.Knee * k)
+				end
+			end
 			if joint == "Root" then
 				-- Air-jump front flip (a full turn can't be blended, so it's added on top).
 				local flip = now - (s.FlipStart or -10)
