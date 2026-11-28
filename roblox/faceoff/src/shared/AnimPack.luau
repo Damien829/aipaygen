@@ -1,5 +1,5 @@
 --[[
-	Mix & Smash Animation Pack.
+	SMASH Animation Pack.
 
 	Every animation is a list of keyframes, the same data an animation made in Roblox's
 	Animation Editor holds: a time, a pose for each joint, and an easing curve into that pose.
@@ -156,6 +156,7 @@ Pack.Anims = {
 		{ 0.42, {}, Smooth },
 	},
 
+	-- (Kung Fu and Ninja kicks above are authored ON TOP of their style crouch, which Animate adds.)
 	LeadHook = {
 		{ 0.0, {} },
 		{ 0.07, LHOOK_LOAD, Load },
@@ -354,6 +355,131 @@ function Pack.Run(joint, phase)
 	end
 	return CFrame.identity
 end
+
+-- FIGHTING STYLES ----------------------------------------------------------------------------------
+-- Each style has its own guard, its own 4-hit click combo, and a "Crouch" that is layered onto
+-- EVERY move (so a low Ninja or Kung Fu stance stays low through heavies and specials too,
+-- instead of popping up). Styles only change how you fight, not how hard you hit.
+local KB_GUARD = pose(-12, { LS = A(72, 0, 8), LE = A(122), RS = A(64, 0, -10), RE = A(126), W = A(-2, -4), N = A(2, 14), RK = A(-18), LK = A(-14), Shift = P(0, -0.06, 0) })
+local KF_GUARD = pose(-30, { LS = A(84, 0, 18), LE = A(24), RS = A(38, 0, -30), RE = A(120), W = A(-4, -4), N = A(0, 30) })
+local BR_GUARD = pose(-8, { LS = A(38, 0, 30), LE = A(88), RS = A(32, 0, -30), RE = A(92), W = A(-10, -4), N = A(-4, 10), RK = A(-20), LK = A(-16) })
+local NJ_GUARD = pose(-24, { LS = A(82, 0, 10), LE = A(18), RS = A(-24, 0, -22), RE = A(36), W = A(-14, -8), N = A(-6, 24) })
+
+-- Kicks (legs do the work; arms stay as a guard or counterbalance)
+local TEEP_LOAD = pose(-14, { LH = A(70), LK = A(-95), W = A(8, -6), RK = A(-20), LS = A(70, 0, 10), LE = A(118), RS = A(64, 0, -10), RE = A(124) })
+local TEEP = pose(-14, { LH = A(88), LK = A(-4), W = A(16, -6), N = A(-6, 14), RK = A(-14), LS = A(64, 0, 14), LE = A(112), RS = A(60, 0, -10), RE = A(124), Shift = P(0, 0.02, 0.2) })
+local ROUND_LOAD = pose(20, { RH = A(60, 0, 30), RK = A(-100), W = A(6, 10), LS = A(70, 0, 10), LE = A(118), RS = A(40, 0, -20), RE = A(110) })
+local ROUND = pose(70, { RH = A(78, 0, 62), RK = A(-6), LK = A(-12), W = A(14, 18), N = A(-4, -40), LS = A(76, 0, 14), LE = A(116), RS = A(8, 0, -40), RE = A(30), Shift = P(0, 0.04, -0.1) })
+local SIDE_LOAD = pose(-60, { LH = A(57), LK = A(-78), W = A(10, -10), N = A(0, 50), LS = A(70, 0, 25), LE = A(100), RS = A(40, 0, -30), RE = A(120) })
+local SIDE = pose(-80, { LH = A(68, 0, 4), LK = A(30), W = A(22, -12), N = A(-6, 62), LS = A(40, 0, 60), LE = A(40), RS = A(30, 0, -40), RE = A(100), RK = A(-16), Shift = P(0, 0.02, 0.1) })
+local BACK_TURN = pose(-120, { W = A(-10, -20), N = A(0, 70), RH = A(30), RK = A(-60), LS = A(50, 0, 30), LE = A(90), RS = A(50, 0, -30), RE = A(100) })
+local BACK_KICK = pose(-170, { RH = A(-88), RK = A(28), W = A(-34, -10), N = A(-10, 80), LK = A(-24), LS = A(30, 0, 40), LE = A(60), RS = A(30, 0, -40), RE = A(60), Shift = P(0, 0, -0.2) })
+local SWEEP = pose(-60, { RH = A(6, 0, 69), RK = A(38), LH = A(36), LK = A(-66), W = A(-26, -20), N = A(-10, 40), LS = A(30, 0, 40), LE = A(30), RS = A(40, 0, -60), RE = A(20), Shift = P(0, -0.25, 0) })
+local KNEE_LOAD = pose(-10, { LH = A(16), LK = A(-16), RK = A(-6), RH = A(6), W = A(-10), Shift = P(0, 0.15, 0.1) })
+local KNEE = pose(-10, { LH = A(81), LK = A(-81), RK = A(36), RH = A(-34), W = A(6), N = A(-8, 14), LS = A(70, 0, 30), LE = A(100), RS = A(70, 0, -30), RE = A(100), Shift = P(0, 0.8, -0.3) })
+
+Pack.Anims.Teep = { { 0.0, {} }, { 0.08, TEEP_LOAD, Load }, { 0.16, TEEP, Snap }, { 0.24, merge(TEEP, { LH = A(90) }) }, { 0.34, TEEP_LOAD, Load }, { 0.46, {}, Smooth } }
+Pack.Anims.Roundhouse = { { 0.0, {} }, { 0.1, ROUND_LOAD, Load }, { 0.2, ROUND, Out }, { 0.28, merge(ROUND, { RH = A(80, 0, 66) }) }, { 0.4, ROUND_LOAD, Back }, { 0.55, {}, Smooth } }
+Pack.Anims.SideKick = { { 0.0, {} }, { 0.1, SIDE_LOAD, Load }, { 0.19, SIDE, Snap }, { 0.28, merge(SIDE, { LH = A(88, 0, -8) }) }, { 0.38, SIDE_LOAD, Load }, { 0.52, {}, Smooth } }
+Pack.Anims.BackKick = { { 0.0, {} }, { 0.12, BACK_TURN, Load }, { 0.21, BACK_KICK, Snap }, { 0.32, merge(BACK_KICK, { RH = A(-74) }) }, { 0.44, BACK_TURN, Smooth }, { 0.6, {}, Smooth } }
+Pack.Anims.PalmStrike = {
+	{ 0.0, {} },
+	{ 0.06, pose(-34, { RS = A(40, 0, -30), RE = A(125), W = A(-4, -10), Shift = P(0, 0, 0.05) }), Load },
+	{ 0.13, pose(26, { RS = A(90, 0, -2), RE = A(2), LS = A(50, 0, 30), LE = A(110), W = A(-10, 16), N = A(0, -10), Shift = P(0, 0, -0.35) }), Snap },
+	{ 0.22, pose(26, { RS = A(92, 0, -2), RE = A(0), LS = A(50, 0, 30), LE = A(110), W = A(-10, 16), N = A(0, -10), Shift = P(0, 0, -0.35) }) },
+	{ 0.36, {}, Smooth },
+}
+Pack.Anims.RisingPalm = {
+	{ 0.0, {} },
+	{ 0.07, pose(-20, { LS = A(20, 0, 20), LE = A(40), W = A(-18), Shift = P(0, -0.25, 0) }), Load },
+	{ 0.15, pose(-10, { LS = A(150, 0, 10), LE = A(10), W = A(10, -10), N = A(16, 20), Shift = P(0, 0.12, -0.1) }), Out },
+	{ 0.24, pose(-10, { LS = A(152, 0, 10), LE = A(8), W = A(10, -10), N = A(16, 20), Shift = P(0, 0.12, -0.1) }) },
+	{ 0.38, {}, Smooth },
+}
+Pack.Anims.Haymaker = {
+	{ 0.0, {} },
+	{ 0.1, pose(-30, { LS = A(50, 0, -60), LE = A(70), W = A(-4, -24), N = A(0, 30), Shift = P(0, -0.12, 0.1) }), Load },
+	{ 0.2, pose(30, { LS = A(86, 0, -90), LE = A(60), RS = A(30, 0, -30), RE = A(95), W = A(-12, 30), N = A(4, -10), LK = A(-30), Shift = P(0, -0.15, -0.2) }), Out },
+	{ 0.28, pose(36, { LS = A(80, 0, -96), LE = A(55), W = A(-12, 34), Shift = P(0, -0.15, -0.2) }) },
+	{ 0.42, {}, Smooth },
+}
+Pack.Anims.HaymakerR = {
+	{ 0.0, {} },
+	{ 0.11, pose(-36, { RS = A(50, 0, 60), RE = A(70), W = A(-4, -28), N = A(0, 30), RK = A(-36), Shift = P(0, -0.12, 0.12) }), Load },
+	{ 0.21, pose(44, { RS = A(86, 0, 90), RE = A(60), LS = A(30, 0, 30), LE = A(95), W = A(-14, 34), N = A(4, -30), RK = A(-36), Shift = P(0, -0.15, -0.25) }), Out },
+	{ 0.3, pose(48, { RS = A(80, 0, 96), RE = A(55), W = A(-14, 38), Shift = P(0, -0.15, -0.25) }) },
+	{ 0.46, {}, Smooth },
+}
+Pack.Anims.Headbutt = {
+	{ 0.0, {} },
+	{ 0.1, pose(0, { W = A(16), N = A(20), LS = A(60, 0, 40), LE = A(90), RS = A(60, 0, -40), RE = A(90), Shift = P(0, 0, 0.2) }), Load },
+	{ 0.18, pose(0, { W = A(-36), N = A(-34), LS = A(40, 0, 50), LE = A(80), RS = A(40, 0, -50), RE = A(80), LH = A(30), LK = A(-30), Shift = P(0, -0.15, -0.45) }), Snap },
+	{ 0.28, pose(0, { W = A(-32), N = A(-30), Shift = P(0, -0.15, -0.4) }) },
+	{ 0.44, {}, Smooth },
+}
+Pack.Anims.DoubleSmash = {
+	{ 0.0, {} },
+	{ 0.12, pose(0, { RS = A(150, 0, -15), RE = A(30), LS = A(150, 0, 15), LE = A(30), W = A(12), N = A(12) }), Load },
+	{ 0.2, pose(0, { RS = A(70, 0, -8), RE = A(10), LS = A(70, 0, 8), LE = A(10), W = A(-34), N = A(-12), RK = A(-40), LK = A(-40), RH = A(30), LH = A(30), Shift = P(0, -0.3, -0.2) }), Snap },
+	{ 0.32, pose(0, { RS = A(70, 0, -8), RE = A(10), LS = A(70, 0, 8), LE = A(10), W = A(-30), Shift = P(0, -0.3, -0.2) }) },
+	{ 0.5, {}, Smooth },
+}
+Pack.Anims.Chop = {
+	{ 0.0, {} },
+	{ 0.06, pose(-24, { LS = A(155, 0, 10), LE = A(20), W = A(6, -8) }), Load },
+	{ 0.12, pose(-28, { LS = A(62, 0, 6), LE = A(0), W = A(-18, -10), N = A(-8, 26) }), Snap },
+	{ 0.2, pose(-28, { LS = A(60, 0, 6), LE = A(0), W = A(-16, -10) }) },
+	{ 0.32, {}, Smooth },
+}
+Pack.Anims.Stab = {
+	{ 0.0, {} },
+	{ 0.05, pose(-30, { RS = A(-30, 0, -20), RE = A(60), W = A(-6, -14) }), Load },
+	{ 0.11, pose(26, { RS = A(90, 0, -4), RE = A(0), LS = A(40, 0, 30), LE = A(40), W = A(-16, 16), N = A(-4, -16), Shift = P(0, 0, -0.4) }), Snap },
+	{ 0.19, pose(26, { RS = A(92, 0, -4), RE = A(0), W = A(-16, 16), Shift = P(0, 0, -0.4) }) },
+	{ 0.32, {}, Smooth },
+}
+Pack.Anims.Sweep = { { 0.0, {} }, { 0.09, pose(-30, { RK = A(-90), LK = A(-90), W = A(-20), Shift = P(0, -0.6, 0) }), Load }, { 0.19, SWEEP, Out }, { 0.3, SWEEP }, { 0.46, {}, Smooth } }
+Pack.Anims.FlyingKnee = { { 0.0, {} }, { 0.08, KNEE_LOAD, Load }, { 0.17, KNEE, Snap }, { 0.28, KNEE }, { 0.46, {}, Smooth } }
+
+Pack.Styles = {
+	Boxer = {
+		Name = "Boxer",
+		Icon = "🥊",
+		Desc = "Tight guard, quick hands: jab, cross, lead hook, rear hook.",
+		Guard = Pack.Guard,
+		Combo = { "Jab", "Cross", "LeadHook", "RearHook" },
+	},
+	Kickboxer = {
+		Name = "Kickboxer",
+		Icon = "🦵",
+		Desc = "High guard, long legs: jab, cross, front kick, roundhouse.",
+		Guard = KB_GUARD,
+		Combo = { "Jab", "Cross", "Teep", "Roundhouse" },
+	},
+	KungFu = {
+		Name = "Kung Fu",
+		Icon = "🐉",
+		Desc = "Low horse stance, open palms: palm strike, side kick, rising palm, spinning back kick.",
+		Guard = KF_GUARD,
+		Combo = { "PalmStrike", "SideKick", "RisingPalm", "BackKick" },
+		Crouch = { Y = -0.32, Hip = 18, Knee = -32, Wide = 12 },
+	},
+	Brawler = {
+		Name = "Brawler",
+		Icon = "💥",
+		Desc = "Wild and wide: two haymakers, a headbutt and a double-fist smash.",
+		Guard = BR_GUARD,
+		Combo = { "Haymaker", "HaymakerR", "Headbutt", "DoubleSmash" },
+	},
+	Ninja = {
+		Name = "Ninja",
+		Icon = "🥷",
+		Desc = "Deep crouch, knife hands: chop, stab, sweep kick, flying knee.",
+		Guard = NJ_GUARD,
+		Combo = { "Chop", "Stab", "Sweep", "FlyingKnee" },
+		Crouch = { Y = -0.45, Hip = 24, Knee = -44, Wide = 6 },
+	},
+}
 
 -- Which animation each attack plays (heavy = arm part, special = head part).
 function Pack.For(kind, loadout)

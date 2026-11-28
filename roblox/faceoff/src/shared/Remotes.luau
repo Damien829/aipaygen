@@ -14,7 +14,7 @@ local EVENTS = {
 	"Queue", -- client -> server: "Ranked" | "FFA" | nil (leave)
 	"RequestState", -- client -> server
 }
-local FUNCTIONS = { "Equip", "BuyPart", "BuyPaint", "SetPaint", "ClaimDaily", "StartStory", "ClaimQuest", "SetTitle" }
+local FUNCTIONS = { "Equip", "BuyPart", "BuyPaint", "SetPaint", "ClaimDaily", "StartStory", "ClaimQuest", "SetTitle", "SetStyle" }
 
 local Remotes = {}
 

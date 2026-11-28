@@ -329,11 +329,12 @@ local tabs = {
 	{ "Arms", "💪 ARMS" },
 	{ "Legs", "🦿 LEGS" },
 	{ "Paint", "🎨 PAINT" },
+	{ "Style", "🥋 STYLE" },
 	{ "Title", "🏷️ TITLE" },
 }
 local tabButtons = {}
 for i, tab in tabs do
-	local b = button(tab[2], CARD, UDim2.fromOffset(112, 36), tabRow, { LayoutOrder = i, TextSize = 15 })
+	local b = button(tab[2], CARD, UDim2.fromOffset(100, 36), tabRow, { LayoutOrder = i, TextSize = 15 })
 	tabButtons[tab[1]] = b
 	b.Activated:Connect(function()
 		buildTab = tab[1]
@@ -443,6 +444,32 @@ build.Refresh = function()
 	if Config.PartOrder[buildTab] then
 		for i, key in Config.PartOrder[buildTab] do
 			partCard(key, i)
+		end
+	elseif buildTab == "Style" then
+		local Pack = require(ReplicatedStorage.Shared.AnimPack)
+		for i, key in Config.StyleOrder do
+			local style = Pack.Styles[key]
+			local price = Config.StylePrices[key]
+			local learned = price == 0 or (state.Styles and state.Styles[key])
+			local current = state.Style == key
+			local c = card(buildGrid, i, current and GOLD or (learned and GREEN or GRAY))
+			label({ Size = UDim2.new(1, 0, 0, 46), Position = UDim2.fromOffset(0, 4), Text = style.Icon, TextSize = 38, Parent = c })
+			label({ Size = UDim2.new(1, -10, 0, 22), Position = UDim2.fromOffset(5, 50), Text = style.Name, TextSize = 18, Parent = c })
+			label({ Size = UDim2.new(1, -10, 0, 70), Position = UDim2.fromOffset(5, 76), Text = style.Desc .. " (Changes how you move, not your damage.)", TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = Color3.fromRGB(210, 210, 225), Parent = c })
+			local text, color
+			if current then
+				text, color = "IN USE", GRAY
+			elseif learned then
+				text, color = "USE", GREEN
+			else
+				text, color = "LEARN 🪙" .. Format.Number(price), GOLD:Lerp(Color3.new(0, 0, 0), 0.15)
+			end
+			local b = button(text, color, UDim2.new(1, -12, 0, 32), c, { Position = UDim2.new(0, 6, 1, -38), TextSize = 14 })
+			b.Activated:Connect(function()
+				if not current then
+					invoke(Remotes.SetStyle, key)
+				end
+			end)
 		end
 	elseif buildTab == "Paint" then
 		local keys = {}

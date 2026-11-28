@@ -45,6 +45,8 @@ local DEFAULT = {
 	Loadout = { Head = Config.StartParts.Head, Arms = Config.StartParts.Arms, Legs = Config.StartParts.Legs },
 	Paints = {}, -- ["Chrome"] = true
 	Paint = "Default",
+	Styles = {}, -- ["KungFu"] = true (Boxer and Kickboxer are free)
+	Style = "Boxer",
 	Titles = {}, -- ["Mixer"] = true
 	Title = "Rookie",
 	StoryCleared = 0, -- highest chapter cleared
@@ -95,6 +97,9 @@ local function sanitize(data)
 	end
 	if type(data.Paint) ~= "string" or not Config.Paints[data.Paint] then
 		data.Paint = "Default"
+	end
+	if type(data.Style) ~= "string" or Config.StylePrices[data.Style] == nil or (Config.StylePrices[data.Style] > 0 and not data.Styles[data.Style]) then
+		data.Style = "Boxer"
 	end
 	data.StarTier = math.clamp(math.floor(tonumber(data.StarTier) or 0), 0, #Config.StarRoad)
 	data.StoryCleared = math.clamp(math.floor(tonumber(data.StoryCleared) or 0), 0, #Config.Chapters)

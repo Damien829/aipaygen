@@ -1,4 +1,4 @@
-# Mix & Smash
+# SMASH
 
 Build your fighter from parts, then smash everyone off the stage.
 
@@ -36,6 +36,8 @@ playtest.
    - The **Star Road** is a path of 30 tiles that light up gold as you progress.
    - The lobby also has a **Daily Chest**, a **Story Portal**, a **leaderboard** and a **Shop stall**.
 
+7. **Fighting styles** (Build menu, STYLE tab): Boxer and Kickboxer are free; Kung Fu and Brawler cost 600 coins, Ninja 1,200. Each has its own stance and 4-hit click combo (punches, kicks, palms, chops). Styles change how you move, never your damage.
+
 ### Controls
 | Action | PC | Gamepad | Phone |
 |---|---|---|---|
@@ -72,7 +74,7 @@ and press **Ctrl+C**.
 
 ### 2. Make a new place
 1. In Studio: **File > New > Baseplate**.
-2. **File > Save to Roblox**, and name it "Mix & Smash".
+2. **File > Save to Roblox**, and name it "SMASH".
 3. **Home > Game Settings > Security**: turn on **Enable Studio Access to API Services**, then click **Save**.
    Without this, the game still runs, but a red "SAVING IS OFF" line shows and nothing saves.
 4. **Home > Game Settings > Avatar**: keep **R15** (the default). Parts attach to R15 hands and feet.
@@ -178,7 +180,7 @@ Rojo syncs the change while it's connected. Anything left at `Id = 0` shows "Not
 | `src/client/Control.client.luau` | Controls, air jumps, knockback, side camera, one-way platforms, phone buttons |
 | `src/client/UI.client.luau` | All menus, the fight HUD, dialogue, results and pop-ups |
 | `src/client/Effects.client.luau` | Hit sparks, KO blasts, spinning displays, rainbow paint, Star Road tiles |
-| `src/shared/AnimPack.luau` | The Mix & Smash Animation Pack: keyframed punches (jab, cross, hooks, uppercut), every heavy and special move, dodge and hit reactions, with easing curves |
+| `src/shared/AnimPack.luau` | The SMASH Animation Pack: keyframed punches (jab, cross, hooks, uppercut), every heavy and special move, dodge and hit reactions, with easing curves |
 | `src/client/Animate.client.luau` | Plays the pack in layers (guard, shuffle, air, tumble), with overlapping action and hitlag |
 | `src/client/Intro.client.luau` | The fly-over intro with titles when you join |
 

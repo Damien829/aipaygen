@@ -110,7 +110,7 @@ local function plaza()
 		P({ Name = "Path", Size = p[2], CFrame = CFrame.new(p[1]), Color = p[3], Material = Enum.Material.SmoothPlastic, Parent = root })
 	end
 	local title = anchor(Vector3.new(0, 26, -30))
-	Sign(title, '<font color="#FFD23C">MIX</font> <font color="#FFFFFF">&amp;</font> <font color="#FF5AA0">SMASH</font>', Color3.new(1, 1, 1), UDim2.fromOffset(700, 140), Vector3.zero)
+	Sign(title, '<font color="#FF5AA0">S</font><font color="#FFD23C">M</font><font color="#6CD7FF">A</font><font color="#7CFF8A">S</font><font color="#FF8A3C">H</font>', Color3.new(1, 1, 1), UDim2.fromOffset(700, 140), Vector3.zero)
 	local sub = anchor(Vector3.new(0, 20, -30))
 	Sign(sub, "Build your fighter from parts. Smash everyone off the stage!", rgb(230, 230, 255), UDim2.fromOffset(700, 40), Vector3.zero, 40)
 	-- Signposts

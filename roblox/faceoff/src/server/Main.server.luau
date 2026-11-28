@@ -64,6 +64,7 @@ end
 Remotes.ClaimDaily.OnServerInvoke = Profile.ClaimDaily
 Remotes.ClaimQuest.OnServerInvoke = Profile.ClaimQuest
 Remotes.SetTitle.OnServerInvoke = Profile.SetTitle
+Remotes.SetStyle.OnServerInvoke = Profile.SetStyle
 -- The client asks for its state once its UI is ready (the join-time push can arrive too early).
 Remotes.RequestState.OnServerEvent:Connect(function(player, what)
 	if what == "HelpSeen" then
@@ -164,7 +165,7 @@ local function onPlayerAdded(player)
 	-- One honest, skippable VIP suggestion for players who stay a while (never mid-fight).
 	task.delay(420, function()
 		if player.Parent and not Profile.GetActivity(player) then
-			Profile.Offer(player, "Pass", "VIP", "Enjoying Mix & Smash? VIP gives +50% coins and Star XP forever, a gold name and the Royal paint.")
+			Profile.Offer(player, "Pass", "VIP", "Enjoying SMASH? VIP gives +50% coins and Star XP forever, a gold name and the Royal paint.")
 		end
 	end)
 end
