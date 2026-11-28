@@ -9,6 +9,7 @@ local Combat = require(script.Parent.Combat)
 local Visuals = require(script.Parent.Visuals)
 
 local Npc = {}
+local bundleCache = {} -- [bundleId] = HumanoidDescription | false (failed): real skins, see LoadBundle
 
 local function fallbackRig(color)
 	-- Only used if Roblox can't build a normal body (very rare).
@@ -84,6 +85,9 @@ local function addKit(model, def)
 	local folder = Instance.new("Folder")
 	folder.Name = "RobotKit"
 	folder.Parent = model
+	if def.Bundle and bundleCache[def.Bundle] then
+		return -- a real skin: no robot paint or gadgets on top
+	end
 	local color = def.Color or Color3.fromRGB(200, 200, 210)
 	local trim = color:Lerp(Color3.new(1, 1, 1), 0.55)
 	local glow = def.Glow or Color3.fromHSV((color:ToHSV() + 0.5) % 1, 0.8, 1)
@@ -149,7 +153,63 @@ local function addKit(model, def)
 end
 
 -- The body for a build: proportions from the kit, two-tone colors. No hats or clothes (robots).
+-- Roblox body bundles (real skins): loaded once, then copied for every spawn.
+local AssetService = game:GetService("AssetService")
+local bundleLoading = {}
+
+function Npc.LoadBundle(bundleId)
+	if bundleCache[bundleId] ~= nil then
+		return bundleCache[bundleId] or nil
+	end
+	if bundleLoading[bundleId] then
+		while bundleCache[bundleId] == nil do
+			task.wait(0.1)
+		end
+		return bundleCache[bundleId] or nil
+	end
+	bundleLoading[bundleId] = true
+	local ok, desc = pcall(function()
+		local details = AssetService:GetBundleDetailsAsync(bundleId)
+		local outfit = nil
+		for _, item in details.Items do
+			-- The body outfit (newer bundles also list a separate "... Head" outfit).
+			if item.Type == "UserOutfit" and not string.find(item.Name, " Head", 1, true) then
+				outfit = item.Id
+			end
+		end
+		local result = Players:GetHumanoidDescriptionFromOutfitId(outfit)
+		for _, item in details.Items do
+			if item.Type == "Asset" and string.find(item.Name, " Head - Head", 1, true) then
+				result.Head = item.Id -- the bundle's own (dynamic) head
+			end
+		end
+		return result
+	end)
+	if not ok or not desc then
+		warn("[Npc] Bundle", bundleId, "failed to load:", desc)
+	end
+	bundleCache[bundleId] = ok and desc or false
+	return bundleCache[bundleId] or nil
+end
+
+-- Warm the cache at startup so the first spawn of each character is instant.
+function Npc.PreloadBundles()
+	task.spawn(function()
+		for _, def in Config.Characters do
+			if def.Bundle then
+				Npc.LoadBundle(def.Bundle)
+			end
+		end
+	end)
+end
+
 function Npc.DescFor(def)
+	if def.Bundle then
+		local bundle = Npc.LoadBundle(def.Bundle)
+		if bundle then
+			return bundle:Clone()
+		end
+	end
 	local kit = KITS[kitFor(def)]
 	local desc = Instance.new("HumanoidDescription")
 	desc.HeightScale = kit.Height
@@ -398,6 +458,9 @@ function Npc.StartAI(rec)
 				elseif level and ((heavy.Range or 0) >= 9 and dist < heavy.Range * rec.Scale + 1 or heavy.Type == "Projectile") then
 					kind = "Heavy"
 				end
+				if kind and (rec.Super or 0) >= Config.Fight.SuperMax and dist < 12 and rng:NextNumber() < skill * 0.5 then
+					kind = "Super" -- bots fire their Super when it's full and you're close
+				end
 				if kind then
 					face(rec, dirX)
 					Combat.Attack(rec, kind)
@@ -449,6 +512,7 @@ function Npc.RandomBot(rng)
 		Second = look.Second,
 		Glow = look.Glow,
 		Kit = look.Kit,
+		Bundle = look.Bundle,
 		Style = look.Style,
 		Scale = 1,
 		Weight = 1,

@@ -32,7 +32,7 @@ local dashUntil = 0
 local dashDir = Vector3.zero
 local localCool = {} -- [kind] = os.clock() when ready
 local shake = 0
-local camPos = nil
+local director = nil -- the fight camera's state (set up below)
 
 -- Smash-style movement (arena only). Values from the Smash research, in studs and seconds.
 local MOVE = {
@@ -117,6 +117,46 @@ local function setReset(enabled)
 	end)
 end
 
+-- Each real-world map sets its own mood on your screen (time of day, haze, tint); the lobby's
+-- lighting comes back when you leave.
+local Lighting = game:GetService("Lighting")
+local savedLight = nil
+local function arenaLight(light)
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	if light and not savedLight then
+		savedLight = {
+			ClockTime = Lighting.ClockTime,
+			Brightness = Lighting.Brightness,
+			Ambient = Lighting.Ambient,
+			OutdoorAmbient = Lighting.OutdoorAmbient,
+			Haze = atmosphere and atmosphere.Color,
+			Density = atmosphere and atmosphere.Density,
+			Tint = cc and cc.TintColor,
+		}
+	end
+	local values = light
+			and { ClockTime = light.ClockTime, Brightness = light.Brightness, Ambient = light.Ambient, OutdoorAmbient = light.Outdoor, Haze = light.Haze, Density = light.Density, Tint = light.Tint }
+		or savedLight
+	if not values then
+		return
+	end
+	Lighting.ClockTime = values.ClockTime
+	Lighting.Brightness = values.Brightness
+	Lighting.Ambient = values.Ambient
+	Lighting.OutdoorAmbient = values.OutdoorAmbient
+	if atmosphere and values.Haze then
+		atmosphere.Color = values.Haze
+		atmosphere.Density = values.Density
+	end
+	if cc and values.Tint then
+		cc.TintColor = values.Tint
+	end
+	if not light then
+		savedLight = nil
+	end
+end
+
 -- Server state ------------------------------------------------------------------------------------
 Remotes.Match.OnClientEvent:Connect(function(state)
 	local wasIn = match ~= nil
@@ -127,9 +167,15 @@ Remotes.Match.OnClientEvent:Connect(function(state)
 	end
 	local camera = Workspace.CurrentCamera
 	if match and not wasIn then
-		camPos = nil
+		arenaLight(match.Light)
+		if director then
+			director.Focus = nil
+			director.AngleIndex = 1
+			director.NextAngle = os.clock() + 6.5
+		end
 		setReset(false)
 	elseif not match and wasIn then
+		arenaLight(nil)
 		camera.CameraType = Enum.CameraType.Custom
 		local _, humanoid = parts()
 		if humanoid then
@@ -185,7 +231,6 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		stunUntil = 0
 		stunToken = nil
 		parked = false
-		camPos = nil
 		if humanoid then
 			humanoid.PlatformStand = false
 			root.Anchored = false
@@ -297,6 +342,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		attack("Special")
 	elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonR1 then
 		dodge()
+	elseif (key == Enum.KeyCode.R or key == Enum.KeyCode.ButtonL1) and match then
+		attack("Super")
 	end
 end)
 
@@ -564,49 +611,157 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 	end
 end)
 
--- Fight camera: a side view that follows everyone and zooms with the spread -----------------------------------
+-- Director camera (Street Fighter x Smash): frames every fighter with margins, slowly swaps between a
+-- flat side view and 3/4 angles, punches in on big hits, holds a close-up on KOs, focuses the attacker
+-- during a Super, and sweeps in from a wide shot during the countdown. ------------------------------------
+local ANGLES = { 0, 9, 0, -9 } -- degrees of yaw around the stage; 0 = pure side view (kept small so the fight stays readable)
+local ANGLE_HOLD = 6.5 -- seconds on each angle
+local cam = {
+	Focus = nil,
+	Dist = 50,
+	Yaw = 0,
+	AngleIndex = 1,
+	NextAngle = 0,
+	Punch = nil, -- { Until, Point, Strength }
+	Close = nil, -- { Until, Point, Dist } KO / Super close-ups
+	Sweep = nil, -- { Start, Length } countdown intro
+}
+director = cam
+
+Remotes.Notify.OnClientEvent:Connect(function(msg)
+	if not match then
+		return
+	end
+	local now = os.clock()
+	if msg.Type == "Hit" and (msg.Power or 0) >= 85 and msg.Position then
+		-- Big launch: a quick punch-in toward the hit.
+		cam.Punch = { Until = now + 0.32, Start = now, Point = msg.Position, Strength = math.clamp((msg.Power - 70) / 120, 0.15, 0.4) }
+	elseif msg.Type == "KO" and msg.Position then
+		-- KO: hold a close-up on where they flew out, drifting slowly (a slow-motion feel).
+		-- A KO jolts the camera toward the side they flew out, but keeps the fighters framed.
+		local o = match.Origin
+		local half = match.StageHalf or 30
+		local p = Vector3.new(math.clamp(msg.Position.X, o.X - half, o.X + half), o.Y + 6, match.PlaneZ)
+		cam.Punch = { Until = now + 0.5, Start = now, Point = p, Strength = 0.22 }
+	elseif msg.Type == "Super" and msg.Model then
+		local root = msg.Model:FindFirstChild("HumanoidRootPart")
+		if root then
+			cam.Close = { Until = now + (msg.Pause or 0.55), Point = root.Position + Vector3.new(0, 1.5, 0), Dist = 15, Yaw = 8, Follow = root }
+		end
+	end
+end)
+
 RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local camera = Workspace.CurrentCamera
 	if not match then
+		if cam.Focus then
+			cam.Focus = nil
+			camera.FieldOfView = 70
+		end
 		if shake > 0 then
 			shake = math.max(0, shake - dt * 3)
 		end
 		return
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
+	camera.FieldOfView = 50
+	local now = os.clock()
 	local b = match.Bounds
 	local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
 	local count = 0
-	local function add(model)
-		local root = model and model:FindFirstChild("HumanoidRootPart")
+	for _, fighter in match.Fighters do
+		local root = not fighter.Out and fighter.Model and fighter.Model:FindFirstChild("HumanoidRootPart")
 		if root then
 			local p = root.Position
 			if p.X > b.MinX and p.X < b.MaxX and p.Y > b.MinY and p.Y < b.MaxY then
 				minX, maxX = math.min(minX, p.X), math.max(maxX, p.X)
-				minY, maxY = math.min(minY, p.Y), math.max(maxY, p.Y)
+				minY, maxY = math.min(minY, p.Y - 3), math.max(maxY, p.Y + 3)
 				count += 1
 			end
-		end
-	end
-	for _, fighter in match.Fighters do
-		if not fighter.Out then
-			add(fighter.Model)
 		end
 	end
 	local origin = match.Origin
 	if count == 0 then
 		minX, maxX, minY, maxY = origin.X - 20, origin.X + 20, origin.Y, origin.Y + 10
 	end
-	local cx = math.clamp((minX + maxX) / 2, b.MinX + 25, b.MaxX - 25)
-	local cy = math.clamp((minY + maxY) / 2, b.MinY + 25, b.MaxY - 30)
-	local spread = math.max((maxX - minX) * 0.85, (maxY - minY) * 1.5)
-	local dist = math.clamp(spread * 0.6 + 20, 26, 85) -- close enough to see every punch
-	local target = Vector3.new(cx, cy + 4, match.PlaneZ + dist)
-	if not camPos then
-		camPos = target
+	-- Distance that fits everyone on screen with margins, for this field of view and screen shape.
+	local vfov = math.rad(camera.FieldOfView)
+	local view = camera.ViewportSize
+	local aspect = view.Y > 0 and view.X / view.Y or 16 / 9
+	local hfov = 2 * math.atan(math.tan(vfov / 2) * aspect)
+	local halfW = (maxX - minX) / 2 + 9
+	local halfH = (maxY - minY) / 2 + 6
+	local fit = math.max(halfW / math.tan(hfov / 2), halfH / math.tan(vfov / 2))
+	local dist = math.clamp(fit, 26, 70)
+	-- The focus never leaves the stage area, even when someone is flying toward a blast zone.
+	local half = (match.StageHalf or 30) + 14
+	local focus = Vector3.new(
+		math.clamp((minX + maxX) / 2, origin.X - half, origin.X + half),
+		math.clamp((minY + maxY) / 2 + 2, origin.Y + 2, origin.Y + 30),
+		match.PlaneZ
+	)
+
+	-- Angle changes: hold one angle a while, then glide to the next (never cuts mid-fight).
+	if now >= cam.NextAngle then
+		cam.AngleIndex = cam.AngleIndex % #ANGLES + 1
+		cam.NextAngle = now + ANGLE_HOLD
 	end
-	camPos = camPos:Lerp(target, 1 - math.exp(-dt * 5))
-	local cf = CFrame.lookAt(camPos, Vector3.new(camPos.X, camPos.Y - 3, match.PlaneZ))
+	local yaw = ANGLES[cam.AngleIndex]
+	local blend = 1 - math.exp(-dt * 4)
+
+	-- Countdown: start wide and high, sweep in to the fight framing.
+	if match.Phase == "Countdown" then
+		if not cam.Sweep then
+			local left = math.max(1, (match.EndsAt or 0) - Workspace:GetServerTimeNow())
+			cam.Sweep = { Start = now, Length = left }
+			cam.Focus = nil
+		end
+		local t = math.clamp((now - cam.Sweep.Start) / cam.Sweep.Length, 0, 1)
+		local e = 1 - (1 - t) ^ 3
+		yaw = 14 * (1 - e)
+		dist = dist + 22 * (1 - e)
+		focus += Vector3.new(0, 4 * (1 - e), 0)
+		blend = 1
+	else
+		cam.Sweep = nil
+	end
+
+	-- Close-ups (KO, Super) and punch-ins override the framing for a moment.
+	if cam.Close then
+		if now < cam.Close.Until then
+			local c = cam.Close
+			if c.Follow and c.Follow.Parent then
+				c.Point = c.Follow.Position + Vector3.new(0, 1.5, 0)
+			end
+			focus, dist, yaw = c.Point, c.Dist, c.Yaw
+			blend = 1 - math.exp(-dt * 9)
+		else
+			cam.Close = nil
+		end
+	elseif cam.Punch then
+		local p = cam.Punch
+		if now < p.Until then
+			local k = math.sin(math.clamp((now - p.Start) / (p.Until - p.Start), 0, 1) * math.pi)
+			dist *= 1 - p.Strength * k
+			focus = focus:Lerp(Vector3.new(p.Point.X, p.Point.Y, match.PlaneZ), 0.4 * k)
+			blend = 1 - math.exp(-dt * 14)
+		else
+			cam.Punch = nil
+		end
+	end
+
+	if not cam.Focus then
+		cam.Focus, cam.Dist, cam.Yaw = focus, dist, yaw
+	end
+	cam.Focus = cam.Focus:Lerp(focus, blend)
+	cam.Dist += (dist - cam.Dist) * blend
+	cam.Yaw += (yaw - cam.Yaw) * (1 - math.exp(-dt * 1.6)) -- angle glides slowly, like a crane
+	if cam.Close or match.Phase == "Countdown" then
+		cam.Yaw += (yaw - cam.Yaw) * blend
+	end
+	local offset = CFrame.Angles(0, math.rad(cam.Yaw), 0) * Vector3.new(0, 0, cam.Dist)
+	local position = cam.Focus + offset + Vector3.new(0, 3 + cam.Dist * 0.06, 0)
+	local cf = CFrame.lookAt(position, cam.Focus)
 	if shake > 0 then
 		shake = math.max(0, shake - dt * 3)
 		local s = shake * 0.6
@@ -635,6 +790,7 @@ local ACTIONS = {
 	{ Kind = "Heavy", Key = touch and "" or "E", Color = Color3.fromRGB(255, 80, 90), Pos = UDim2.fromOffset(60, 170), Size = 86 },
 	{ Kind = "Special", Key = touch and "" or "Q", Color = Color3.fromRGB(255, 205, 50), Pos = UDim2.fromOffset(110, 60), Size = 92 },
 	{ Kind = "Dodge", Key = touch and "" or "F", Color = Color3.fromRGB(100, 200, 255), Pos = UDim2.fromOffset(200, 50), Size = 64 },
+	{ Kind = "Super", Key = touch and "" or "R", Color = Color3.fromRGB(255, 150, 30), Pos = UDim2.fromOffset(-32, 178), Size = 72 },
 }
 local buttons = {}
 for _, spec in ACTIONS do
@@ -725,6 +881,8 @@ local function refreshLabels()
 	buttons.Special.Name.Text = head and head.Move.Name or "Special"
 	buttons.Dodge.Icon.Text = "💨"
 	buttons.Dodge.Name.Text = "Dodge"
+	buttons.Super.Icon.Text = "🔥"
+	buttons.Super.Name.Text = "SUPER"
 end
 
 Remotes.Notify.OnClientEvent:Connect(function(msg)
@@ -746,9 +904,20 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	local now = os.clock()
 	for kind, info in buttons do
-		local left = math.max(0, (localCool[kind] or 0) - now)
-		local total = kind == "Dodge" and F.DodgeCooldown or info.Total
-		info.Shade.Size = UDim2.fromScale(1, math.clamp(left / math.max(total, 0.01), 0, 1))
+		if kind == "Super" then
+			-- The Super button fills with your meter and pulses when it's ready.
+			local character = player.Character
+			local meter = character and character:GetAttribute("Super") or 0
+			local ready = meter >= F.SuperMax
+			info.Button.Visible = match ~= nil
+			info.Shade.Size = UDim2.fromScale(1, 1 - math.clamp(meter / F.SuperMax, 0, 1))
+			info.Button.Rotation = ready and math.sin(now * 8) * 6 or 0
+			info.Button.BackgroundTransparency = ready and 0 or 0.35
+		else
+			local left = math.max(0, (localCool[kind] or 0) - now)
+			local total = kind == "Dodge" and F.DodgeCooldown or info.Total
+			info.Shade.Size = UDim2.fromScale(1, math.clamp(left / math.max(total, 0.01), 0, 1))
+		end
 	end
 end)
 

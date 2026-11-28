@@ -41,6 +41,19 @@ playtest.
 8. **Characters** (menu: Fighters): play as your own avatar or as Blaze, Volt (free), Frost, Titan (800 coins), Shade, Nova (1,500), Rex (beat Story Chapter 2) or Mecha (reach Gold rank). Each has its own body, look and signature style. Bots play as these characters too.
 9. **Ranked** (menu: Ranked): a tier ladder from Bronze to Champion. 1v1 vs real players gives +25 / -12 trophies. If nobody is online, you fight a ranked bot matched to your trophies for half trophies.
 10. **Play screen** (the PLAY button): Ranked, Quick Match, Story and Training cards. In the Training grounds, two bots spar live in a ring.
+11. **Super meter** (orange): it fills as you deal and take damage. When it's full, press **R** (or the SUPER button). The camera
+    zooms in on you, the screen flashes, and your head special fires as a much stronger Super. Bots use their Super too.
+12. **Stamina** (green bar under your damage bar): every attack and dodge uses some, and it refills when you stop for a
+    moment. If you run it dry, you're **WINDED** for about a second: slower, sweating, and easier to launch. Spamming loses fights.
+13. **Real skins:** each character wears a real Roblox-made body bundle (Blaze = Bec the Fire God, Volt = Cythrex, Frost =
+    Aven the Silver Warrior, Titan = Stonetroid Warrior, Shade = Bear Clan Ninja, Nova = The Usagi, Rex = Iguana with a
+    Katana, Mecha = Metal Menace Mech). If a bundle can't load, the old robot body is used instead.
+14. **Six real-world maps:** City Rooftop, Mountain Dojo, Sunset Harbor, Old Warehouse, Downtown Street and Red Canyon.
+    Each one sets its own time of day and haze on your screen. The story chapters keep their own stages.
+15. **Fight presentation:** 1v1 fights show versus bars at the top (name, damage bar, %, lives, Super, stamina), "ROUND 1"
+    during the countdown, and a director camera. The camera frames both fighters, slowly swings between a side view and
+    slight 3/4 angles, punches in on big hits and KOs, and sweeps in during the countdown. Getting hit flashes the screen
+    edge red and the fighter white, and fighters smoke at high % and spark near KO range.
 
 ### Controls
 | Action | PC | Gamepad | Phone |
@@ -52,6 +65,7 @@ playtest.
 | Heavy (arms) | E (or right click in a fight) | Y | 💪 button |
 | Special (head) | Q | B | ✨ button |
 | Dodge (can't be hit) | F | R1 | 💨 button |
+| Super (when the meter is full) | R | L1 | 🔥 SUPER button |
 | Use things in the lobby | R | L3 | Tap the prompt |
 
 ---
@@ -127,6 +141,16 @@ and press **Ctrl+C**.
 - [ ] With 2 players in Ranked, the winner gets +25 trophies and the loser -12. The name tag rank updates.
 - [ ] The blue pad (Free-for-All) with 2 players starts after a 10-second countdown on the sign.
 
+**New this round**
+- [ ] The lobby has real grass (blades sway), rolling hills around the edge, trees, and a pond with rocks (northwest, between Battle and Training).
+- [ ] Characters (Fighters menu) look like real Roblox skins, not colored blocks. Bots in matches wear them too.
+- [ ] Boxing gloves are padded red gloves with a thumb and a white cuff, sized to the hand. Other arm parts are rounder too.
+- [ ] A 1v1 shows the versus bars at the top. The damage bar fills as % rises, and the orange Super bar and green stamina bar move.
+- [ ] Press R with a full meter: the camera zooms in, "SUPER! (move name)" appears, and the hit is much stronger.
+- [ ] Spam attacks: the stamina bar turns red, "TIRED!" pops up and you slow down for a moment.
+- [ ] The camera never loses the fight. It swings gently between side and angled views and punches in on big hits.
+- [ ] Each match picks one of the 6 maps, each with its own lighting.
+
 **Story**
 - [ ] The Story panel shows Chapter 1 to play, with the others locked. Play opens the arena and shows dialogue boxes (portrait, name, typing text). Click or press Space to continue, and Skip works.
 - [ ] Junk Bots attack you, and the banner says "Wave 1 of 1". After they're KO'd, the boss dialogue plays, then the big boss (Clank) fights.
@@ -176,6 +200,7 @@ Rojo syncs the change while it's connected. Anything left at `Id = 0` shows "Not
 | `src/server/Story.luau` | Story chapters: dialogue, waves, bosses, Second Wind |
 | `src/server/Npc.luau` | Bots, bosses and training dummies (their AI) |
 | `src/server/Arena.luau` | Builds the fight stages, platforms and blast walls |
+| `src/server/Stages.luau` | The real-world map scenery (rooftop, dojo, harbor, warehouse, street, canyon) |
 | `src/server/Lobby.luau` | Builds the lobby: pads, portal, Part Forge, Paint Shop, training, Star Road, chest, leaderboard, shop |
 | `src/server/Profile.luau` | Coins, Star Road, daily streak, quests, ranks, ownership, name tags, the state sent to the UI |
 | `src/server/Visuals.luau` | Builds the parts onto characters and pedestals, signs and name tags |

@@ -110,6 +110,9 @@ function Combat.Register(model, opts)
 		FrozenUntil = 0,
 		LastHitAt = 0,
 		Locked = false,
+		Stamina = F.StaminaMax,
+		StaminaAt = 0,
+		WindedUntil = 0,
 	}
 	fighters[model] = rec
 	CollectionService:AddTag(model, "Fighter")
@@ -143,16 +146,17 @@ function Combat.ApplyStats(rec)
 		return
 	end
 	local stats = legsStats(rec)
+	local winded = (rec.WindedUntil or 0) > now() and 0.6 or 1
 	humanoid.UseJumpPower = true
 	if rec.Locked or rec.FrozenUntil > now() then
 		humanoid.WalkSpeed = 0
 		humanoid.JumpPower = 0
 	else
-		humanoid.WalkSpeed = stats.Speed * rec.SpeedMult
+		humanoid.WalkSpeed = stats.Speed * rec.SpeedMult * winded
 		humanoid.JumpPower = stats.JumpPower
 	end
 	-- The client's Smash-style movement controller reads these (it drives WalkSpeed itself in fights).
-	rec.Model:SetAttribute("RunSpeed", stats.Speed * rec.SpeedMult)
+	rec.Model:SetAttribute("RunSpeed", stats.Speed * rec.SpeedMult * winded)
 	rec.Model:SetAttribute("JumpPow", stats.JumpPower)
 	rec.Model:SetAttribute("CanMove", not (rec.Locked or rec.FrozenUntil > now()))
 end
@@ -169,12 +173,18 @@ function Combat.SetCtx(rec, ctx)
 	rec.KOGraceUntil = now() + 1.5 -- a teleport takes a moment to reach the server; no instant KO
 	rec.Out = false
 	rec.Model:SetAttribute("Damage", 0)
+	rec.Super = 0
+	rec.Model:SetAttribute("Super", 0)
+	rec.Stamina = F.StaminaMax
+	rec.WindedUntil = 0
+	rec.Model:SetAttribute("Stamina", F.StaminaMax)
 	rec.Model:SetAttribute("Fighting", not ctx.Lobby) -- clients show a fighting guard stance in arenas
 	Visuals.SetDamageTag(rec.Model, 0, not ctx.Lobby and not ctx.Spectate)
 end
 
 local function weight(rec)
-	return legsStats(rec).Weight * rec.WeightMult
+	local winded = (rec.WindedUntil or 0) > now() and F.WindedKnockback or 1
+	return legsStats(rec).Weight * rec.WeightMult * winded
 end
 
 local function setDamage(rec, value)
@@ -183,6 +193,61 @@ local function setDamage(rec, value)
 	Visuals.SetDamageTag(rec.Model, rec.Damage, (not rec.Ctx.Lobby and not rec.Ctx.Spectate) or rec.IsDummy)
 end
 Combat.SetDamage = setDamage
+
+-- Stamina: spent by attacks and dodges in real fights; refills after a short pause.
+local function staminaNow(rec)
+	local t = now()
+	local since = t - (rec.StaminaAt or 0) - F.StaminaDelay
+	if since > 0 and rec.Stamina < F.StaminaMax then
+		rec.Stamina = math.min(F.StaminaMax, rec.Stamina + since * F.StaminaRegen)
+		rec.StaminaAt = t - F.StaminaDelay
+	end
+	return rec.Stamina
+end
+
+-- Returns false (and tells the player) when they're too tired for this action.
+local function spendStamina(rec, kind)
+	if rec.Ctx.Lobby or rec.Ctx.Spectate or rec.IsDummy then
+		return true
+	end
+	local cost = F.StaminaCost[kind] or 0
+	if cost <= 0 then
+		return true
+	end
+	if staminaNow(rec) < cost * 0.5 then
+		if rec.Player then
+			Remotes.Notify:FireClient(rec.Player, { Type = "Tired" })
+		end
+		return false
+	end
+	rec.Stamina = math.max(0, rec.Stamina - cost)
+	rec.StaminaAt = now()
+	rec.Model:SetAttribute("Stamina", rec.Stamina)
+	if rec.Stamina <= 0 then
+		-- Winded: out of breath for a moment (slower, easier to launch).
+		rec.WindedUntil = now() + F.WindedSeconds
+		rec.Model:SetAttribute("Winded", true)
+		notifyCtx(rec.Ctx, { Type = "Anim", Model = rec.Model, Anim = "Winded" })
+		Combat.ApplyStats(rec)
+		task.delay(F.WindedSeconds, function()
+			if rec.WindedUntil <= now() + 0.02 and rec.Model.Parent then
+				rec.Model:SetAttribute("Winded", nil)
+				Combat.ApplyStats(rec)
+			end
+		end)
+	end
+	return true
+end
+Combat.StaminaNow = staminaNow
+
+-- Super meter (Street Fighter style): fills from damage you deal and take, only in real fights.
+local function addSuper(rec, amount)
+	if rec.Ctx.Lobby or rec.Ctx.Spectate or rec.IsDummy then
+		return
+	end
+	rec.Super = math.clamp((rec.Super or 0) + amount, 0, F.SuperMax)
+	rec.Model:SetAttribute("Super", rec.Super)
+end
 
 -- Direction helpers (arenas are flat: everything moves along X) ----------------------------
 local function facing(rec)
@@ -326,6 +391,10 @@ function Combat.Hit(attacker, target, move, dir, opts)
 	end
 	target.LastHitBy = attacker
 	target.LastHitAt = now()
+	if not opts.NoMeter then
+		addSuper(attacker, amount * F.SuperGainDeal)
+		addSuper(target, amount * F.SuperGainTake)
+	end
 
 	local speed = opts.Speed or (move.Base + move.Growth * target.Damage) * weight(target)
 	local angle = math.rad(opts.Angle or move.Angle or 30)
@@ -533,7 +602,31 @@ function Combat.Attack(rec, kind)
 		return false
 	end
 	local move
-	if kind == "Light" then
+	local super = false
+	if kind == "Super" then
+		-- A full meter turns your head special into a boosted Super move with a cinematic.
+		if (rec.Super or 0) < F.SuperMax or rec.Ctx.Lobby or rec.Ctx.Spectate then
+			return false
+		end
+		local part = Config.Parts[rec.Loadout.Head]
+		if not part then
+			return false
+		end
+		super = true
+		move = table.clone(part.Move)
+		move.Damage = math.floor(move.Damage * F.SuperDamage + 0.5)
+		if move.Base then
+			move.Base *= F.SuperKnockback
+		end
+		move.Cooldown = 0
+		move.Windup = (move.Windup or 0) + F.SuperPause
+		rec.Super = 0
+		rec.Model:SetAttribute("Super", 0)
+		rec.InvulnUntil = math.max(rec.InvulnUntil, t + F.SuperPause + 0.15)
+		notifyCtx(rec.Ctx, { Type = "Super", Model = rec.Model, Name = rec.Name, Move = move.Name, Color = move.Color, Pause = F.SuperPause })
+		flash(rec.Root.Position, 7 * rec.Scale, move.Color or Color3.new(1, 1, 1), F.SuperPause)
+		highlight(rec, F.SuperPause + 0.4, Color3.fromRGB(255, 220, 80))
+	elseif kind == "Light" then
 		move = Config.Light
 	elseif kind == "Heavy" then
 		local part = Config.Parts[rec.Loadout.Arms]
@@ -542,18 +635,34 @@ function Combat.Attack(rec, kind)
 		local part = Config.Parts[rec.Loadout.Head]
 		move = part and part.Move
 	end
-	if not move or (rec.Cool[kind] or 0) > t then
+	if not move or (not super and (rec.Cool[kind] or 0) > t) then
 		return false
 	end
-	rec.Cool[kind] = t + move.Cooldown
+	if not spendStamina(rec, kind) then
+		return false
+	end
+	if not super then
+		rec.Cool[kind] = t + move.Cooldown
+	end
 	rec.BusyUntil = t + move.Windup + 0.08
-	if kind == "Special" and Combat.Hooks.OnSpecial then
+	if (kind == "Special" or super) and Combat.Hooks.OnSpecial then
 		Combat.Hooks.OnSpecial(rec)
 	end
-	if rec.Player then
+	if rec.Player and not super then
 		Remotes.Notify:FireClient(rec.Player, { Type = "Cooldown", Kind = kind, Seconds = move.Cooldown })
 	end
 	local animKey = kind == "Light" and "Light" or (kind == "Heavy" and rec.Loadout.Arms or rec.Loadout.Head)
+	if super then
+		-- The Super pose plays during the cinematic, then the move itself.
+		notifyCtx(rec.Ctx, { Type = "Anim", Model = rec.Model, Anim = "SuperPose" })
+		task.delay(F.SuperPause, function()
+			if alive(rec) then
+				notifyCtx(rec.Ctx, { Type = "Anim", Model = rec.Model, Anim = animKey })
+			end
+		end)
+		task.spawn(execute, rec, move)
+		return true
+	end
 	notifyCtx(rec.Ctx, { Type = "Anim", Model = rec.Model, Anim = animKey })
 	if not rec.Player and kind == "Heavy" then
 		-- Bots step into their heavy attacks (players lunge on their own client).
@@ -579,6 +688,9 @@ function Combat.Dodge(rec)
 	if (rec.Cool.Dodge or 0) > t then
 		return false
 	end
+	if not spendStamina(rec, "Dodge") then
+		return false
+	end
 	rec.Cool.Dodge = t + (legsStats(rec).DodgeCooldown or F.DodgeCooldown)
 	rec.InvulnUntil = math.max(rec.InvulnUntil, t + F.DodgeTime)
 	highlight(rec, F.DodgeTime, Color3.new(1, 1, 1))
@@ -588,6 +700,10 @@ end
 
 function Combat.Respawn(rec, cframe, invuln)
 	setDamage(rec, 0)
+	rec.Stamina = F.StaminaMax
+	rec.WindedUntil = 0
+	rec.Model:SetAttribute("Stamina", F.StaminaMax)
+	rec.Model:SetAttribute("Winded", nil)
 	rec.StunUntil = 0
 	rec.FrozenUntil = 0
 	rec.StunToken = nil
@@ -621,7 +737,18 @@ function Combat.Respawn(rec, cframe, invuln)
 end
 
 -- Blast zones + keeping NPCs on the fight plane -------------------------------------------------
-RunService.Heartbeat:Connect(function()
+local staminaClock = 0
+RunService.Heartbeat:Connect(function(dt)
+	staminaClock += dt
+	if staminaClock > 0.1 then
+		-- Publish refilling stamina for the HUD bars (10 times a second is plenty).
+		staminaClock = 0
+		for _, rec in fighters do
+			if not rec.Ctx.Lobby and rec.Stamina < F.StaminaMax then
+				rec.Model:SetAttribute("Stamina", math.floor(staminaNow(rec) + 0.5))
+			end
+		end
+	end
 	for _, rec in fighters do
 		local ctx = rec.Ctx
 		if ctx.Bounds and not rec.Out and not rec.KOing and rec.Root and rec.Root.Parent and (rec.KOGraceUntil or 0) < now() then
@@ -640,7 +767,7 @@ RunService.Heartbeat:Connect(function()
 end)
 
 Remotes.Attack.OnServerEvent:Connect(function(player, kind)
-	if kind == "Light" or kind == "Heavy" or kind == "Special" then
+	if kind == "Light" or kind == "Heavy" or kind == "Special" or kind == "Super" then
 		Combat.Attack(Combat.ForPlayer(player), kind)
 	end
 end)

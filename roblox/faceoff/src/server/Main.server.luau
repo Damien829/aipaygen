@@ -18,6 +18,7 @@ Workspace.Gravity = Config.Gravity
 Players.CharacterAutoLoads = true
 
 Monetization.Init()
+Npc.PreloadBundles()
 local lobbyInfo = Lobby.Build()
 Match.Init(lobbyInfo)
 Story.Init()

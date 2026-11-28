@@ -273,6 +273,20 @@ Pack.Anims = {
 		{ 0.72, pose(26, { RS = A(80), RE = A(0), N = A(-10, -15), W = A(-14, 10), LS = A(30, 0, -20), LE = A(60), Shift = P(0, -0.15, -0.3) }), Snap },
 		{ 1.0, {}, Smooth },
 	},
+	SuperPose = { -- Super flash: sink, fists pulled to the hips, chest out, then power up
+		{ 0.0, {} },
+		{ 0.12, pose(0, { RS = A(-20, 0, 35), RE = A(95), LS = A(-20, 0, -35), LE = A(95), W = A(-10), N = A(-12), RH = A(30), RK = A(-50), LH = A(30), LK = A(-50), Shift = P(0, -0.45, 0) }), Out },
+		{ 0.45, pose(0, { RS = A(-28, 0, 50), RE = A(100), LS = A(-28, 0, -50), LE = A(100), W = A(14), N = A(18), RH = A(24), RK = A(-40), LH = A(24), LK = A(-40), Shift = P(0, -0.3, 0) }), Smooth },
+		{ 0.6, {}, Smooth },
+	},
+	Winded = { -- out of stamina: bent over, hands on the knees, heaving for breath
+		{ 0.0, {} },
+		{ 0.18, pose(0, { RS = A(40, 0, 10), RE = A(30), LS = A(40, 0, -10), LE = A(30), W = A(-34), N = A(20), RH = A(40), RK = A(-40), LH = A(40), LK = A(-40), Shift = P(0, -0.5, 0) }), Out },
+		{ 0.5, pose(0, { RS = A(36, 0, 10), RE = A(28), LS = A(36, 0, -10), LE = A(28), W = A(-28), N = A(14), RH = A(36), RK = A(-36), LH = A(36), LK = A(-36), Shift = P(0, -0.42, 0) }), Smooth },
+		{ 0.8, pose(0, { RS = A(40, 0, 10), RE = A(30), LS = A(40, 0, -10), LE = A(30), W = A(-34), N = A(20), RH = A(40), RK = A(-40), LH = A(40), LK = A(-40), Shift = P(0, -0.5, 0) }), Smooth },
+		{ 1.1, pose(0, { RS = A(36, 0, 10), RE = A(28), LS = A(36, 0, -10), LE = A(28), W = A(-28), N = A(14), RH = A(36), RK = A(-36), LH = A(36), LK = A(-36), Shift = P(0, -0.42, 0) }), Smooth },
+		{ 1.3, {}, Smooth },
+	},
 
 	-- Defense and reactions
 	Dodge = { -- slip under and roll the shoulders

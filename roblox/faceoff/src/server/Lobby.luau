@@ -97,7 +97,6 @@ end
 
 -- Spawn plaza ---------------------------------------------------------------------------------------------
 local function plaza()
-	P({ Name = "Ground", Size = Vector3.new(460, 2, 460), CFrame = CFrame.new(0, -1, 0), Color = rgb(86, 118, 66), Material = Enum.Material.Grass, Parent = root })
 	P({ Name = "Plaza", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 70, 70), CFrame = CFrame.new(0, 0.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(222, 218, 212), Material = Enum.Material.Pavement, Parent = root })
 	P({ Name = "PlazaRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 73, 73), CFrame = CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(95, 85, 140), Material = Enum.Material.SmoothPlastic, Parent = root }) -- a soft rim, below the plaza top so it never flickers
 	local spawn = Instance.new("SpawnLocation")
@@ -423,6 +422,68 @@ local function updateLeaderboard()
 end
 
 -- Street lamps, sweeping spotlights and a live sparring ring --------------------------------------------------
+-- Natural landscape: real terrain grass (with blades), rolling hills around the edge, a pond with
+-- rocks, and trees, so the lobby reads as a place instead of a flat green box.
+local function tree(position, height, leaf, rng)
+	P({ Name = "Trunk", Shape = Enum.PartType.Cylinder, Size = Vector3.new(height * 0.6, height * 0.08, height * 0.08), CFrame = CFrame.new(position + Vector3.new(0, height * 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(96, 70, 48), Material = Enum.Material.Wood, Parent = root })
+	for i = 1, 3 do
+		local s = height * (0.55 - i * 0.08)
+		local leaves = P({
+			Name = "Leaves",
+			Size = Vector3.new(s * 1.25, s * 0.95, s * 1.25),
+			CFrame = CFrame.new(position + Vector3.new(rng:NextNumber(-0.12, 0.12) * height, height * (0.5 + i * 0.13), rng:NextNumber(-0.12, 0.12) * height)),
+			Color = leaf:Lerp(rgb(40, 70, 30), i * 0.1),
+			Material = Enum.Material.LeafyGrass,
+			CanCollide = false,
+			Parent = root,
+		})
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = leaves
+	end
+end
+
+local function landscape()
+	local terrain = Workspace.Terrain
+	terrain:SetMaterialColor(Enum.Material.Grass, rgb(96, 132, 70))
+	terrain:SetMaterialColor(Enum.Material.Rock, rgb(120, 118, 112))
+	terrain:FillBlock(CFrame.new(0, -4, 0), Vector3.new(560, 8, 560), Enum.Material.Grass)
+	local rng = Random.new(7)
+	-- Hills in a ring beyond the play areas.
+	for i = 1, 26 do
+		local a = (i / 26) * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
+		local r = rng:NextNumber(175, 240)
+		local size = rng:NextNumber(26, 48)
+		terrain:FillBall(Vector3.new(math.cos(a) * r, -size * 0.45, math.sin(a) * r), size, Enum.Material.Grass)
+		if rng:NextNumber() < 0.4 then
+			terrain:FillBall(Vector3.new(math.cos(a) * r, size * 0.35, math.sin(a) * r), size * 0.3, Enum.Material.Rock)
+		end
+	end
+	-- A pond with a rocky shore, tucked between the battle and training zones.
+	local pond = Vector3.new(-96, 0, -86)
+	terrain:FillCylinder(CFrame.new(pond + Vector3.new(0, -3, 0)), 6, 18, Enum.Material.Air)
+	terrain:FillCylinder(CFrame.new(pond + Vector3.new(0, -3.5, 0)), 5, 18, Enum.Material.Water)
+	terrain:FillCylinder(CFrame.new(pond + Vector3.new(0, -7, 0)), 2, 20, Enum.Material.Mud)
+	for i = 1, 9 do
+		local a = i / 9 * math.pi * 2
+		terrain:FillBall(pond + Vector3.new(math.cos(a) * 19, -0.6, math.sin(a) * 19), rng:NextNumber(2.2, 3.6), Enum.Material.Rock)
+	end
+	-- Trees around the edges and by the pond (clear of every zone and path).
+	local spots = {}
+	for _ = 1, 34 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = rng:NextNumber(135, 200)
+		table.insert(spots, Vector3.new(math.cos(a) * r, 0, math.sin(a) * r))
+	end
+	for _, p in { Vector3.new(-120, 0, -70), Vector3.new(-78, 0, -110), Vector3.new(-118, 0, -104), Vector3.new(70, 0, -90), Vector3.new(66, 0, 76), Vector3.new(-70, 0, 70) } do
+		table.insert(spots, p)
+	end
+	for _, p in spots do
+		local leaf = rng:NextNumber() < 0.25 and rgb(150, 160, 70) or rgb(70, 118, 52)
+		tree(p, rng:NextNumber(16, 26), leaf, rng)
+	end
+end
+
 local function lamp(position, height)
 	local pole = P({ Name = "LampPole", Shape = Enum.PartType.Cylinder, Size = Vector3.new(height, 0.5, 0.5), CFrame = CFrame.new(position + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(38, 38, 44), Material = Enum.Material.Metal, Parent = root })
 	P({ Name = "LampBase", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 1.6, 1.6), CFrame = CFrame.new(position + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(38, 38, 44), Material = Enum.Material.Metal, Parent = root })
@@ -520,6 +581,7 @@ function Lobby.Build()
 	root.Name = "Lobby"
 	root.Parent = Workspace
 	lighting()
+	landscape()
 	local spawnCFrame = plaza()
 	local pads = battleZone()
 	forge()
