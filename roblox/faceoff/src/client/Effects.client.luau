@@ -127,6 +127,54 @@ local function sound(id, volume, speed, parent)
 	Debris:AddItem(s, 4)
 end
 
+-- A sound at a spot in the world (so hits sound like they come from where they landed).
+local soundAnchor = Instance.new("Part")
+soundAnchor.Name = "SoundAnchor"
+soundAnchor.Anchored = true
+soundAnchor.CanCollide = false
+soundAnchor.CanQuery = false
+soundAnchor.CanTouch = false
+soundAnchor.Transparency = 1
+soundAnchor.Size = Vector3.one * 0.1
+soundAnchor.Parent = fxFolder
+local function sfx(key, position, volumeScale, pitchScale)
+	local def = Config.Sounds[key]
+	if not def then
+		return
+	end
+	local holder = soundAnchor
+	if position then
+		holder = soundAnchor:Clone()
+		holder.Position = position
+		holder.Parent = fxFolder
+		Debris:AddItem(holder, 4)
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = "rbxassetid://" .. def.Id
+	s.Volume = def.Volume * (volumeScale or 1)
+	-- A little random pitch so the same hit twice never sounds robotic.
+	s.PlaybackSpeed = def.Pitch * (pitchScale or 1) * (0.94 + math.random() * 0.12)
+	s.RollOffMinDistance = 30
+	s.RollOffMaxDistance = 220
+	s.Parent = holder
+	s:Play()
+	Debris:AddItem(s, 4)
+end
+
+-- Swing sounds: every attack whooshes as it starts; weapons have their own swing.
+local SWING = {}
+for key in Config.ComboSound do
+	SWING[key] = "Whoosh"
+end
+for _, key in { "Gloves", "Spring", "Hammer", "Claw" } do
+	SWING[key] = "Swish"
+end
+for _, def in Config.Weapons do
+	if def.Swing then
+		SWING[def.Anim] = def.Swing
+	end
+end
+
 local function burst(position, color, size, count, speed)
 	if localPlayer:GetAttribute("LightFX") then
 		count = math.max(3, math.floor(count * 0.5)) -- half the hit sparks on tablets
@@ -216,10 +264,11 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 			hurtFlash(power)
 		end
 		burst(msg.Position, msg.Color or Color3.new(1, 1, 1), 0.6, math.clamp(math.floor(power / 15), 4, 14), math.clamp(power / 12, 3, 12))
-		sound("rbxasset://sounds/swordlunge.wav", math.clamp(power / 150, 0.3, 1), math.clamp(1.4 - power / 300, 0.7, 1.4))
+		-- The sound that matches the hit; harder hits are louder and a touch deeper.
+		sfx(msg.Sound or "Punch", msg.Position, math.clamp(0.6 + power / 160, 0.6, 1.3), math.clamp(1.1 - power / 600, 0.85, 1.1))
 		if power > 110 then
 			ring(msg.Position, Color3.fromRGB(255, 240, 160), 8)
-			sound("rbxasset://sounds/collide.wav", 0.8, 0.8)
+			sfx("Slam", msg.Position, 0.5, 0.8) -- a deep thud under the big ones
 		end
 	elseif msg.Type == "KO" then
 		local p = msg.Position
@@ -239,6 +288,17 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		Debris:AddItem(beam, 0.55)
 		sound("rbxasset://sounds/collide.wav", 1, 0.6)
 		sound("rbxasset://sounds/electronicpingshort.wav", 0.6, 0.5)
+	elseif msg.Type == "Anim" then
+		local swing = SWING[msg.Anim]
+		local root = msg.Model and msg.Model:FindFirstChild("HumanoidRootPart")
+		if swing and root then
+			sfx(swing, root.Position, 0.9)
+		end
+	elseif msg.Type == "WeaponGrab" then
+		sfx("Metal", msg.Position, 0.5, 1.4)
+		if msg.Position then
+			ring(msg.Position, Color3.fromRGB(255, 230, 150), 5)
+		end
 	elseif msg.Type == "Tired" then
 		floatText(localPlayer.Character, "TIRED!", Color3.fromRGB(120, 200, 255))
 		sound("rbxasset://sounds/electronicpingshort.wav", 0.4, 0.6)

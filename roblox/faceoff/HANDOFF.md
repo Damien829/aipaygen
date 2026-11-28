@@ -190,6 +190,18 @@ Rojo syncs the change while it's connected. Anything left at `Id = 0` shows "Not
 - Every part can be earned for free: coins from matches, story bosses and the Star Road. Robux only speeds things up or buys cosmetic paints.
 - Offers are rare: a VIP suggestion after 7 minutes, a Star Boost suggestion at Star Road tier 3, a coins suggestion when you can't afford a part, and Second Wind after a story loss. Each shows at most once per visit, never during a fight, and has a "No thanks" button.
 
+## Sounds and weapons
+- **Every hit has its own sound.** A jab pops, a cross or hook thuds, a haymaker booms, a kick smacks, palms slap, chops snap,
+  a headbutt or ground pound thumps, metal parts clang, zaps crackle, lasers zing, ice crackles, fire and bombs blast,
+  and the bat cracks. Attacks also whoosh as they swing. The server picks the click-combo move, so the animation and the
+  sound always match. The sound IDs are in `Config.Sounds`, mostly Pro Sound Effects (licensed by Roblox for every game).
+- **Weapons:** Baseball Bat (8 uses), Beam Sword (14), Big Mallet (5), Ray Gun (10 shots) and Bomb (1 throw).
+  - In **Quick Match and Free-for-All**, one drops onto the stage about 5 seconds after FIGHT!, then one every 9 to
+    15 seconds (at most 2 on the stage). **Ranked never has weapons.**
+  - Walk over a weapon to grab it. Your Jab button then swings or fires it and shows the uses left. It breaks after
+    its last use, and you drop it when you're KO'd. Bots grab weapons too.
+  - Try them on the **weapon rack** in the Training Grounds (each weapon comes back 4 seconds after it's taken).
+
 ## iPads and phones
 - **Touch controls:** in a fight, the right thumb gets one cluster of big buttons (Jab, Heavy, Special, Jump, Dodge, SUPER),
   each 68 to 108 points wide (Apple's minimum is 44). Our Jump button replaces Roblox's in fights (hold it for a full

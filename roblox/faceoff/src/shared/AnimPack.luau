@@ -279,6 +279,27 @@ Pack.Anims = {
 		{ 0.45, pose(0, { RS = A(-28, 0, 50), RE = A(100), LS = A(-28, 0, -50), LE = A(100), W = A(14), N = A(18), RH = A(24), RK = A(-40), LH = A(24), LK = A(-40), Shift = P(0, -0.3, 0) }), Smooth },
 		{ 0.6, {}, Smooth },
 	},
+	-- WEAPONS (held in the right hand; the jab button uses them)
+	WeaponSwing = { -- bat: load the hips and bat back over the shoulder, then a flat full-body swing
+		{ 0.0, {} },
+		{ 0.16, pose(-50, { RS = A(70, 0, 60), RE = A(100), LS = A(60, 0, 20), LE = A(110), W = A(-6, -30), N = A(0, 40), RK = A(-36), LK = A(-20), Shift = P(0, -0.18, 0.12) }), Load },
+		{ 0.27, pose(55, { RS = A(92, 0, -30), RE = A(10), LS = A(70, 0, -20), LE = A(60), W = A(-12, 40), N = A(4, -30), RH = A(-6), RK = A(-14), LH = A(30), LK = A(-30), Shift = P(0, -0.2, -0.3) }), Out },
+		{ 0.4, pose(80, { RS = A(70, 0, -70), RE = A(20), LS = A(50, 0, -40), LE = A(70), W = A(-8, 50), N = A(4, -40), Shift = P(0, -0.18, -0.25) }), Smooth },
+		{ 0.62, {}, Smooth },
+	},
+	WeaponSlash = { -- beam sword: a fast diagonal slash from high to low, then back to guard
+		{ 0.0, {} },
+		{ 0.07, pose(-24, { RS = A(150, 0, 30), RE = A(40), W = A(4, -14), N = A(0, 20) }), Load },
+		{ 0.15, pose(34, { RS = A(50, 0, -40), RE = A(10), LS = A(50, 0, 20), LE = A(100), W = A(-16, 22), N = A(4, -20), RK = A(-30), Shift = P(0, -0.18, -0.25) }), Snap },
+		{ 0.26, pose(30, { RS = A(46, 0, -44), RE = A(14), W = A(-14, 20), Shift = P(0, -0.16, -0.22) }) },
+		{ 0.4, {}, Smooth },
+	},
+	WeaponThrow = { -- bomb: wind up behind the head, step in and throw overhand
+		{ 0.0, {} },
+		{ 0.18, pose(-30, { RS = A(150, 0, 20), RE = A(110), LS = A(70, 0, -10), LE = A(40), W = A(10, -20), N = A(6, 24), RK = A(-36), Shift = P(0, -0.12, 0.2) }), Load },
+		{ 0.27, pose(30, { RS = A(80, 0, -10), RE = A(10), LS = A(30, 0, 20), LE = A(80), W = A(-20, 20), N = A(0, -20), RH = A(-10), LH = A(34), LK = A(-30), Shift = P(0, -0.2, -0.35) }), Snap },
+		{ 0.48, {}, Smooth },
+	},
 	Winded = { -- out of stamina: bent over, hands on the knees, heaving for breath
 		{ 0.0, {} },
 		{ 0.18, pose(0, { RS = A(40, 0, 10), RE = A(30), LS = A(40, 0, -10), LE = A(30), W = A(-34), N = A(20), RH = A(40), RK = A(-40), LH = A(40), LK = A(-40), Shift = P(0, -0.5, 0) }), Out },

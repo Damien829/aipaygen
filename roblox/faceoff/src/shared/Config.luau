@@ -91,7 +91,7 @@ Config.Parts = {
 		Rarity = "Common",
 		Source = "Starter part",
 		Desc = "Zap Burst: shocks everyone around you.",
-		Move = { Name = "Zap Burst", Type = "Burst", Damage = 10, Base = 32, Growth = 0.5, Angle = 55, Radius = 8, Windup = 0.22, Cooldown = 2.2, Color = c(255, 230, 60) },
+		Move = { Name = "Zap Burst", Type = "Burst", Damage = 10, Base = 32, Growth = 0.5, Angle = 55, Radius = 8, Windup = 0.22, Cooldown = 2.2, Color = c(255, 230, 60), Sound = "Zap" },
 		Look = {
 			{ Shape = "Block", Size = Vector3.new(1.5, 0.45, 1.5), Offset = CFrame.new(0, 0.75, 0), Color = c(255, 205, 40), Material = "Metal" },
 			{ Shape = "Ball", Size = Vector3.new(0.55, 0.55, 0.55), Offset = CFrame.new(0, 1.35, 0), Color = c(255, 240, 90), Material = "Neon", Keep = true },
@@ -105,7 +105,7 @@ Config.Parts = {
 		Price = 500,
 		Source = "Part Forge",
 		Desc = "Laser: a fast shot straight ahead.",
-		Move = { Name = "Laser", Type = "Projectile", Damage = 7, Base = 18, Growth = 0.28, Angle = 20, Speed = 110, Radius = 2, Life = 0.9, Windup = 0.08, Cooldown = 0.9, Color = c(255, 50, 60) },
+		Move = { Name = "Laser", Type = "Projectile", Damage = 7, Base = 18, Growth = 0.28, Angle = 20, Speed = 110, Radius = 2, Life = 0.9, Windup = 0.08, Cooldown = 0.9, Color = c(255, 50, 60), Sound = "Laser" },
 		Look = {
 			{ Shape = "Block", Size = Vector3.new(1.4, 0.4, 0.3), Offset = CFrame.new(0, 0.15, -0.65), Color = c(255, 40, 50), Material = "Neon", Keep = true },
 			{ Shape = "Cylinder", Size = Vector3.new(1.1, 0.45, 0.45), Offset = CFrame.new(0.8, 0.35, -0.2) * CFrame.Angles(0, R90, 0), Color = c(70, 75, 90), Material = "Metal" },
@@ -119,7 +119,7 @@ Config.Parts = {
 		Price = 1200,
 		Source = "Part Forge or Star Road tier 10",
 		Desc = "Pull: yanks nearby enemies toward you. Follow up with a heavy!",
-		Move = { Name = "Magnet Pull", Type = "Pull", Damage = 5, Radius = 20, Pull = 48, Windup = 0.2, Cooldown = 3, Color = c(255, 60, 60) },
+		Move = { Name = "Magnet Pull", Type = "Pull", Damage = 5, Radius = 20, Pull = 48, Windup = 0.2, Cooldown = 3, Color = c(255, 60, 60), Sound = "Zap" },
 		Look = {
 			{ Shape = "Block", Size = Vector3.new(0.45, 1.0, 0.45), Offset = CFrame.new(-0.5, 1.05, 0), Color = c(230, 40, 40), Material = "SmoothPlastic" },
 			{ Shape = "Block", Size = Vector3.new(0.45, 1.0, 0.45), Offset = CFrame.new(0.5, 1.05, 0), Color = c(230, 40, 40), Material = "SmoothPlastic" },
@@ -133,7 +133,7 @@ Config.Parts = {
 		Rarity = "Epic",
 		Source = "Story Chapter 2 boss",
 		Desc = "Freeze Ray: a shot that freezes the target for a second.",
-		Move = { Name = "Freeze Ray", Type = "Projectile", Damage = 6, Base = 12, Growth = 0.15, Angle = 15, Speed = 70, Radius = 2.4, Life = 1.1, Freeze = 1.0, Windup = 0.12, Cooldown = 2.4, Color = c(120, 230, 255) },
+		Move = { Name = "Freeze Ray", Type = "Projectile", Damage = 6, Base = 12, Growth = 0.15, Angle = 15, Speed = 70, Radius = 2.4, Life = 1.1, Freeze = 1.0, Windup = 0.12, Cooldown = 2.4, Color = c(120, 230, 255), Sound = "Ice" },
 		Look = {
 			{ Shape = "Block", Size = Vector3.new(0.35, 0.9, 0.35), Offset = CFrame.new(0, 1.05, 0), Color = c(150, 235, 255), Material = "Neon", Keep = true },
 			{ Shape = "Block", Size = Vector3.new(0.3, 0.7, 0.3), Offset = CFrame.new(-0.45, 0.95, 0) * CFrame.Angles(0, 0, math.rad(20)), Color = c(150, 235, 255), Material = "Neon", Keep = true },
@@ -149,7 +149,7 @@ Config.Parts = {
 		Price = 2500,
 		Source = "Part Forge",
 		Desc = "Fireball: a slow, heavy blast that launches far.",
-		Move = { Name = "Fireball", Type = "Projectile", Damage = 13, Base = 34, Growth = 0.62, Angle = 35, Speed = 55, Radius = 3, Life = 1.4, Windup = 0.25, Cooldown = 2.6, Color = c(255, 110, 20) },
+		Move = { Name = "Fireball", Type = "Projectile", Damage = 13, Base = 34, Growth = 0.62, Angle = 35, Speed = 55, Radius = 3, Life = 1.4, Windup = 0.25, Cooldown = 2.6, Color = c(255, 110, 20), Sound = "Fire" },
 		Look = {
 			{ Shape = "Block", Size = Vector3.new(1.0, 0.6, 0.9), Offset = CFrame.new(0, -0.1, -0.9), Color = c(210, 40, 30), Material = "SmoothPlastic" },
 			{ Shape = "Block", Size = Vector3.new(0.25, 0.8, 0.25), Offset = CFrame.new(-0.45, 0.85, 0.2) * CFrame.Angles(math.rad(-25), 0, 0), Color = c(255, 210, 120), Material = "SmoothPlastic" },
@@ -164,7 +164,7 @@ Config.Parts = {
 		Rarity = "Legendary",
 		Source = "Story Chapter 5 boss",
 		Desc = "Thunder Strike: lightning drops on the nearest enemy.",
-		Move = { Name = "Thunder Strike", Type = "Strike", Damage = 15, Base = 36, Growth = 0.6, Angle = 75, Range = 48, Radius = 5.5, Windup = 0.15, Delay = 0.55, Cooldown = 3.2, Color = c(255, 250, 120) },
+		Move = { Name = "Thunder Strike", Type = "Strike", Damage = 15, Base = 36, Growth = 0.6, Angle = 75, Range = 48, Radius = 5.5, Windup = 0.15, Delay = 0.55, Cooldown = 3.2, Color = c(255, 250, 120), Sound = "Thunder" },
 		Look = {
 			{ Shape = "Block", Size = Vector3.new(1.5, 0.35, 1.5), Offset = CFrame.new(0, 0.7, 0), Color = c(255, 200, 40), Material = "Foil" },
 			{ Shape = "Block", Size = Vector3.new(0.3, 0.6, 0.3), Offset = CFrame.new(-0.55, 1.1, 0), Color = c(255, 200, 40), Material = "Foil" },
@@ -182,7 +182,7 @@ Config.Parts = {
 		Rarity = "Common",
 		Source = "Starter part",
 		Desc = "Big Punch: a strong hit straight ahead.",
-		Move = { Name = "Big Punch", Type = "Melee", Damage = 13, Base = 38, Growth = 0.85, Angle = 35, Range = 5, Radius = 4, Windup = 0.28, Cooldown = 1.1, Color = c(255, 70, 70) },
+		Move = { Name = "Big Punch", Type = "Melee", Damage = 13, Base = 38, Growth = 0.85, Angle = 35, Range = 5, Radius = 4, Windup = 0.28, Cooldown = 1.1, Color = c(255, 70, 70), Sound = "HeavyPunch" },
 		Look = {
 			-- Padded fist, thumb, wrist cuff with a lace strap: a real boxing glove sized to the hand.
 			{ Shape = "Egg", Size = Vector3.new(0.95, 1.05, 1.08), Offset = CFrame.new(0, -0.22, -0.06), Color = c(205, 25, 35), Material = "SmoothPlastic" },
@@ -201,7 +201,7 @@ Config.Parts = {
 		Price = 500,
 		Source = "Part Forge",
 		Desc = "Boing Punch: hits from really far away.",
-		Move = { Name = "Boing Punch", Type = "Melee", Damage = 11, Base = 30, Growth = 0.72, Angle = 30, Range = 10, Radius = 3.6, Windup = 0.3, Cooldown = 1.1, Color = c(90, 255, 120) },
+		Move = { Name = "Boing Punch", Type = "Melee", Damage = 11, Base = 30, Growth = 0.72, Angle = 30, Range = 10, Radius = 3.6, Windup = 0.3, Cooldown = 1.1, Color = c(90, 255, 120), Sound = "Punch" },
 		Look = {
 			-- Steel coil (rings) ending in a padded green fist.
 			{ Shape = "Cylinder", Size = Vector3.new(0.1, 0.62, 0.62), Offset = CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, R90), Color = c(190, 195, 205), Material = "Metal", Keep = true },
@@ -219,7 +219,7 @@ Config.Parts = {
 		Price = 1200,
 		Source = "Part Forge",
 		Desc = "Drill Rush: three fast hits, then a launch.",
-		Move = { Name = "Drill Rush", Type = "Multi", Damage = 4, Hits = 3, Interval = 0.12, Base = 30, Growth = 0.7, Angle = 40, Range = 5, Radius = 4, Windup = 0.15, Cooldown = 1.4, Color = c(255, 160, 40) },
+		Move = { Name = "Drill Rush", Type = "Multi", Damage = 4, Hits = 3, Interval = 0.12, Base = 30, Growth = 0.7, Angle = 40, Range = 5, Radius = 4, Windup = 0.15, Cooldown = 1.4, Color = c(255, 160, 40), Sound = "Metal" },
 		Look = {
 			-- A tapered drill: three stepped tiers and a glowing tip, on a metal collar.
 			{ Shape = "Cylinder", Size = Vector3.new(0.4, 0.9, 0.9), Offset = CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, R90), Color = c(70, 70, 80), Material = "Metal", Keep = true },
@@ -236,7 +236,7 @@ Config.Parts = {
 		Rarity = "Epic",
 		Source = "Story Chapter 1 boss",
 		Desc = "Ground Pound: slow, wide and launches enemies up high.",
-		Move = { Name = "Ground Pound", Type = "Melee", Damage = 16, Base = 40, Growth = 0.95, Angle = 70, Range = 4, Radius = 6.5, Windup = 0.42, Cooldown = 1.6, Color = c(150, 150, 170) },
+		Move = { Name = "Ground Pound", Type = "Melee", Damage = 16, Base = 40, Growth = 0.95, Angle = 70, Range = 4, Radius = 6.5, Windup = 0.42, Cooldown = 1.6, Color = c(150, 150, 170), Sound = "Slam" },
 		Look = {
 			-- A sledge head on a short wooden grip, with steel bands.
 			{ Shape = "Cylinder", Size = Vector3.new(0.6, 0.32, 0.32), Offset = CFrame.new(0, -0.2, 0) * CFrame.Angles(0, 0, R90), Color = c(150, 95, 50), Material = "Wood", Keep = true },
@@ -253,7 +253,7 @@ Config.Parts = {
 		Price = 2000,
 		Source = "Part Forge or Star Road tier 20",
 		Desc = "Grab and Toss: grab the enemy and throw them behind you.",
-		Move = { Name = "Grab and Toss", Type = "Throw", Damage = 10, Base = 44, Growth = 0.9, Angle = 40, Range = 4, Radius = 3.4, Windup = 0.2, Cooldown = 1.5, Color = c(255, 100, 60) },
+		Move = { Name = "Grab and Toss", Type = "Throw", Damage = 10, Base = 44, Growth = 0.9, Angle = 40, Range = 4, Radius = 3.4, Windup = 0.2, Cooldown = 1.5, Color = c(255, 100, 60), Sound = "Metal" },
 		Look = {
 			-- Two curved crab pincers on an armored wrist.
 			{ Shape = "Egg", Size = Vector3.new(0.8, 0.6, 0.8), Offset = CFrame.new(0, -0.1, 0), Color = c(220, 80, 45), Material = "SmoothPlastic" },
@@ -269,7 +269,7 @@ Config.Parts = {
 		Rarity = "Legendary",
 		Source = "Star Road tier 30",
 		Desc = "Rocket Fist: your fist flies across the whole stage.",
-		Move = { Name = "Rocket Fist", Type = "Projectile", Damage = 14, Base = 36, Growth = 0.8, Angle = 30, Speed = 85, Radius = 2.6, Life = 1.0, Windup = 0.22, Cooldown = 1.6, Color = c(255, 120, 40) },
+		Move = { Name = "Rocket Fist", Type = "Projectile", Damage = 14, Base = 36, Growth = 0.8, Angle = 30, Speed = 85, Radius = 2.6, Life = 1.0, Windup = 0.22, Cooldown = 1.6, Color = c(255, 120, 40), Sound = "Explosion" },
 		Look = {
 			-- A rocket gauntlet: steel barrel, rounded fist nose, fins and a glowing thruster.
 			{ Shape = "Cylinder", Size = Vector3.new(1.1, 0.8, 0.8), Offset = CFrame.new(0, -0.35, 0) * CFrame.Angles(0, 0, R90), Color = c(210, 215, 225), Material = "Metal" },
@@ -507,6 +507,88 @@ Config.QuestPool = {
 	{ Id = "Dmg600", Text = "Deal 600% damage", Stat = "Damage", Goal = 600, Coins = 200, XP = 110 },
 }
 Config.QuestsPerDay = 3
+
+-- Sounds ------------------------------------------------------------------------------------
+-- Every hit plays the sound that matches what landed: a jab pops, a hook thuds, a kick smacks, a
+-- hammer clangs, a zap crackles. Mostly Pro Sound Effects (licensed by Roblox for every game).
+Config.Sounds = {
+	Jab = { Id = 9113568548, Volume = 0.55, Pitch = 1.15 },
+	Punch = { Id = 9113567601, Volume = 0.7, Pitch = 1 },
+	HeavyPunch = { Id = 9113570289, Volume = 0.9, Pitch = 0.92 },
+	Kick = { Id = 138488212707530, Volume = 0.75, Pitch = 1 },
+	HeavyKick = { Id = 124633350149628, Volume = 0.9, Pitch = 1 },
+	Palm = { Id = 9113566254, Volume = 0.7, Pitch = 1.2 },
+	Chop = { Id = 9113568338, Volume = 0.65, Pitch = 1.3 },
+	Headbutt = { Id = 9113569999, Volume = 0.85, Pitch = 0.8 },
+	Slam = { Id = 9120396819, Volume = 1, Pitch = 0.9 },
+	Metal = { Id = 9119072660, Volume = 0.7, Pitch = 1 },
+	Zap = { Id = 9116279560, Volume = 0.6, Pitch = 1.1 },
+	Thunder = { Id = 9116279560, Volume = 0.9, Pitch = 0.7 },
+	Laser = { Id = 2789459063, Volume = 0.5, Pitch = 1.2 },
+	Ice = { Id = 103299884118401, Volume = 0.7, Pitch = 1 },
+	Fire = { Id = 138533090376585, Volume = 0.45, Pitch = 1.5 },
+	Explosion = { Id = 138533090376585, Volume = 0.8, Pitch = 1 },
+	Bat = { Id = 9113321672, Volume = 0.8, Pitch = 1 },
+	Saber = { Id = 140228522212884, Volume = 0.6, Pitch = 1 },
+	Whoosh = { Id = 9120972444, Volume = 0.35, Pitch = 1.25 },
+	Swish = { Id = 5789211405, Volume = 0.35, Pitch = 1 },
+}
+-- Click-combo moves (each fighting style) and the sound their hit makes.
+Config.ComboSound = {
+	Jab = "Jab", Cross = "Punch", LeadHook = "Punch", RearHook = "HeavyPunch",
+	Teep = "Kick", Roundhouse = "HeavyKick", SideKick = "Kick", BackKick = "HeavyKick",
+	PalmStrike = "Palm", RisingPalm = "Palm",
+	Haymaker = "HeavyPunch", HaymakerR = "HeavyPunch", Headbutt = "Headbutt", DoubleSmash = "Slam",
+	Chop = "Chop", Stab = "Chop", Sweep = "Kick", FlyingKnee = "HeavyKick",
+}
+
+-- Weapons ----------------------------------------------------------------------------------------
+-- Pick one up by walking over it (they drop onto the stage in Quick Match and Free-for-All, and sit
+-- on the weapon rack in the lobby's training grounds). While you hold one, your Jab button uses the
+-- weapon instead. Each has a few uses, then it breaks. Ranked never has weapons (fair 1v1s).
+Config.Weapons = {
+	Bat = {
+		Name = "Baseball Bat",
+		Icon = "🏏",
+		Uses = 8,
+		Anim = "WeaponSwing",
+		Swing = "Whoosh",
+		Move = { Name = "Home Run", Type = "Melee", Damage = 12, Base = 44, Growth = 0.95, Angle = 38, Range = 6, Radius = 4.6, Windup = 0.22, Cooldown = 0.6, Color = c(235, 205, 150), Sound = "Bat" },
+	},
+	BeamSword = {
+		Name = "Beam Sword",
+		Icon = "🗡️",
+		Uses = 14,
+		Anim = "WeaponSlash",
+		Swing = "Saber",
+		Move = { Name = "Beam Slash", Type = "Melee", Damage = 8, Base = 30, Growth = 0.7, Angle = 30, Range = 6.5, Radius = 4.2, Windup = 0.1, Cooldown = 0.35, Color = c(90, 220, 255), Sound = "Saber" },
+	},
+	Mallet = {
+		Name = "Big Mallet",
+		Icon = "🔨",
+		Uses = 5,
+		Anim = "Hammer",
+		Swing = "Whoosh",
+		Move = { Name = "Mallet Smash", Type = "Melee", Damage = 18, Base = 50, Growth = 1.0, Angle = 65, Range = 5, Radius = 6, Windup = 0.42, Cooldown = 1.0, Color = c(255, 130, 60), Sound = "Slam" },
+	},
+	RayGun = {
+		Name = "Ray Gun",
+		Icon = "🔫",
+		Uses = 10,
+		Anim = "Blaster",
+		Move = { Name = "Ray Shot", Type = "Projectile", Damage = 5, Base = 16, Growth = 0.3, Angle = 15, Speed = 120, Radius = 1.6, Life = 0.8, Windup = 0.06, Cooldown = 0.4, Color = c(120, 255, 120), Sound = "Laser" },
+	},
+	Bomb = {
+		Name = "Bomb",
+		Icon = "💣",
+		Uses = 1,
+		Anim = "WeaponThrow",
+		Swing = "Whoosh",
+		Move = { Name = "Bomb Toss", Type = "Projectile", Damage = 16, Base = 56, Growth = 1.0, Angle = 55, Speed = 60, Radius = 3, Life = 1.2, Windup = 0.2, Cooldown = 0.5, Color = c(255, 140, 40), Sound = "Explosion" },
+	},
+}
+Config.WeaponOrder = { "Bat", "BeamSword", "Mallet", "RayGun", "Bomb" }
+Config.WeaponDrops = { Every = { 9, 15 }, MaxOnStage = 2 } -- seconds between drops, most at once
 
 -- Arenas -----------------------------------------------------------------------------------
 -- Soft platforms: you can jump up through them and hold S/down to drop through.

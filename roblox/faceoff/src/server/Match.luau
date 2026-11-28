@@ -11,6 +11,7 @@ local Combat = require(script.Parent.Combat)
 local DataService = require(script.Parent.DataService)
 local Npc = require(script.Parent.Npc)
 local Profile = require(script.Parent.Profile)
+local Weapons = require(script.Parent.Weapons)
 
 local F = Config.Fight
 
@@ -350,6 +351,9 @@ local function runMatch(slot, mode, players, botCount, holder)
 
 	ctx.Phase = "Fight"
 	ctx.EndsAt = serverNow() + F.MatchSeconds
+	if mode ~= "Ranked" then
+		Weapons.StartDrops(ctx) -- weapons drop onto the stage (Ranked stays weapon-free)
+	end
 	for _, entry in ctx.Entries do
 		if entry.Rec then
 			Combat.SetLocked(entry.Rec, false)
