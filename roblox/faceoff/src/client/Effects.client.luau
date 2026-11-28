@@ -15,6 +15,36 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local state = nil
 local localPlayer = game:GetService("Players").LocalPlayer
 
+-- Light mode for tablets and phones (and low graphics settings): skip the costly screen effects
+-- (depth of field, sun rays), soften bloom, and use fewer particles. Looks almost the same,
+-- runs much better on older iPads.
+local UserInputService = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local function lowQuality()
+	local ok, level = pcall(function()
+		return UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
+	end)
+	return ok and level > 0 and level <= 4
+end
+local lightFX = (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) or lowQuality()
+localPlayer:SetAttribute("LightFX", lightFX)
+local function applyLightFX()
+	if not localPlayer:GetAttribute("LightFX") then
+		return
+	end
+	for _, effect in Lighting:GetChildren() do
+		if effect:IsA("DepthOfFieldEffect") or effect:IsA("SunRaysEffect") then
+			effect.Enabled = false
+		elseif effect:IsA("BloomEffect") then
+			effect.Intensity = math.min(effect.Intensity, 0.2)
+		end
+	end
+end
+applyLightFX()
+Lighting.ChildAdded:Connect(function()
+	task.defer(applyLightFX)
+end)
+
 -- Getting hit: a red flash around the screen edge, stronger for harder hits.
 local hurtGui = Instance.new("ScreenGui")
 hurtGui.Name = "MixHurt"
@@ -98,6 +128,9 @@ local function sound(id, volume, speed, parent)
 end
 
 local function burst(position, color, size, count, speed)
+	if localPlayer:GetAttribute("LightFX") then
+		count = math.max(3, math.floor(count * 0.5)) -- half the hit sparks on tablets
+	end
 	for _ = 1, count do
 		local p = Instance.new("Part")
 		p.Anchored = true
@@ -437,7 +470,8 @@ task.spawn(function()
 					Acceleration = Vector3.new(0, 4, 0),
 					Rate = 0,
 				})
-				smoke.Rate = damage >= 90 and math.clamp((damage - 80) / 6, 2, 14) or 0
+				local fxScale = localPlayer:GetAttribute("LightFX") and 0.4 or 1
+				smoke.Rate = damage >= 90 and math.clamp((damage - 80) / 6, 2, 14) * fxScale or 0
 				local sparks = emitter(torso, "MixSparks", {
 					Texture = "rbxasset://textures/particles/sparkles_main.dds",
 					Color = ColorSequence.new(Color3.fromRGB(255, 170, 60)),
@@ -448,7 +482,7 @@ task.spawn(function()
 					SpreadAngle = Vector2.new(180, 180),
 					Rate = 0,
 				})
-				sparks.Rate = damage >= 140 and 10 or 0
+				sparks.Rate = damage >= 140 and 10 * fxScale or 0
 				local sweat = emitter(model:FindFirstChild("Head") or torso, "MixSweat", {
 					Texture = "rbxasset://textures/particles/sparkles_main.dds",
 					Color = ColorSequence.new(Color3.fromRGB(150, 210, 255)),

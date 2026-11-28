@@ -58,6 +58,7 @@ local fastFalling = false
 local wasGrounded = true
 local pendingAttack = nil -- { Kind, At } buffered input
 local controllingJumps = false
+local touchJumpHeld = false -- our on-screen Jump button is being held (full hop)
 
 -- Local animation cues for our own character (jump squat, skid, flip) go to Animate.client.
 local localAnim = Instance.new("BindableEvent")
@@ -562,7 +563,7 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 		if squatUntil > 0 and now >= squatUntil then
 			squatUntil = 0
 			if canMove and not stunned then
-				local held = UserInputService:IsKeyDown(Enum.KeyCode.Space) or humanoid.Jump
+				local held = UserInputService:IsKeyDown(Enum.KeyCode.Space) or humanoid.Jump or touchJumpHeld
 				local power = (character:GetAttribute("JumpPow") or 52) * (held and 1 or MOVE.ShortHop)
 				root.AssemblyLinearVelocity = Vector3.new(vx, power, 0)
 				humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
@@ -776,22 +777,37 @@ local touch = UserInputService.TouchEnabled
 local actionGui = Instance.new("ScreenGui")
 actionGui.Name = "MixActions"
 actionGui.ResetOnSpawn = false
+actionGui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- clear of the iPad home bar and rounded corners
 actionGui.Parent = player:WaitForChild("PlayerGui")
 local bar = Instance.new("Frame")
 bar.Name = "Bar"
 bar.BackgroundTransparency = 1
 bar.AnchorPoint = Vector2.new(1, 1)
-bar.Size = UDim2.fromOffset(250, 250)
-bar.Position = UDim2.new(1, -14, 1, -120)
+bar.Size = UDim2.fromOffset(260, 260)
+-- Touch: the cluster sits in the bottom-right corner under the right thumb (our own Jump button
+-- replaces Roblox's in fights). Mouse and keyboard: above the corner, out of the way.
+bar.Position = touch and UDim2.new(1, -18, 1, -22) or UDim2.new(1, -14, 1, -120)
 bar.Parent = actionGui
+local barScale = Instance.new("UIScale")
+barScale.Parent = bar
 
-local ACTIONS = {
-	{ Kind = "Light", Key = touch and "" or "Click", Color = Color3.fromRGB(235, 235, 250), Pos = UDim2.fromOffset(160, 150), Size = 86 },
-	{ Kind = "Heavy", Key = touch and "" or "E", Color = Color3.fromRGB(255, 80, 90), Pos = UDim2.fromOffset(60, 170), Size = 86 },
-	{ Kind = "Special", Key = touch and "" or "Q", Color = Color3.fromRGB(255, 205, 50), Pos = UDim2.fromOffset(110, 60), Size = 92 },
-	{ Kind = "Dodge", Key = touch and "" or "F", Color = Color3.fromRGB(100, 200, 255), Pos = UDim2.fromOffset(200, 50), Size = 64 },
-	{ Kind = "Super", Key = touch and "" or "R", Color = Color3.fromRGB(255, 150, 30), Pos = UDim2.fromOffset(-32, 178), Size = 72 },
-}
+-- Touch layout: an arc around the big Jab button, every button far above the 44pt minimum.
+local ACTIONS = touch
+		and {
+			{ Kind = "Light", Key = "", Color = Color3.fromRGB(235, 235, 250), Pos = UDim2.fromOffset(200, 200), Size = 108 },
+			{ Kind = "Heavy", Key = "", Color = Color3.fromRGB(255, 80, 90), Pos = UDim2.fromOffset(82, 212), Size = 86 },
+			{ Kind = "Special", Key = "", Color = Color3.fromRGB(255, 205, 50), Pos = UDim2.fromOffset(104, 106), Size = 86 },
+			{ Kind = "Jump", Key = "", Color = Color3.fromRGB(120, 230, 140), Pos = UDim2.fromOffset(212, 84), Size = 86 },
+			{ Kind = "Dodge", Key = "", Color = Color3.fromRGB(100, 200, 255), Pos = UDim2.fromOffset(-8, 186), Size = 68 },
+			{ Kind = "Super", Key = "", Color = Color3.fromRGB(255, 150, 30), Pos = UDim2.fromOffset(18, 112), Size = 72 },
+		}
+	or {
+		{ Kind = "Light", Key = "Click", Color = Color3.fromRGB(235, 235, 250), Pos = UDim2.fromOffset(160, 150), Size = 86 },
+		{ Kind = "Heavy", Key = "E", Color = Color3.fromRGB(255, 80, 90), Pos = UDim2.fromOffset(60, 170), Size = 86 },
+		{ Kind = "Special", Key = "Q", Color = Color3.fromRGB(255, 205, 50), Pos = UDim2.fromOffset(110, 60), Size = 92 },
+		{ Kind = "Dodge", Key = "F", Color = Color3.fromRGB(100, 200, 255), Pos = UDim2.fromOffset(200, 50), Size = 64 },
+		{ Kind = "Super", Key = "R", Color = Color3.fromRGB(255, 150, 30), Pos = UDim2.fromOffset(-32, 178), Size = 72 },
+	}
 local buttons = {}
 for _, spec in ACTIONS do
 	local b = Instance.new("TextButton")
@@ -855,13 +871,29 @@ for _, spec in ACTIONS do
 	shadeCorner.Parent = shade
 	shade.Parent = b
 	b.Parent = bar
-	b.Activated:Connect(function()
-		if spec.Kind == "Dodge" then
-			dodge()
-		else
-			attack(spec.Kind)
-		end
-	end)
+	if spec.Kind == "Jump" then
+		-- Our own jump button: press = jump (and air jumps), hold = full hop, tap = short hop.
+		b.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				touchJumpHeld = true
+				freshJumpPress = true
+				onJump()
+			end
+		end)
+		b.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				touchJumpHeld = false
+			end
+		end)
+	else
+		b.Activated:Connect(function()
+			if spec.Kind == "Dodge" then
+				dodge()
+			else
+				attack(spec.Kind)
+			end
+		end)
+	end
 	buttons[spec.Kind] = { Button = b, Icon = icon, Name = name, Shade = shade, Total = 1 }
 end
 
@@ -883,6 +915,10 @@ local function refreshLabels()
 	buttons.Dodge.Name.Text = "Dodge"
 	buttons.Super.Icon.Text = "🔥"
 	buttons.Super.Name.Text = "SUPER"
+	if buttons.Jump then
+		buttons.Jump.Icon.Text = "⬆"
+		buttons.Jump.Name.Text = "Jump"
+	end
 end
 
 Remotes.Notify.OnClientEvent:Connect(function(msg)
@@ -891,9 +927,37 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 	end
 end)
 
+-- In fights on touch screens, Roblox's own jump button is hidden (ours replaces it, inside the cluster).
+local function defaultJumpButton()
+	local touchGui = player.PlayerGui:FindFirstChild("TouchGui")
+	local frame = touchGui and touchGui:FindFirstChild("TouchControlFrame")
+	return frame and frame:FindFirstChild("JumpButton")
+end
+
+local function fitBar()
+	local camera = Workspace.CurrentCamera
+	if camera then
+		-- Phones get a slightly smaller cluster; tablets and PCs full size.
+		barScale.Scale = math.clamp(camera.ViewportSize.Y / 700, 0.72, 1.1)
+	end
+end
+fitBar()
+if Workspace.CurrentCamera then
+	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitBar)
+end
+
 local labelClock = 0
 RunService.Heartbeat:Connect(function(dt)
-	bar.Visible = match ~= nil or touch
+	bar.Visible = (match ~= nil or touch) and not player:GetAttribute("PanelOpen")
+	if touch then
+		local jump = defaultJumpButton()
+		if jump then
+			jump.Visible = match == nil -- lobby: Roblox's jump; fights: ours
+		end
+		if buttons.Jump then
+			buttons.Jump.Button.Visible = match ~= nil
+		end
+	end
 	if not bar.Visible then
 		return
 	end

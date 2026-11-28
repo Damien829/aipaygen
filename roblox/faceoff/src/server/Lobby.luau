@@ -510,7 +510,7 @@ local function lamp(position, height)
 	light.Color = rgb(255, 214, 160)
 	light.Range = 22
 	light.Brightness = 1.6
-	light.Shadows = true
+	light.Shadows = false -- shadows from many lamps are costly on tablets
 	light.Parent = head
 	return pole
 end
@@ -534,7 +534,7 @@ local function livingLobby()
 		beam.Range = 60
 		beam.Brightness = 3
 		beam.Color = i == 1 and rgb(255, 90, 140) or rgb(90, 170, 255)
-		beam.Shadows = true
+		beam.Shadows = false
 		beam.Parent = rig
 		rig:SetAttribute("SweepPhase", i * 1.7)
 		game:GetService("CollectionService"):AddTag(rig, "Sweep")
