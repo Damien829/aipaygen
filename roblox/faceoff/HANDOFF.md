@@ -150,6 +150,10 @@ and press **Ctrl+C**.
 - [ ] Spam attacks: the stamina bar turns red, "TIRED!" pops up and you slow down for a moment.
 - [ ] The camera never loses the fight. It swings gently between side and angled views and punches in on big hits.
 - [ ] Each match picks one of the 6 maps, each with its own lighting.
+- [ ] Fighters move with weight: punches overshoot slightly and settle, the body leans into speeding up and rocks back when braking, and arms float up when falling.
+- [ ] Each style idles differently (Boxer bounces, Kickboxer rocks, Kung Fu flows slowly, Brawler sways, Ninja stays still and watchful).
+- [ ] Hits physically rock the victim (head whips, arms fly). Solid hits that don't launch make them stumble back a step.
+- [ ] Lobby grass is short, and the zones, paths and sparring ring sit on bare ground (no grass poking through).
 
 **Story**
 - [ ] The Story panel shows Chapter 1 to play, with the others locked. Play opens the arena and shows dialogue boxes (portrait, name, typing text). Click or press Space to continue, and Skip works.

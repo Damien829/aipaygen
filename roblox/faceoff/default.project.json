@@ -8,7 +8,8 @@
       },
       "Terrain": {
         "$properties": {
-          "Decoration": true
+          "Decoration": true,
+          "GrassLength": 0.35
         }
       }
     },
