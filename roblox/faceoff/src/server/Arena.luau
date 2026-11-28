@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Ads = require(script.Parent.Ads)
 local Stages = require(script.Parent.Stages)
 local Visuals = require(script.Parent.Visuals)
 
@@ -152,7 +153,9 @@ function Arena.Build(slot, themeKey)
 
 	-- Backdrop (real-world maps build a whole location instead)
 	local rng = Random.new(slot * 97 + #themeKey)
-	if not Stages.Build(model, theme, origin, rng) then
+	if Stages.Build(model, theme, origin, rng) then
+		Ads.Arena(theme, origin, model) -- one ad billboard behind real-world stages
+	else
 		P({ Name = "Backdrop", Size = Vector3.new(theme.Width + 2 * F.BlastSide + 60, F.BlastTop + F.BlastBottom + 40, 2), CFrame = CFrame.new(origin + Vector3.new(0, (F.BlastTop - F.BlastBottom) / 2, -34)), Color = theme.Backdrop, Material = Enum.Material.SmoothPlastic, CanCollide = false, Parent = model })
 		deco(model, theme, origin, rng)
 	end

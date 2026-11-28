@@ -917,6 +917,9 @@ Config.GamePasses = {
 }
 
 Config.Products = {
+	-- Also the reward for the optional "watch a short ad" button (Roblox requires the reward to be a
+	-- product you could also buy). Small on purpose so ads never flood the coin economy.
+	CoinsXS = { Id = 0, Name = "Handful of Coins", Price = 15, Icon = "🪙", Coins = 150, Desc = "150 coins." },
 	CoinsS = { Id = 0, Name = "Pile of Coins", Price = 49, Icon = "🪙", Coins = 600, Desc = "600 coins." },
 	CoinsM = { Id = 0, Name = "Sack of Coins", Price = 129, Icon = "💰", Coins = 1800, Desc = "1,800 coins." },
 	CoinsL = { Id = 0, Name = "Vault of Coins", Price = 349, Icon = "🏦", Coins = 5500, Desc = "5,500 coins." },
@@ -936,6 +939,18 @@ Config.Products = {
 	PaintGalaxy = { Id = 0, Name = "Galaxy Paint", Price = 79, Icon = "🌌", Paint = "Galaxy", Desc = "Glowing purple galaxy parts." },
 	PaintRainbow = { Id = 0, Name = "Rainbow Paint", Price = 99, Icon = "🌈", Paint = "Rainbow", Desc = "Your parts cycle through every color." },
 }
-Config.ShopOrder = { "Starter", "CoinsS", "CoinsM", "CoinsL", "PaintGold", "PaintGalaxy", "PaintRainbow", "SecondWind" }
+-- Ads: billboards in the lobby and arenas, plus an opt-in rewarded video in the Shop.
+Config.Ads = {
+	RewardProduct = "CoinsXS", -- what "watch a short ad" gives (a normal product, see above)
+	-- Shown on ad billboards to players Roblox doesn't show ads to (kids under 13, some countries).
+	Posters = {
+		"Try the BEAM SWORD on the weapon rack!",
+		"Fill your orange bar, then press SUPER!",
+		"Don't spam! Your green bar is your energy.",
+		"New daily quests every day!",
+		"Walk the free Star Road for prizes!",
+	},
+}
+Config.ShopOrder = { "Starter", "CoinsXS", "CoinsS", "CoinsM", "CoinsL", "PaintGold", "PaintGalaxy", "PaintRainbow", "SecondWind" }
 
 return Config

@@ -13,6 +13,7 @@ local EVENTS = {
 	"DialogueDone", -- client -> server
 	"Queue", -- client -> server: "Ranked" | "FFA" | nil (leave)
 	"RequestState", -- client -> server
+	"WatchAd", -- client -> server: the player chose to watch a rewarded video; server -> client: result
 }
 local FUNCTIONS = { "Equip", "BuyPart", "BuyPaint", "SetPaint", "ClaimDaily", "StartStory", "ClaimQuest", "SetTitle", "SetStyle", "SetCharacter" }
 
