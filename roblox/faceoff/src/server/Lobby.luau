@@ -13,6 +13,7 @@ local Combat = require(script.Parent.Combat)
 local Npc = require(script.Parent.Npc)
 local Profile = require(script.Parent.Profile)
 local Visuals = require(script.Parent.Visuals)
+local Weapons = require(script.Parent.Weapons)
 
 local P = Visuals.Part
 local Sign = Visuals.Sign
@@ -265,6 +266,9 @@ local function training()
 	Sign(anchor(center + Vector3.new(0, 18, -24), folder), "🎯 TRAINING GROUNDS", rgb(120, 210, 255), UDim2.fromOffset(460, 80), Vector3.zero)
 	Sign(anchor(center + Vector3.new(0, 13, -24), folder), "Click = Jab · E = Heavy (arms) · Q = Special (head) · F = Dodge · Space = Jump", Color3.new(1, 1, 1), UDim2.fromOffset(700, 36), Vector3.zero, 30)
 	Sign(anchor(center + Vector3.new(0, 10, -24), folder), "Try every part combo here. More damage % = they fly farther!", rgb(255, 230, 150), UDim2.fromOffset(600, 32), Vector3.zero, 30)
+	-- Weapon rack: walk over a weapon to grab it, then Jab to swing it (they come back after a few seconds).
+	Sign(anchor(center + Vector3.new(14, 7.5, -14), folder), "🗡️ WEAPON RACK · walk over one to grab it", rgb(255, 200, 120), UDim2.fromOffset(420, 40), Vector3.zero, 40)
+	Weapons.Rack(center + Vector3.new(14, 0, -14), Vector3.new(1, 0, 0), folder)
 	for _, z in { -12, 0, 12 } do
 		local pos = center + Vector3.new(-14, 3.2, z)
 		P({ Name = "DummyBase", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 6, 6), CFrame = CFrame.new(pos.X, 0.5, pos.Z) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(255, 200, 80), Material = Enum.Material.Neon, Parent = folder })

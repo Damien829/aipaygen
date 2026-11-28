@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local AnimPack = require(ReplicatedStorage.Shared.AnimPack)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Visuals = require(script.Parent.Visuals)
 
@@ -16,7 +17,7 @@ local F = Config.Fight
 
 local Combat = {}
 Combat.LobbyCtx = { Lobby = true, Name = "Lobby" }
-Combat.Hooks = {} -- OnDamage(attacker, target, amount), OnSpecial(rec)
+Combat.Hooks = {} -- OnDamage(attacker, target, amount), OnSpecial(rec), DropWeapon(rec)
 
 local fighters = {} -- [Model] = rec
 
@@ -167,6 +168,9 @@ function Combat.SetLocked(rec, locked)
 end
 
 function Combat.SetCtx(rec, ctx)
+	if rec.Weapon and Combat.Hooks.DropWeapon then
+		Combat.Hooks.DropWeapon(rec, false)
+	end
 	rec.Ctx = ctx
 	rec.Damage = 0
 	rec.KOing = false
@@ -434,6 +438,8 @@ function Combat.Hit(attacker, target, move, dir, opts)
 		Tumble = tumble,
 		Victim = target.Model,
 		Attacker = attacker.Model,
+		-- The sound that matches what landed (a jab, a kick, a bat, a zap...).
+		Sound = opts.Sound or move.Sound or attacker.SoundKey or "Punch",
 	})
 end
 
@@ -627,7 +633,12 @@ function Combat.Attack(rec, kind)
 		flash(rec.Root.Position, 7 * rec.Scale, move.Color or Color3.new(1, 1, 1), F.SuperPause)
 		highlight(rec, F.SuperPause + 0.4, Color3.fromRGB(255, 220, 80))
 	elseif kind == "Light" then
-		move = Config.Light
+		local weapon = rec.Weapon and Config.Weapons[rec.Weapon]
+		if weapon then
+			move = weapon.Move -- holding a weapon: the jab button swings it
+		else
+			move = Config.Light
+		end
 	elseif kind == "Heavy" then
 		local part = Config.Parts[rec.Loadout.Arms]
 		move = part and part.Move
@@ -652,6 +663,33 @@ function Combat.Attack(rec, kind)
 		Remotes.Notify:FireClient(rec.Player, { Type = "Cooldown", Kind = kind, Seconds = move.Cooldown })
 	end
 	local animKey = kind == "Light" and "Light" or (kind == "Heavy" and rec.Loadout.Arms or rec.Loadout.Head)
+	local weapon = kind == "Light" and rec.Weapon and Config.Weapons[rec.Weapon]
+	if weapon then
+		animKey = weapon.Anim
+		rec.SoundKey = weapon.Move.Sound
+		rec.WeaponUses = (rec.WeaponUses or 1) - 1
+		rec.Model:SetAttribute("WeaponUses", rec.WeaponUses)
+		if rec.WeaponUses <= 0 then
+			-- Last use: it breaks right after this swing lands.
+			task.delay(move.Windup + 0.1, function()
+				if rec.Weapon and (rec.WeaponUses or 0) <= 0 and Combat.Hooks.DropWeapon then
+					Combat.Hooks.DropWeapon(rec, true)
+				end
+			end)
+		end
+	elseif kind == "Light" then
+		-- The style's click combo, picked here so the animation and the hit sound always match.
+		local style = AnimPack.Styles[rec.Model:GetAttribute("Style") or "Boxer"] or AnimPack.Styles.Boxer
+		if t - (rec.LastLight or 0) > 0.9 then
+			rec.ComboIndex = 0
+		end
+		rec.LastLight = t
+		rec.ComboIndex = (rec.ComboIndex or 0) % #style.Combo + 1
+		animKey = style.Combo[rec.ComboIndex]
+		rec.SoundKey = Config.ComboSound[animKey] or "Punch"
+	else
+		rec.SoundKey = move.Sound
+	end
 	if super then
 		-- The Super pose plays during the cinematic, then the move itself.
 		notifyCtx(rec.Ctx, { Type = "Anim", Model = rec.Model, Anim = "SuperPose" })
@@ -700,6 +738,9 @@ end
 
 function Combat.Respawn(rec, cframe, invuln)
 	setDamage(rec, 0)
+	if rec.Weapon and Combat.Hooks.DropWeapon then
+		Combat.Hooks.DropWeapon(rec, false)
+	end
 	rec.Stamina = F.StaminaMax
 	rec.WindedUntil = 0
 	rec.Model:SetAttribute("Stamina", F.StaminaMax)

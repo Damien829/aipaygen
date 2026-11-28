@@ -905,8 +905,15 @@ local function refreshLabels()
 	end
 	local head = Config.Parts[character:GetAttribute("Head") or ""]
 	local arms = Config.Parts[character:GetAttribute("Arms") or ""]
-	buttons.Light.Icon.Text = "👊"
-	buttons.Light.Name.Text = "Jab"
+	local weapon = Config.Weapons[character:GetAttribute("Weapon") or ""]
+	if weapon then
+		-- Holding a weapon: the Jab button swings it (and shows uses left).
+		buttons.Light.Icon.Text = weapon.Icon
+		buttons.Light.Name.Text = weapon.Name:match("%S+$") .. " x" .. (character:GetAttribute("WeaponUses") or 0)
+	else
+		buttons.Light.Icon.Text = "👊"
+		buttons.Light.Name.Text = "Jab"
+	end
 	buttons.Heavy.Icon.Text = arms and arms.Icon or "💪"
 	buttons.Heavy.Name.Text = arms and arms.Move.Name or "Heavy"
 	buttons.Special.Icon.Text = head and head.Icon or "✨"

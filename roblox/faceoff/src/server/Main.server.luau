@@ -13,6 +13,7 @@ local Monetization = require(script.Parent.Monetization)
 local Lobby = require(script.Parent.Lobby)
 local Match = require(script.Parent.Match)
 local Story = require(script.Parent.Story)
+require(script.Parent.Weapons) -- weapon pickups (hooks into Combat)
 
 Workspace.Gravity = Config.Gravity
 Players.CharacterAutoLoads = true
