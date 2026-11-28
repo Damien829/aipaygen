@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Combat = require(script.Parent.Combat)
 local Visuals = require(script.Parent.Visuals)
+local Analytics = require(script.Parent.Analytics)
 
 local Weapons = {}
 
@@ -119,6 +120,9 @@ function Weapons.Give(rec, key)
 		weld.Parent = part
 	end
 	folder.Parent = rec.Model
+	if rec.Player then
+		Analytics.WeaponPickup(rec.Player, key)
+	end
 	Combat.NotifyCtx(rec.Ctx, { Type = "WeaponGrab", Model = rec.Model, Key = key, Position = hand.Position })
 	return true
 end
@@ -193,7 +197,7 @@ function Weapons.StartDrops(ctx)
 			-- The first weapon lands soon after FIGHT!, the rest every 9-15 seconds.
 			task.wait(first and 5 or rng:NextNumber(every[1], every[2]))
 			first = false
-			if ctx.Released or ctx.Phase ~= "Fight" or not ctx.Model or not ctx.Model.Parent then
+			if ctx.Released or ctx.Phase ~= "Fight" or not ctx.Model or not ctx.Model.Parent or Config.WeaponDrops.Enabled == false then
 				continue
 			end
 			local count = 0

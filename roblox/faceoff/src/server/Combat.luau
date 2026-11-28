@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local AnimPack = require(ReplicatedStorage.Shared.AnimPack)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Visuals = require(script.Parent.Visuals)
+local Guard = require(script.Parent.Guard)
 
 local F = Config.Fight
 
@@ -630,6 +631,9 @@ function Combat.Attack(rec, kind)
 		rec.Model:SetAttribute("Super", 0)
 		rec.InvulnUntil = math.max(rec.InvulnUntil, t + F.SuperPause + 0.15)
 		notifyCtx(rec.Ctx, { Type = "Super", Model = rec.Model, Name = rec.Name, Move = move.Name, Color = move.Color, Pause = F.SuperPause })
+		if rec.Player and Combat.Hooks.OnSuper then
+			Combat.Hooks.OnSuper(rec, move.Name)
+		end
 		flash(rec.Root.Position, 7 * rec.Scale, move.Color or Color3.new(1, 1, 1), F.SuperPause)
 		highlight(rec, F.SuperPause + 0.4, Color3.fromRGB(255, 220, 80))
 	elseif kind == "Light" then
@@ -808,12 +812,18 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 
 Remotes.Attack.OnServerEvent:Connect(function(player, kind)
+	if not Guard.Allow(player, "Attack") then
+		return -- far faster than any real player can click: ignore
+	end
 	if kind == "Light" or kind == "Heavy" or kind == "Special" or kind == "Super" then
 		Combat.Attack(Combat.ForPlayer(player), kind)
 	end
 end)
 
 Remotes.Dodge.OnServerEvent:Connect(function(player)
+	if not Guard.Allow(player, "Dodge") then
+		return
+	end
 	Combat.Dodge(Combat.ForPlayer(player))
 end)
 

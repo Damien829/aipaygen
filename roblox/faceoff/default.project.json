@@ -25,6 +25,9 @@
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" }
     },
+    "ServerStorage": {
+      "UnitTest": { "$path": "tests" }
+    },
     "ServerScriptService": {
       "Server": { "$path": "src/server" }
     },

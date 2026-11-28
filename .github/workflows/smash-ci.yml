@@ -1,0 +1,39 @@
+# SMASH checks on every push and pull request that touches the game:
+# selene (lint) and rojo build (the place file builds). The same two checks are run locally before each commit.
+name: SMASH CI
+
+on:
+  push:
+    paths: ["roblox/faceoff/**", ".github/workflows/smash-ci.yml"]
+  pull_request:
+    paths: ["roblox/faceoff/**", ".github/workflows/smash-ci.yml"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: roblox/faceoff
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rojo 7.7.1 and selene 0.32.0 (same versions as aftman.toml)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$HOME/bin"
+          gh release download v7.7.1 -R rojo-rbx/rojo -p "rojo-7.7.1-linux-x86_64.zip" -D /tmp/rojo
+          gh release download 0.32.0 -R Kampfkarren/selene -p "selene-0.32.0-linux.zip" -D /tmp/selene
+          unzip -o /tmp/rojo/*.zip -d "$HOME/bin"
+          unzip -o /tmp/selene/*.zip -d "$HOME/bin"
+          chmod +x "$HOME/bin/rojo" "$HOME/bin/selene"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Generate the Roblox standard library for selene
+        run: selene generate-roblox-std
+
+      - name: Lint (selene)
+        run: selene src tests
+
+      - name: Build the place (rojo)
+        run: rojo build -o SMASH.rbxl

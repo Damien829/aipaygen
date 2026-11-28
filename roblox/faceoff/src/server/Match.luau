@@ -12,6 +12,8 @@ local DataService = require(script.Parent.DataService)
 local Npc = require(script.Parent.Npc)
 local Profile = require(script.Parent.Profile)
 local Weapons = require(script.Parent.Weapons)
+local Analytics = require(script.Parent.Analytics)
+local Guard = require(script.Parent.Guard)
 
 local F = Config.Fight
 
@@ -56,6 +58,7 @@ local function leaveQueue(player, quiet)
 end
 
 local function joinQueue(player, mode)
+	Analytics.MatchQueued(player, mode)
 	table.insert(queues[mode], player)
 	queueOf[player] = mode
 	joinedAt[player] = os.clock()
@@ -175,6 +178,11 @@ local function award(ctx, entry)
 		return
 	end
 	local won = entry.Place == 1
+	Analytics.MatchOutcome(player, ctx.Mode, ctx.Name, won, entry.Place)
+	Analytics.Onboarding(player, Analytics.Steps.FirstMatchDone)
+	if won then
+		Analytics.Onboarding(player, Analytics.Steps.FirstWin)
+	end
 	local summary = Profile.MatchResult(player, {
 		Won = won,
 		Placement = entry.Place,
@@ -355,6 +363,12 @@ local function runMatch(slot, mode, players, botCount, holder)
 		Weapons.StartDrops(ctx) -- weapons drop onto the stage (Ranked stays weapon-free)
 	end
 	for _, entry in ctx.Entries do
+		if entry.Player then
+			Analytics.MatchStep(entry.Player, 2)
+			Analytics.Onboarding(entry.Player, Analytics.Steps.FirstFight)
+		end
+	end
+	for _, entry in ctx.Entries do
 		if entry.Rec then
 			Combat.SetLocked(entry.Rec, false)
 		end
@@ -520,7 +534,7 @@ function Match.Init(info)
 	pads = info.Pads
 	lobbySpawn = info.Spawn
 	Remotes.Queue.OnServerEvent:Connect(function(player, mode)
-		if Profile.GetActivity(player) then
+		if not Guard.Allow(player, "Queue") or Profile.GetActivity(player) then
 			return
 		end
 		local character = player.Character

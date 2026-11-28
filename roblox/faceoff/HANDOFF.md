@@ -202,6 +202,26 @@ Rojo syncs the change while it's connected. Anything left at `Id = 0` shows "Not
     its last use, and you drop it when you're KO'd. Bots grab weapons too.
   - Try them on the **weapon rack** in the Training Grounds (each weapon comes back 4 seconds after it's taken).
 
+## Pro tools (live tuning, analytics, tests, CI)
+- **Live configs:** Creator Hub > your experience > **Configs**. Add a key with the exact name, use the same type
+  (number or true/false), then click **Publish**. Running servers pick it up within about 5 minutes, with no
+  republish. You can also A/B test any key with **Experiments**.
+  - Numbers: `superDamage`, `superGainDeal`, `superGainTake`, `staminaRegen`, `staminaCostLight`, `staminaCostHeavy`,
+    `staminaCostSpecial`, `staminaCostDodge`, `weaponDropMinSeconds`, `weaponDropMaxSeconds`, `weaponMaxOnStage`, and
+    `coinMultiplier` (set it to 2 for a double-coins weekend).
+  - Switches: `weaponsEnabled` and `rewardedVideoEnabled`.
+  - Wrong types or negative numbers are ignored.
+- **Analytics:** Creator Hub > **Analytics** (after publishing; charts fill in after about a day).
+  - **Economy:** every coin earned and spent, with its source (match, quest, daily chest, Robux...) and the item bought.
+  - **Funnels:** onboarding (joined > first fight > first hit > first match > first win > first purchase) and
+    **MatchFlow** (queued > fight > first hit > finished).
+  - **Custom events:** MatchOutcome (mode, map, win or loss), WeaponPickup and SuperUsed.
+- **Rate limits:** every remote has a per-player limit (`src/server/Guard.luau`), far above what real play needs.
+  Exploiters who spam remotes are simply ignored.
+- **Unit tests (28):** press Play in Studio, then in the Command Bar (server) run
+  `require(game.ServerStorage.UnitTest.RunUnitTest)()`. The results show in Output. The tests live in `tests/`.
+- **CI:** every push to GitHub runs selene and rojo build automatically. See the **Actions** tab in the repo.
+
 ## Ads
 - **Billboards (Roblox immersive ads):** a 32×18 video-ad jumbotron over the Battle zone, three 16×9 signs (Part
   Forge, Star Road, Training Grounds) and one billboard behind each real-world fight map. Each is an `AdGui` on a

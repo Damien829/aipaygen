@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local DataService = require(script.Parent.DataService)
 local Profile = require(script.Parent.Profile)
+local Analytics = require(script.Parent.Analytics)
 
 local Monetization = {}
 
@@ -33,12 +34,14 @@ local function grant(player, data, productId)
 	if info.OneTime and data.StarterBought then
 		-- Bought twice somehow (two prompts open at once): give the coin value instead of nothing.
 		data.Coins += 1500
+		Analytics.CoinsEarned(player, 1500, data.Coins, "IAP", key)
 		Profile.Toast(player, "You already had the " .. info.Name .. ", so you got 1,500 coins instead.")
 		Profile.Push(player)
 		return true
 	end
 	if info.Coins then
 		data.Coins += info.Coins
+		Analytics.CoinsEarned(player, info.Coins, data.Coins, "IAP", key)
 		Profile.Toast(player, "+" .. Format.Number(info.Coins) .. " coins!", GOLD)
 	end
 	if info.Parts then
