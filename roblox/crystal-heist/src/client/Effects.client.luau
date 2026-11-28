@@ -26,9 +26,25 @@ local function track(set, tag)
 end
 track(spinning, "Spin")
 track(rainbow, "Rainbow")
+local bobbing = {}
+track(bobbing, "Bob")
+local bobBase = {} -- [part] = CFrame the server placed it at
 
 RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
+	for part in bobbing do
+		if part.Parent then
+			local base = bobBase[part]
+			if not base then
+				base = part.CFrame
+				bobBase[part] = base
+			end
+			part.CFrame = base * CFrame.new(0, math.sin(t * 2 + base.X) * 0.4, 0) * CFrame.Angles(0, t * 0.8, 0)
+		else
+			bobbing[part] = nil
+			bobBase[part] = nil
+		end
+	end
 	for part in spinning do
 		if part.Parent and part.Anchored then
 			part.CFrame = part.CFrame * CFrame.Angles(0, dt * 1.4, 0)
@@ -44,6 +60,12 @@ end)
 -- Prompts: your own crystals say "Sell", Fast Hands makes stealing quicker -------------
 local prompts = {}
 local function configure(prompt)
+	-- Base controls (pad button, lock, gift) only show for the base's owner.
+	local ownerOnly = prompt:GetAttribute("OwnerOnlyId")
+	if ownerOnly ~= nil then
+		prompt.Enabled = ownerOnly == player.UserId
+		return
+	end
 	local ownerId = prompt:GetAttribute("OwnerId")
 	if not ownerId then
 		return
@@ -78,6 +100,34 @@ player:GetAttributeChangedSignal("FastHands"):Connect(function()
 		configure(prompt)
 	end
 end)
+
+-- Launch + bounce pads (done on the client because your own character's physics run here) -------
+local lastLaunch = 0
+local function hookPad(pad)
+	pad.Touched:Connect(function(hit)
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not root or hit.Parent ~= character or os.clock() - lastLaunch < 0.6 then
+			return
+		end
+		lastLaunch = os.clock()
+		local forward = pad:GetAttribute("Forward") or Vector3.zero
+		local up = pad:GetAttribute("Up") or Config.JumpPadPower
+		root.AssemblyLinearVelocity = forward + Vector3.new(0, up, 0)
+		local s = Instance.new("Sound")
+		s.SoundId = "rbxasset://sounds/action_jump.mp3"
+		s.Volume = 0.6
+		s.Parent = root
+		s:Play()
+		task.delay(2, function()
+			s:Destroy()
+		end)
+	end)
+end
+for _, pad in CollectionService:GetTagged("JumpPad") do
+	hookPad(pad)
+end
+CollectionService:GetInstanceAddedSignal("JumpPad"):Connect(hookPad)
 
 -- Knockback from a bonk ----------------------------------------------------------------
 Remotes.Knockback.OnClientEvent:Connect(function(velocity)

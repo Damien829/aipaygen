@@ -47,6 +47,7 @@ function Visuals.Billboard(adornee, lines, offsetY, width, maxDistance)
 		label.Position = UDim2.fromOffset(0, y)
 		label.BackgroundTransparency = 1
 		label.TextScaled = true
+		label.TextWrapped = true -- long lines wrap instead of shrinking to a tiny single line
 		label.Font = Enum.Font.FredokaOne
 		label.TextColor3 = line[2] or Color3.new(1, 1, 1)
 		label.TextStrokeTransparency = 0.2
@@ -121,7 +122,7 @@ function Visuals.Crystal(typeId, mutation, opts)
 		{ "+" .. Format.Number(income) .. "/s", Color3.fromRGB(120, 255, 140), 20 },
 	}
 	if opts.Price then
-		table.insert(lines, { Format.Number(Config.CrystalPrice(typeId, mutation)) .. " coins", Color3.fromRGB(255, 215, 70), 22 })
+		table.insert(lines, { Format.Number(Config.CrystalPrice(typeId, mutation)) .. " cash", Color3.fromRGB(255, 215, 70), 22 })
 	end
 	if opts.Robux then
 		table.insert(lines, { "or R$ " .. opts.Robux .. " now [F]", Color3.fromRGB(120, 255, 160), 18 })

@@ -13,14 +13,33 @@ local Cosmetics = require(script.Parent.Cosmetics)
 local Market = require(script.Parent.Market)
 local Events = require(script.Parent.Events)
 local Monetization = require(script.Parent.Monetization)
+local Plaza = require(script.Parent.Plaza)
+local MapFeatures = require(script.Parent.MapFeatures)
+local Quests = require(script.Parent.Quests)
 
 Economy.Start()
 Monetization.Init()
-Plots.Init(World.Build())
+local plots = World.Build()
+Plots.Init(plots)
 Heist.Init()
 Market.Init()
 Events.Init()
 Cosmetics.Init()
+MapFeatures.Init(plots)
+Remotes.ClaimQuest.OnServerInvoke = Quests.Claim
+Economy.GetQuests = Quests.State -- lets the state sync include quests (Economy can't require Quests)
+Plaza.Build({
+	Rebirth = function(player)
+		if Economy.Rebirth(player) then
+			Plots.Refresh(player)
+		end
+	end,
+	Daily = function(player)
+		if not Economy.ClaimDaily(player) then
+			Economy.Toast(player, "You already claimed today's reward. Come back tomorrow!")
+		end
+	end,
+})
 
 Remotes.Style.OnServerInvoke = Cosmetics.Handle
 
@@ -95,7 +114,7 @@ local function onPlayerAdded(player)
 	task.delay(90, function()
 		local d = DataService.Get(player)
 		if player.Parent and d and not d.StarterBought then
-			Economy.Offer(player, "StarterPack", "New here? The Starter Pack gives 5K coins and a Ruby crystal!")
+			Economy.Offer(player, "StarterPack", "New here? The Starter Pack gives 5K cash and a Ruby crystal!")
 		end
 	end)
 	-- Players who stay 8 minutes are enjoying it: show the best long-term value once.
@@ -110,6 +129,7 @@ local function onPlayerRemoving(player)
 	Heist.ClearPlayer(player)
 	Combat.ClearPlayer(player)
 	Market.ClearPlayer(player)
+	MapFeatures.ClearPlayer(player)
 	Plots.Release(player)
 	DataService.Release(player)
 	Economy.ClearPlayer(player)

@@ -39,13 +39,17 @@ local DEFAULT = {
 	Steals = 0,
 	TimesRobbed = 0,
 	TotalEarned = 0,
+	PlaySeconds = 0, -- lifetime time in game (new-player shield)
+	LastSpin = 0, -- free Lucky Wheel spin
+	LastTower = 0, -- Sky Tower chest
+	Quests = {}, -- { Day = n, List = { { Id, Progress, Claimed }, ... } }
 	LastSave = 0,
 	LastDaily = 0,
 	DailyStreak = 0,
 	BoostUntil = 0,
 	StarterBought = false,
-	FirstPackUsed = false, -- the first coin pack ever gives double coins
-	Owned = {}, -- ["Bat_Gold"] = true, ... (styles bought with coins or Robux)
+	FirstPackUsed = false, -- the first cash pack ever gives double cash
+	Owned = {}, -- ["Bat_Gold"] = true, ... (styles bought with cash or Robux)
 	Style = { Bat = "Classic", Theme = "Default", Trail = "None", Title = "Rookie" }, -- equipped styles
 	Receipts = {}, -- recent PurchaseIds (idempotent ProcessReceipt)
 }

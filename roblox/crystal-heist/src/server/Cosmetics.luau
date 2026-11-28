@@ -237,7 +237,7 @@ function Cosmetics.Handle(player, action, category, key)
 			return false
 		end
 		if not Economy.SpendCoins(player, item.Cost) then
-			Economy.Toast(player, "You need " .. Format.Number(item.Cost) .. " coins for " .. item.Name .. ".")
+			Economy.Toast(player, "You need " .. Format.Number(item.Cost) .. " cash for " .. item.Name .. ".")
 			Economy.OfferCoinsFor(player, item.Cost - data.Coins, "the " .. item.Name)
 			return false
 		end

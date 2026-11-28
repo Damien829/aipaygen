@@ -2,8 +2,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local EVENTS = { "State", "Notify", "RequestState", "Knockback", "Lock" }
-local FUNCTIONS = { "BuyPad", "Rebirth", "ClaimDaily", "Style" }
+local EVENTS = { "State", "Notify", "RequestState", "Knockback", "Lock", "GoHome" }
+local FUNCTIONS = { "BuyPad", "Rebirth", "ClaimDaily", "Style", "ClaimQuest" }
 
 local Remotes = {}
 

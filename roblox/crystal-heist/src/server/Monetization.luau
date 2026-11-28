@@ -47,7 +47,7 @@ local function grant(player, data, productId)
 			data.FirstPackUsed = true
 		end
 		Economy.AddCoins(player, amount)
-		Economy.Toast(player, "+" .. Format.Number(amount) .. " coins!" .. (first and " (2x first-pack bonus!)" or ""))
+		Economy.Toast(player, "+" .. Format.Number(amount) .. " cash!" .. (first and " (2x first-pack bonus!)" or ""))
 	end
 	if info.Crystal and Config.Crystals[info.Crystal] then
 		local pad = Economy.FreePad(player)

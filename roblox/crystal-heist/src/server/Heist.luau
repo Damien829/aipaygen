@@ -13,6 +13,7 @@ local DataService = require(script.Parent.DataService)
 local Cosmetics = require(script.Parent.Cosmetics)
 local Economy = require(script.Parent.Economy)
 local Plots = require(script.Parent.Plots)
+local Quests = require(script.Parent.Quests)
 local Visuals = require(script.Parent.Visuals)
 local World = require(script.Parent.World)
 
@@ -22,6 +23,7 @@ local NORMAL_SPEED = 16
 local THIEF_RED = Color3.fromRGB(255, 50, 70)
 
 local carries = {} -- [thief] = { Kind, Owner, Pad, T, M, Part, Highlight, Started }
+local rateAsked = {} -- [Player] = true once the rating reminder was shown this session
 
 local function notify(player, info)
 	Remotes.Notify:FireClient(player, info)
@@ -46,13 +48,15 @@ function Heist.UpdateSpeed(player)
 	if not humanoid then
 		return
 	end
-	local stunned = (player:GetAttribute("StunnedUntil") or 0) > Workspace:GetServerTimeNow()
+	local t = Workspace:GetServerTimeNow()
+	local stunned = (player:GetAttribute("StunnedUntil") or 0) > t
+	local boost = (player:GetAttribute("SpeedBoostUntil") or 0) > t and Config.SpeedPadBoost or 0
 	if stunned then
 		humanoid.WalkSpeed = 0
 	elseif carries[player] then
-		humanoid.WalkSpeed = Economy.HasPass(player, "FastHands") and Config.FastCarrySpeed or Config.CarrySpeed
+		humanoid.WalkSpeed = (Economy.HasPass(player, "FastHands") and Config.FastCarrySpeed or Config.CarrySpeed) + boost
 	else
-		humanoid.WalkSpeed = NORMAL_SPEED
+		humanoid.WalkSpeed = NORMAL_SPEED + boost
 	end
 end
 
@@ -72,7 +76,7 @@ local function giveCrystal(player, typeId, mutation)
 	end
 	local refund = math.floor(Config.CrystalPrice(typeId, mutation) * Config.SellRefund)
 	Economy.AddCoins(player, refund)
-	Economy.Toast(player, "Your base is full, so the " .. title .. " sold for " .. Format.Number(refund) .. " coins.")
+	Economy.Toast(player, "Your base is full, so the " .. title .. " sold for " .. Format.Number(refund) .. " cash.")
 	return nil
 end
 
@@ -228,12 +232,26 @@ local function secure(thief)
 			data.Steals += 1
 			Economy.SyncLeaderstats(thief)
 			Cosmetics.OnSteal(thief)
+			Quests.Progress(thief, "Steal", 1)
 		end
 		Economy.OfferPass(victim, "LongLock", "Robbed! Long Lock keeps your base sealed twice as long.", 120)
 		local rarity = Config.Rarities[Config.Crystals[carry.T].Rarity]
 		Economy.Feed(thief.DisplayName .. " stole " .. victim.DisplayName .. "'s " .. title .. "!", rarity.Color)
 		notify(victim, { Type = "Robbed", Text = thief.DisplayName .. " stole your " .. title .. "! Get it back!" })
 		notify(thief, { Type = "Secured", Text = "STOLEN! " .. title .. " is yours!" })
+		-- A happy moment: once per session, a friendly reminder to rate the game (no reward: Roblox
+		-- doesn't allow rewards for ratings, and honest ratings are the ones that last).
+		if not rateAsked[thief] then
+			rateAsked[thief] = true
+			task.delay(4, function()
+				-- Skip it if the player is busy (carrying again or being robbed): it shares the banner slot.
+				if thief.Parent and not carries[thief] and (thief:GetAttribute("BeingRobbed") or 0) == 0 then
+					notify(thief, { Type = "Rate" })
+				else
+					rateAsked[thief] = nil -- try again after the next steal
+				end
+			end)
+		end
 		-- Save both sides right away so a crash can't undo half of the trade.
 		task.spawn(DataService.Save, victim)
 		task.spawn(DataService.Save, thief)
@@ -257,7 +275,7 @@ local function sell(player, plot, index)
 	data.Crystals[tostring(index)] = nil
 	Plots.RenderPad(player, index)
 	Economy.AddCoins(player, refund)
-	Economy.Toast(player, "Sold " .. Config.CrystalTitle(crystal.T, crystal.M) .. " for " .. Format.Number(refund) .. " coins.")
+	Economy.Toast(player, "Sold " .. Config.CrystalTitle(crystal.T, crystal.M) .. " for " .. Format.Number(refund) .. " cash.")
 end
 
 local function steal(thief, plot, index)
@@ -273,6 +291,10 @@ local function steal(thief, plot, index)
 	end
 	if Plots.IsLocked(plot) then
 		return Economy.Toast(thief, "This base is locked!")
+	end
+	local shield = Plots.ShieldLeft(plot)
+	if shield > 0 then
+		return Economy.Toast(thief, victim.DisplayName .. " is new here. Their base is shielded for " .. Format.Time(shield) .. ".")
 	end
 	local victimData = DataService.Get(victim)
 	local crystal = victimData and victimData.Crystals[tostring(index)]
@@ -295,12 +317,19 @@ local function steal(thief, plot, index)
 	Plots.SetCarried(victim, index, true)
 	victim:SetAttribute("BeingRobbed", (victim:GetAttribute("BeingRobbed") or 0) + 1)
 	local title = Config.CrystalTitle(crystal.T, crystal.M)
+	-- Fair play: a shielded new player who starts robbing gives up their own shield.
+	local thiefData = DataService.Get(thief)
+	if thiefData and thiefData.PlaySeconds < Config.NewPlayerShield then
+		thiefData.PlaySeconds = Config.NewPlayerShield
+		Economy.Toast(thief, "Your new-player shield is off now that you're stealing. Guard your base!")
+	end
 	Economy.Toast(thief, "You grabbed the " .. title .. "! RUN HOME!")
 	notify(victim, { Type = "Alarm", Thief = thief.DisplayName, Text = thief.DisplayName .. " is stealing your " .. title .. "! BONK them!" })
 	Economy.Offer(victim, "InstantLock", "THIEF! Lock your base right now so nobody else gets in.", 30)
 end
 
 function Heist.ClearPlayer(player)
+	rateAsked[player] = nil
 	-- Leaving while carrying: stolen crystals go home, free ones drop.
 	if carries[player] then
 		Heist.Drop(player, "left")

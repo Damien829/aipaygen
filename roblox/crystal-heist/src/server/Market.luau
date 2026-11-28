@@ -10,6 +10,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Economy = require(script.Parent.Economy)
 local Plots = require(script.Parent.Plots)
+local Quests = require(script.Parent.Quests)
 local Visuals = require(script.Parent.Visuals)
 local World = require(script.Parent.World)
 
@@ -86,7 +87,7 @@ local function buy(player, item)
 		return Economy.Toast(player, "Your base is full! Buy another pad or sell a crystal (hold E on it).")
 	end
 	if not Economy.SpendCoins(player, price) then
-		Economy.Toast(player, "You need " .. Format.Number(price) .. " coins for the " .. title .. ".")
+		Economy.Toast(player, "You need " .. Format.Number(price) .. " cash for the " .. title .. ".")
 		Economy.OfferCoinsFor(player, price - data.Coins, "the " .. title)
 		return
 	end
@@ -97,6 +98,7 @@ local function buy(player, item)
 	Economy.Push(player)
 	Economy.Toast(player, "Bought " .. title .. "! It's on a pad in your base. Guard it!")
 	Remotes.Notify:FireClient(player, { Type = "Buy" })
+	Quests.Progress(player, "Buy", 1)
 	local rarity = Config.Crystals[item.T].Rarity
 	if Config.AnnounceRarity[rarity] or item.M == "Diamond" or item.M == "Rainbow" then
 		Economy.Feed(player.DisplayName .. " bought a " .. string.upper(rarity) .. " " .. title .. "!", Config.Rarities[rarity].Color)
@@ -148,7 +150,7 @@ function Market.GrantBelt(player, rarity)
 		Economy.Toast(player, title .. " is yours! It's on a pad in your base.")
 	else
 		Economy.AddCoins(player, Config.CrystalPrice(typeId, mutation))
-		Economy.Toast(player, "Your base was full, so you got " .. Format.Number(Config.CrystalPrice(typeId, mutation)) .. " coins instead.")
+		Economy.Toast(player, "Your base was full, so you got " .. Format.Number(Config.CrystalPrice(typeId, mutation)) .. " cash instead.")
 	end
 	Economy.Feed(player.DisplayName .. " grabbed a " .. string.upper(rarity) .. " " .. title .. "!", Config.Rarities[rarity].Color)
 	Economy.Push(player)
@@ -197,7 +199,7 @@ local function spawnItem()
 		local robuxPrompt = Visuals.Prompt(part, "Buy now: R$ " .. robux, Config.CrystalTitle(typeId, mutation), 0, 12)
 		robuxPrompt.KeyboardKeyCode = Enum.KeyCode.F
 		robuxPrompt.GamepadKeyCode = Enum.KeyCode.ButtonY
-		robuxPrompt.UIOffset = Vector2.new(0, 70) -- sits under the coin prompt
+		robuxPrompt.UIOffset = Vector2.new(0, 70) -- sits under the cash prompt
 		robuxPrompt.Triggered:Connect(function(player)
 			robuxBuy(player, item, productKey)
 		end)

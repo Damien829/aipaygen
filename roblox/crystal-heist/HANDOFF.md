@@ -68,6 +68,15 @@ open the experience, then **Places > Configure Place > Server Size**.
 - [ ] **Base** panel: buying a pad lights up a new pad.
 - [ ] Hold **E** on your own crystal to sell it for half its price.
 - [ ] After about 2 minutes, an event banner appears. During a Meteor Shower, grab a falling crystal and carry it home.
+- [ ] The shop plaza: 8 glowing stalls around the hub. Walk up to a pedestal and press **E**. Coin-priced styles buy or equip, and Robux items show a reminder until their Id is set.
+- [ ] In your base: the **+1 PAD** button buys a pad and the red **LOCK** post locks the base. A 🎁 gift appears after 5 minutes.
+- [ ] Try to buy something you can't afford. With a Cash Pack Id set, the green "You're missing X cash" pop-up appears.
+- [ ] A new player's base shows a blue shield bubble and "NEW PLAYER SHIELD", and can't be robbed.
+- [ ] Launch pads fling you toward a base, and speed strips make you faster for a few seconds.
+- [ ] Climb the Sky Tower and claim the chest. Spin the Lucky Wheel. Grab a green cash shard.
+- [ ] The **Quests** menu shows 3 quests, and the progress goes up as you play.
+- [ ] The minimap (top right) shows your base as "YOU". A thief carrying a crystal shows as a red dot.
+- [ ] The **Go home** button teleports you to your base, but not while you're carrying a crystal.
 - [ ] **Style** menu: buy the Candy Bat with coins (15K), equip it, and the bat changes color. Try a base theme and a trail too.
 - [ ] Your name tag shows your title and steal count, and other players can see it.
 - [ ] **Shop**: the Featured, Passes and Coins tabs all open.
@@ -92,9 +101,12 @@ into `src/shared/Config.luau`. Anything left at `0` is inactive, and the shop ju
 | Developer product | `Products.ServerLuck` | 149 R$ |
 | Developer product | `Products.InstantLock` | 25 R$ |
 | Developer product | `Products.Boost` | 79 R$ |
-| Developer product | `Products.CoinsSmall` | 49 R$ |
-| Developer product | `Products.CoinsMedium` | 199 R$ |
-| Developer product | `Products.CoinsLarge` | 799 R$ |
+| Developer product | `Products.Cash1` (Pocket Cash, 1K) | 25 R$ |
+| Developer product | `Products.Cash2` (Cash Stack, 5K) | 79 R$ |
+| Developer product | `Products.Cash3` (Cash Bag, 25K) | 199 R$ |
+| Developer product | `Products.Cash4` (Cash Briefcase, 75K) | 449 R$ |
+| Developer product | `Products.Cash5` (Cash Safe, 250K) | 999 R$ |
+| Developer product | `Products.Cash6` (Cash Vault, 750K) | 1999 R$ |
 | Developer product | `Products.BeltRare` | 19 R$ |
 | Developer product | `Products.BeltEpic` | 49 R$ |
 | Developer product | `Products.BeltLegendary` | 129 R$ |
@@ -109,8 +121,51 @@ into `src/shared/Config.luau`. Anything left at `0` is inactive, and the shop ju
 | Developer product | `Styles.Trail.Items.Galaxy` | 249 R$ |
 | Subscription | `Subscription.Id` (a string like `EXS-...`) | 199 R$/month |
 
-You don't need all of these on day one. Start with the **Starter Pack, Instant Lock, the three coin packs,
+You don't need all of these on day one. Start with the **Starter Pack, Instant Lock, the six Cash Packs,
 the Belt products and VIP**, since those sit at the moments players most want to buy. Add the styles next.
+
+### Everything is in the world, not just behind a button
+Eight bright stalls ring the hub between the market and the bases. Each item stands on its own glowing
+pedestal, and you walk up and press **E** to buy or equip it:
+- 💵 **Cash Stand**: the six Cash Packs, as cash stacks that get taller for bigger packs.
+- 🏆 **Pass Hall**: the five game passes.
+- 🏏 **Bat Rack**: every bat skin.
+- 🏰 **Base Themes**: mini models of each base theme.
+- ✨ **Trails**: glowing orbs that sparkle in the trail's colors.
+- 🍀 **Power-ups**: Server Luck, 2x Income, Galaxy Bundle, Instant Lock.
+- 👑 **VIP Lounge**: Starter Pack, Heist Club, Roblox Premium.
+- 🌀 **Rebirth & Daily**: the rebirth altar and the free daily chest.
+
+Inside your base there's a gold **+1 PAD** button, a red **LOCK** button by the gate, and a 🎁 **free gift**
+every 5 minutes. Only you see your own base's buttons.
+
+### The interactive map (things to do between heists)
+- 🚀 **Launch pads** at the hub end of every path fling you toward that base, over the wall too.
+- ⚡ **Speed strips** near each gate give +12 speed for 5 seconds. They're great for escaping with a stolen crystal.
+- 🏠 **Home portal** in the hub, plus a **Go home** button under the minimap (20 s cooldown, not while carrying).
+- 🗼 **Sky Tower**: a 20-step rainbow parkour spiral in the grass between two bases. The chest at the top
+  refills every 15 minutes, gives about 2 minutes of income, and has a 25% chance of an Epic crystal.
+- 💚 **Cash shards** pop up all over the map every 15 seconds. Run into one to grab it.
+- 🎡 **Lucky Wheel** in the hub: a free spin every 20 minutes. The odds are printed right on the wheel, and
+  there are no paid spins.
+- ✅ **Daily Quests**: three a day (the same for everyone, so friends can do them together), plus a bonus for
+  finishing all three.
+- 🗺 **Live minimap** (top right): your base, everyone's bases, the tower, players, thieves in red and free
+  crystals in gold.
+
+### "You're missing X cash"
+When you try to buy something you can't afford, a big green pop-up shows exactly how much you're short and
+offers the smallest Cash Pack that covers it. A bar along the bottom shows when the pop-up will close by itself.
+The price and offer never change and nothing expires, so the bar is just a visual and it's honest.
+
+### Ratings
+Good ratings come from players feeling the game was fair and fun:
+- **New-player shield:** a brand-new player's base can't be robbed for their first 5 minutes of play, so nobody
+  gets wiped and leaves a 👎 in their first minute.
+- **Free gifts** every 5 minutes, a free daily reward and titles you earn, so free players stay too.
+- **A friendly "tap 👍" note** after your first successful steal each session, at a happy moment. It gives
+  **no reward**, since rewards for ratings break Roblox's rules and get games penalized.
+- **Invite friends button:** each friend in the server gives +10% income.
 
 ### How the game turns players into payers
 Each of these sits at a moment when a player already wants something. None of them uses fake timers, fake
@@ -150,6 +205,9 @@ Each of these sits at a moment when a player already wants something. None of th
 | `src/server/Market.luau` | The market belt |
 | `src/server/Events.luau` | Meteor Shower, Golden Hour, Lucky Market |
 | `src/server/Economy.luau` | Coins, multipliers, pads, rebirth, daily reward, offers |
+| `src/server/Plaza.luau` | The eight shop stalls in the world |
+| `src/server/MapFeatures.luau` | Launch pads, speed strips, home portal, Sky Tower, cash shards, Lucky Wheel |
+| `src/server/Quests.luau` | Daily quests |
 | `src/server/Cosmetics.luau` | Styles: bat skins, base themes, trails, titles, name tags |
 | `src/server/Monetization.luau` | Grants every Robux purchase (receipts are saved and never granted twice) |
 | `src/server/DataService.luau` | Saving (session-locked, same design as Crystal Pets) |

@@ -69,7 +69,7 @@ Config.Rarities = {
 }
 Config.AnnounceRarity = { Legendary = true, Mythic = true, Secret = true }
 
--- Crystals: Income = coins per second while it sits on one of your pads --------
+-- Crystals: Income = cash per second while it sits on one of your pads --------
 Config.CrystalOrder = {
 	"Pebble", "Glass", "Amethyst", "Jade", "Sapphire", "Ruby", "Emerald", "Frost",
 	"Sun", "Void", "DragonEye", "Starfall", "Heart",
@@ -155,11 +155,11 @@ Config.ExtraPadsBonus = 2
 
 -- Shop tabs. Featured = the items that convert best: one-time value, social, and "right now" buys.
 Config.FeaturedOrder = { "StarterPack", "GalaxyBundle", "ServerLuck", "InstantLock", "Boost" }
-Config.CoinOrder = { "CoinsSmall", "CoinsMedium", "CoinsLarge" }
+Config.CashOrder = { "Cash1", "Cash2", "Cash3", "Cash4", "Cash5", "Cash6" }
 Config.Products = {
 	-- Coins granted = Coins * (1 + rebirths), so packs stay useful late-game.
 	StarterPack = { Id = 0, Name = "Starter Pack", Price = 99, Coins = 5000, Crystal = "Ruby", OneTime = true,
-		Badge = "ONE TIME", Desc = "5K coins + a Ruby crystal (+35/s). Best deal in the game." },
+		Badge = "ONE TIME", Desc = "5K cash + a Ruby crystal (+35/s). Best deal in the game." },
 	GalaxyBundle = { Id = 0, Name = "Galaxy Bundle", Price = 499, Styles = { "Bat_Galaxy", "Theme_Galaxy", "Trail_Galaxy" },
 		Badge = "SAVE 37%", Desc = "Galaxy Bat + Galaxy Vault base + Galaxy Trail." },
 	ServerLuck = { Id = 0, Name = "Server Luck (15 min)", Price = 149, ServerLuckSeconds = 900,
@@ -167,9 +167,14 @@ Config.Products = {
 	InstantLock = { Id = 0, Name = "Instant Lock", Price = 25, InstantLock = true,
 		Desc = "Lock your base right now, even on cooldown." },
 	Boost = { Id = 0, Name = "2x Income (15 min)", Price = 79, BoostSeconds = 900, Desc = "Double income for 15 minutes." },
-	CoinsSmall = { Id = 0, Name = "Coin Pouch", Price = 49, Coins = 2500 },
-	CoinsMedium = { Id = 0, Name = "Coin Bag", Price = 199, Coins = 25000, Badge = "POPULAR" },
-	CoinsLarge = { Id = 0, Name = "Coin Vault", Price = 799, Coins = 250000, Badge = "BEST VALUE" },
+	-- Cash Packs: bigger packs give more cash per Robux (the badges state that true fact).
+	-- Size = how big the physical cash stack is at the Cash Stand.
+	Cash1 = { Id = 0, Name = "Pocket Cash", Price = 25, Coins = 1000, Size = 1 },
+	Cash2 = { Id = 0, Name = "Cash Stack", Price = 79, Coins = 5000, Size = 2 },
+	Cash3 = { Id = 0, Name = "Cash Bag", Price = 199, Coins = 25000, Size = 3, Badge = "POPULAR" },
+	Cash4 = { Id = 0, Name = "Cash Briefcase", Price = 449, Coins = 75000, Size = 4 },
+	Cash5 = { Id = 0, Name = "Cash Safe", Price = 999, Coins = 250000, Size = 5 },
+	Cash6 = { Id = 0, Name = "Cash Vault", Price = 1999, Coins = 750000, Size = 6, Badge = "BEST VALUE" },
 	-- "Buy it now with Robux" on market belt crystals (press F). One product per rarity.
 	BeltRare = { Id = 0, Name = "Instant Rare", Price = 19, BeltRarity = "Rare", Hidden = true },
 	BeltEpic = { Id = 0, Name = "Instant Epic", Price = 49, BeltRarity = "Epic", Hidden = true },
@@ -184,9 +189,58 @@ for key, info in Config.Products do
 	end
 end
 Config.BeltReserveSeconds = 25 -- a crystal is held for you while the Robux prompt is open
-Config.FirstPackMultiplier = 2 -- your first coin pack ever gives double coins
+Config.FirstPackMultiplier = 2 -- your first cash pack ever gives double cash
 Config.ServerLuckMultiplier = 2
 Config.PremiumBonus = 0.10 -- Roblox Premium members earn +10% (Roblox also pays creators for their playtime)
+
+-- "You're missing X cash" pop-up: shown when you try to buy something you can't afford.
+-- The countdown only shows when the pop-up closes on its own; the price never changes.
+Config.MissingCashSeconds = 12
+
+-- Fair play (good ratings come from players never feeling cheated) ----------------
+Config.NewPlayerShield = 300 -- a brand-new player's base can't be robbed for their first 5 minutes of play
+Config.GiftInterval = 300 -- a free gift chest appears in your base every 5 minutes you play
+Config.GiftMinCash = 300
+Config.GiftIncomeSeconds = 45 -- a gift is worth ~45 seconds of your income
+Config.GiftCrystalChance = 0.15 -- ...and sometimes holds a free Rare crystal
+-- Interactive map ----------------------------------------------------------------
+Config.JumpPadPower = 120 -- upward launch speed (studs/s)
+Config.SpeedPadBoost = 12 -- extra walk speed...
+Config.SpeedPadSeconds = 5 -- ...for this long
+Config.HomeCooldown = 20 -- "Go home" teleport cooldown (never while carrying a crystal)
+Config.TowerCooldown = 15 * 60 -- the Sky Tower chest refills for you every 15 minutes
+Config.TowerIncomeSeconds = 120 -- the chest is worth ~2 minutes of income...
+Config.TowerMinCash = 1500 -- ...and at least this much
+Config.ShardInterval = 15 -- a cash shard appears somewhere on the map every 15s...
+Config.ShardMax = 14 -- ...up to this many at once
+Config.ShardIncomeSeconds = 6
+Config.ShardMinCash = 40
+Config.SpinCooldown = 20 * 60 -- free Lucky Wheel spin every 20 minutes (no paid spins)
+-- Wheel slices. Weight / total = the odds, which are printed on the wheel.
+Config.WheelSlices = {
+	{ Name = "Cash", Kind = "Cash", IncomeSeconds = 30, Min = 500, Weight = 35, Color = Color3.fromRGB(90, 220, 120) },
+	{ Name = "Big Cash", Kind = "Cash", IncomeSeconds = 120, Min = 2000, Weight = 20, Color = Color3.fromRGB(255, 210, 60) },
+	{ Name = "2x Income 5m", Kind = "Boost", Seconds = 300, Weight = 18, Color = Color3.fromRGB(255, 120, 60) },
+	{ Name = "Rare Crystal", Kind = "Crystal", Rarity = "Rare", Weight = 17, Color = Color3.fromRGB(70, 150, 255) },
+	{ Name = "Epic Crystal", Kind = "Crystal", Rarity = "Epic", Weight = 8, Color = Color3.fromRGB(180, 90, 255) },
+	{ Name = "Legendary!", Kind = "Crystal", Rarity = "Legendary", Weight = 2, Color = Color3.fromRGB(255, 170, 40) },
+}
+
+-- Daily quests: QuestsPerDay are picked each day (the same for everyone). Reward x (1 + rebirths).
+Config.QuestsPerDay = 3
+Config.QuestAllBonus = 5000
+Config.QuestOrder = { "Steal2", "Bonk3", "Collect", "Buy5", "Shards10", "Tower", "Spin" }
+Config.Quests = {
+	Steal2 = { Name = "Steal 2 crystals", Kind = "Steal", Goal = 2, Reward = 3000 },
+	Bonk3 = { Name = "Bonk 3 players", Kind = "Bonk", Goal = 3, Reward = 2000 },
+	Collect = { Name = "Collect 10K cash from your vault", Kind = "Collect", Goal = 10000, Reward = 2500 },
+	Buy5 = { Name = "Buy 5 crystals at the market", Kind = "Buy", Goal = 5, Reward = 2000 },
+	Shards10 = { Name = "Grab 10 cash shards", Kind = "Shard", Goal = 10, Reward = 1500 },
+	Tower = { Name = "Reach the top of the Sky Tower", Kind = "Tower", Goal = 1, Reward = 2500 },
+	Spin = { Name = "Spin the Lucky Wheel", Kind = "Spin", Goal = 1, Reward = 1000 },
+}
+
+Config.RateReminderSteals = 1 -- after your first successful steal each session, a friendly "tap 👍" note (no reward)
 
 -- Styles (cosmetics) ------------------------------------------------------------
 -- How each item is unlocked: Free, Cost (coins), Id/Price (Robux developer product),

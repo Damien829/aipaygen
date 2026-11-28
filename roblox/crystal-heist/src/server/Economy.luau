@@ -15,6 +15,7 @@ local dirty = {} -- [Player] = true
 local club = {} -- [Player] = true while subscribed
 local friendSets = {} -- [Player] = { [Player] = true }
 local lastOffer = {} -- [Player] = os.clock()
+local lastMissing = {} -- [Player] = os.clock() of the last "missing cash" pop-up
 
 local function toast(player, text)
 	Remotes.Notify:FireClient(player, { Type = "Toast", Text = text })
@@ -63,6 +64,7 @@ function Economy.ClearPlayer(player)
 	dirty[player] = nil
 	club[player] = nil
 	lastOffer[player] = nil
+	lastMissing[player] = nil
 	for _, set in friendSets do
 		set[player] = nil
 	end
@@ -161,40 +163,56 @@ function Economy.OfferMorePads(player)
 	end
 end
 
--- The player is `shortfall` coins short: offer the smallest pack that covers it (honest, exact numbers).
-function Economy.OfferCoinsFor(player, shortfall, what)
+-- The player is `shortfall` cash short: offer the smallest pack that covers it (honest, exact numbers).
+-- Shown every time a purchase fails for lack of cash (it answers something the player just tried),
+-- with only a short throttle so double-clicks don't stack.
+
+function Economy.MissingCash(player, shortfall, what)
 	local data = DataService.Get(player)
-	if not data then
+	if not data or shortfall <= 0 then
+		return
+	end
+	if lastMissing[player] and os.clock() - lastMissing[player] < 3 then
 		return
 	end
 	local scale = 1 + data.Rebirths
-	if not data.StarterBought and Config.Products.StarterPack.Coins * scale >= shortfall then
-		return Economy.Offer(player, "StarterPack",
-			"You need " .. Format.Number(shortfall) .. " more for " .. what .. ". The Starter Pack covers it AND adds a Ruby!")
-	end
-	local pick
-	for _, key in Config.CoinOrder do
-		local info = Config.Products[key]
-		local coins = info.Coins * scale * (data.FirstPackUsed and 1 or Config.FirstPackMultiplier)
-		pick = key
-		if coins >= shortfall then
-			break
+	local firstMult = data.FirstPackUsed and 1 or Config.FirstPackMultiplier
+	local pick, gives
+	if not data.StarterBought and Config.Products.StarterPack.Id ~= 0 and Config.Products.StarterPack.Coins * scale >= shortfall then
+		pick, gives = "StarterPack", Config.Products.StarterPack.Coins * scale
+	else
+		for _, key in Config.CashOrder do
+			local info = Config.Products[key]
+			if info.Id ~= 0 then
+				pick, gives = key, info.Coins * scale * firstMult
+				if gives >= shortfall then
+					break
+				end
+			end
 		end
 	end
-	if pick then
-		local info = Config.Products[pick]
-		local coins = info.Coins * scale * (data.FirstPackUsed and 1 or Config.FirstPackMultiplier)
-		local bonus = data.FirstPackUsed and "" or " (2x on your first pack!)"
-		Economy.Offer(player, pick, "You need " .. Format.Number(shortfall) .. " more for " .. what .. ". "
-			.. info.Name .. " gives " .. Format.Number(coins) .. bonus .. ".")
+	if not pick then
+		return -- no cash packs set up yet
 	end
+	lastMissing[player] = os.clock()
+	Remotes.Notify:FireClient(player, {
+		Type = "MissingCash",
+		Shortfall = shortfall,
+		What = what,
+		Product = pick,
+		Gives = gives,
+		First = not data.FirstPackUsed and pick ~= "StarterPack",
+		Covers = gives >= shortfall, -- false = even the biggest pack only gets you part of the way
+		Seconds = Config.MissingCashSeconds,
+	})
 end
+Economy.OfferCoinsFor = Economy.MissingCash
 
 -- Leaderstats ---------------------------------------------------------------
 function Economy.SetupPlayer(player)
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
-	for _, name in { "Coins", "Steals" } do
+	for _, name in { "Cash", "Steals" } do
 		local value = Instance.new("IntValue")
 		value.Name = name
 		value.Parent = stats
@@ -209,7 +227,7 @@ function Economy.SyncLeaderstats(player)
 	if not data or not stats then
 		return
 	end
-	stats.Coins.Value = math.min(math.floor(data.Coins), 2 ^ 53)
+	stats.Cash.Value = math.min(math.floor(data.Coins), 2 ^ 53)
 	stats.Steals.Value = data.Steals
 end
 
@@ -255,7 +273,8 @@ function Economy.BuyPad(player)
 	end
 	local cost = Config.PadCost(data.Pads)
 	if not Economy.SpendCoins(player, cost) then
-		toast(player, "You need " .. Format.Number(cost) .. " coins for the next pad.")
+		toast(player, "You need " .. Format.Number(cost) .. " cash for the next pad.")
+		Economy.MissingCash(player, cost - data.Coins, "your next pad")
 		return false
 	end
 	data.Pads += 1
@@ -341,7 +360,8 @@ function Economy.Rebirth(player)
 	end
 	local cost = Config.RebirthCost(data.Rebirths)
 	if data.Coins < cost then
-		toast(player, "You need " .. Format.Number(cost) .. " coins to rebirth.")
+		toast(player, "You need " .. Format.Number(cost) .. " cash to rebirth.")
+		Economy.MissingCash(player, cost - data.Coins, "a rebirth")
 		return false
 	end
 	data.Rebirths += 1
@@ -379,7 +399,7 @@ function Economy.ClaimDaily(player)
 		reward *= 2
 	end
 	Economy.AddCoins(player, reward)
-	toast(player, string.format("Daily reward day %d: +%s coins!", data.DailyStreak, Format.Number(reward)))
+	toast(player, string.format("Daily reward day %d: +%s cash!", data.DailyStreak, Format.Number(reward)))
 	return true
 end
 
@@ -414,6 +434,9 @@ local function buildState(player)
 		FirstPackUsed = data.FirstPackUsed,
 		Premium = player.MembershipType == Enum.MembershipType.Premium,
 		Owned = data.Owned,
+		Quests = Economy.GetQuests and Economy.GetQuests(player) or {},
+		NextSpin = (data.LastSpin or 0) + Config.SpinCooldown - os.time(),
+		NextTower = (data.LastTower or 0) + Config.TowerCooldown - os.time(),
 		Style = data.Style,
 		DailyReady = dailyReady(data),
 		DailyStreak = data.DailyStreak,

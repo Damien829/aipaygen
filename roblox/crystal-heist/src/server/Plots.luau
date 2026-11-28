@@ -1,4 +1,4 @@
--- Player bases: assignment, crystals on pads, the coin vault, the base lock and intruder push-out.
+-- Player bases: assignment, crystals on pads, the cash vault, the base lock and intruder push-out.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -8,6 +8,7 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Economy = require(script.Parent.Economy)
+local Quests = require(script.Parent.Quests)
 local Visuals = require(script.Parent.Visuals)
 local World = require(script.Parent.World)
 
@@ -95,6 +96,91 @@ function Plots.Refresh(owner)
 	for i in plot.Pads do
 		Plots.RenderPad(owner, i)
 	end
+	local data = DataService.Get(owner)
+	if data then
+		plot.PadLabels[2].Text = data.Pads < Config.MaxPads and ("💵 " .. Format.Number(Config.PadCost(data.Pads))) or "MAX"
+		plot.PadPrompt.ActionText = data.Pads < Config.MaxPads and ("Buy pad (" .. Format.Number(Config.PadCost(data.Pads)) .. ")") or "All pads bought"
+	end
+end
+
+-- New-player shield: a brand-new player's base can't be robbed for their first minutes of play.
+function Plots.ShieldLeft(plot)
+	local data = plot.Owner and DataService.Get(plot.Owner)
+	if not data then
+		return 0
+	end
+	return math.max(0, Config.NewPlayerShield - data.PlaySeconds)
+end
+
+-- Free gift chest ------------------------------------------------------------------
+local function clearGift(plot)
+	if plot.Gift then
+		plot.Gift:Destroy()
+		plot.Gift = nil
+	end
+end
+
+local function claimGift(player, plot)
+	local data = DataService.Get(player)
+	if not plot.Gift or not data then
+		return
+	end
+	clearGift(plot)
+	plot.NextGift = os.clock() + Config.GiftInterval
+	local income = Economy.BaseIncome(player) * Economy.GetMultiplier(player)
+	local cash = math.max(Config.GiftMinCash, math.floor(income * Config.GiftIncomeSeconds))
+	Economy.AddCoins(player, cash)
+	local extra = ""
+	local pad = Economy.FreePad(player)
+	if pad and math.random() < Config.GiftCrystalChance then
+		local options = Config.CrystalsByRarity.Rare
+		local typeId = options[math.random(1, #options)]
+		data.Crystals[tostring(pad)] = { T = typeId, M = "" }
+		Plots.RenderPad(player, pad)
+		extra = " and a " .. Config.Crystals[typeId].Name .. "!"
+	end
+	Remotes.Notify:FireClient(player, { Type = "Collect", Amount = cash, Position = plot.GiftCFrame.Position })
+	Economy.Toast(player, "Free gift: +" .. Format.Number(cash) .. " cash" .. (extra ~= "" and extra or "!"))
+end
+
+local function spawnGift(plot)
+	local owner = plot.Owner
+	local box = Visuals.Part({
+		Name = "Gift",
+		Size = Vector3.new(3, 3, 3),
+		CFrame = plot.GiftCFrame,
+		Color = Color3.fromRGB(255, 70, 120),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+	})
+	Visuals.Part({
+		Name = "Ribbon",
+		Size = Vector3.new(3.2, 3.2, 0.6),
+		CFrame = plot.GiftCFrame,
+		Color = Color3.fromRGB(255, 220, 80),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Parent = box,
+	})
+	local sparkles = Instance.new("Sparkles")
+	sparkles.Parent = box
+	Visuals.Billboard(box, { { "🎁 FREE GIFT", Color3.new(1, 1, 1), 28 } }, 3.5, 200, 120)
+	local prompt = Visuals.Prompt(box, "Open", "Free gift", 0, 10)
+	prompt:SetAttribute("OwnerOnlyId", owner.UserId)
+	prompt.Triggered:Connect(function(player)
+		if plot.Owner == player then
+			claimGift(player, plot)
+		end
+	end)
+	box.Touched:Connect(function(hit)
+		local character = hit.Parent
+		if character and Players:GetPlayerFromCharacter(character) == plot.Owner then
+			claimGift(plot.Owner, plot)
+		end
+	end)
+	box.Parent = plot.Model
+	plot.Gift = box
+	Economy.Toast(owner, "🎁 A free gift appeared in your base!")
 end
 
 function Plots.SetCarried(owner, index, isCarried)
@@ -145,6 +231,9 @@ function Plots.Assign(player)
 			player:SetAttribute("LockReadyAt", 0)
 			plot.SignLabels[1].Text = player.DisplayName .. "'s Base"
 			plot.SignLabels[1].TextColor3 = plot.Color:Lerp(Color3.new(1, 1, 1), 0.5)
+			plot.PadPrompt:SetAttribute("OwnerOnlyId", player.UserId)
+			plot.LockPrompt:SetAttribute("OwnerOnlyId", player.UserId)
+			plot.NextGift = os.clock() + Config.GiftInterval
 			Plots.Refresh(player)
 
 			-- Offline earnings.
@@ -156,7 +245,7 @@ function Plots.Assign(player)
 					data.Vault += earned
 					task.delay(3, function()
 						if player.Parent then
-							Economy.Toast(player, "While you were away your crystals made " .. Format.Number(earned) .. " coins! Collect them in your base.")
+							Economy.Toast(player, "While you were away your crystals made " .. Format.Number(earned) .. " cash! Collect them in your base.")
 						end
 					end)
 				end
@@ -188,6 +277,11 @@ function Plots.Release(player)
 	plot.SignLabels[1].TextColor3 = Color3.new(1, 1, 1)
 	plot.SignLabels[2].Text = ""
 	plot.VaultLabels[2].Text = "0"
+	plot.PadLabels[2].Text = ""
+	plot.PadPrompt:SetAttribute("OwnerOnlyId", 0)
+	plot.LockPrompt:SetAttribute("OwnerOnlyId", 0)
+	plot.Shield.Transparency = 1
+	clearGift(plot)
 	Plots.ApplyTheme(plot, "Default")
 	for _, pad in plot.Pads do
 		pad.Color = EMPTY_PAD
@@ -246,6 +340,7 @@ local function collect(player, plot)
 	end
 	data.Vault -= amount
 	Economy.AddCoins(player, amount)
+	Quests.Progress(player, "Collect", amount)
 	plot.VaultLabels[2].Text = "0"
 	Remotes.Notify:FireClient(player, { Type = "Collect", Amount = amount, Position = plot.Collect.Position })
 end
@@ -266,6 +361,16 @@ function Plots.Init(worldPlots)
 				collect(player, plot)
 			end
 		end)
+		plot.PadPrompt.Triggered:Connect(function(player)
+			if plot.Owner == player and Economy.BuyPad(player) then
+				Plots.Refresh(player)
+			end
+		end)
+		plot.LockPrompt.Triggered:Connect(function(player)
+			if plot.Owner == player then
+				Plots.Lock(player, false)
+			end
+		end)
 	end
 
 	-- Income: every second each crystal adds to its owner's vault.
@@ -279,8 +384,13 @@ function Plots.Init(worldPlots)
 					local base = Economy.BaseIncome(owner, plot.Carried)
 					local income = base * Economy.GetMultiplier(owner)
 					data.Vault += income
+					data.PlaySeconds += 1
 					plot.VaultLabels[2].Text = Format.Number(data.Vault)
 					plot.SignLabels[2].Text = "+" .. Format.Number(income) .. "/s"
+					plot.Shield.Transparency = Plots.ShieldLeft(plot) > 0 and 0.3 or 1
+					if not plot.Gift and plot.NextGift and os.clock() >= plot.NextGift then
+						spawnGift(plot)
+					end
 					Economy.Push(owner)
 				end
 			end
@@ -295,7 +405,10 @@ function Plots.Init(worldPlots)
 			for _, plot in plots do
 				local locked = plot.Owner ~= nil and Plots.IsLocked(plot)
 				plot.Laser.Transparency = locked and 0.35 or 1
-				plot.LockLabels[1].Text = locked and ("LOCKED " .. math.ceil(plot.LockUntil - t) .. "s") or ""
+				local shield = plot.Owner ~= nil and not locked and Plots.ShieldLeft(plot) or 0
+				plot.LockLabels[1].Text = locked and ("LOCKED " .. math.ceil(plot.LockUntil - t) .. "s")
+					or (shield > 0 and ("🛡 NEW PLAYER SHIELD " .. Format.Time(shield)))
+					or ""
 				if locked then
 					for _, other in Players:GetPlayers() do
 						local character = other.Character

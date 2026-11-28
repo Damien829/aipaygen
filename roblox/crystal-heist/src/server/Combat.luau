@@ -9,6 +9,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Cosmetics = require(script.Parent.Cosmetics)
 local Economy = require(script.Parent.Economy)
 local Heist = require(script.Parent.Heist)
+local Quests = require(script.Parent.Quests)
 local World = require(script.Parent.World)
 
 local Combat = {}
@@ -130,6 +131,7 @@ local function swing(player, tool)
 			direction = look
 		end
 		bonk(player, best, direction)
+		Quests.Progress(player, "Bonk", 1)
 	end
 end
 
