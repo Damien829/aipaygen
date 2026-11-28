@@ -89,7 +89,7 @@ local function trails(model, s)
 end
 
 local COMBO = { "Jab", "Cross", "LeadHook", "RearHook" }
-local QUIET = { Flinch = true, BodyFlinch = true, Hurt = true, Dodge = true }
+local QUIET = { Flinch = true, BodyFlinch = true, Hurt = true, Dodge = true, Land = true, JumpSquat = true, Skid = true, FastFall = true }
 local function streak(model, s, key, seconds)
 	if QUIET[key] then
 		return
@@ -194,7 +194,7 @@ local function grounded(model, root, humanoid)
 end
 
 -- The base layer for one joint.
-local function basePose(joint, s, now, layer)
+local function stancePose(joint, s, now, layer)
 	if layer == "Tumble" then
 		local p = TUMBLE[joint] or IDENTITY
 		if joint == "RS" or joint == "LS" or joint == "RH" or joint == "LH" then
@@ -232,6 +232,15 @@ local function basePose(joint, s, now, layer)
 	return p
 end
 
+-- At full speed, blend from the shuffle into a real run cycle.
+local function basePose(joint, s, now, layer)
+	local p = stancePose(joint, s, now, layer)
+	if layer == "Ground" and (s.Run or 0) > 0.01 then
+		return p:Lerp(Pack.Run(joint, s.Step), s.Run)
+	end
+	return p
+end
+
 local function animateModel(model, dt, now)
 	local s = info(model)
 	local set = motors(model, s)
@@ -255,17 +264,38 @@ local function animateModel(model, dt, now)
 
 	-- Which base layer?
 	local layer = "Ground"
+	local v = root.AssemblyLinearVelocity
+	local onGround = grounded(model, root, humanoid)
 	if fighting then
 		if now < s.TumbleUntil then
 			layer = "Tumble"
-		elseif not grounded(model, root, humanoid) then
+		elseif not onGround then
 			layer = "Air"
 		end
 	end
-	local v = root.AssemblyLinearVelocity
 	local speed = Vector3.new(v.X, 0, v.Z).Magnitude
-	s.Move += (math.clamp(speed / 14, 0, 1) - s.Move) * math.min(1, dt * 10)
-	s.Step += dt * (6 + speed * 0.45)
+	s.Move += (math.clamp(speed / 10, 0, 1) - s.Move) * math.min(1, dt * 10)
+	s.Run = (s.Run or 0) + (math.clamp((speed - 13) / 8, 0, 1) - (s.Run or 0)) * math.min(1, dt * 8)
+	s.Step += dt * (6 + speed * 0.42)
+
+	-- Movement moments any fighter can show, worked out from how it moves:
+	if fighting and layer ~= "Tumble" then
+		if not onGround then
+			s.AirTime = (s.AirTime or 0) + dt
+			-- A sudden upward kick while already airborne = an air jump: do a flip.
+			if (s.LastVY or 0) < 8 and v.Y > 28 and (s.AirTime or 0) > 0.08 and now - (s.FlipStart or 0) > 0.3 then
+				s.FlipStart = now
+			end
+		else
+			if (s.AirTime or 0) > 0.22 and not s.Anim then
+				play(model, "Land") -- landing squash
+				anim = s.Anim
+				t = 0
+			end
+			s.AirTime = 0
+		end
+	end
+	s.LastVY = v.Y
 
 	-- How much of our pose to apply: all of it in a fight (and on bots); eased in and out for
 	-- attacks in the lobby, over Roblox's own walk animation.
@@ -295,6 +325,19 @@ local function animateModel(model, dt, now)
 			local smoothed = s.Pose[joint] and s.Pose[joint]:Lerp(goal, follow) or goal
 			s.Pose[joint] = smoothed
 			local result = (fighting or owned) and smoothed or base:Lerp(smoothed, w)
+			if joint == "Root" then
+				-- Air-jump front flip (a full turn can't be blended, so it's added on top).
+				local flip = now - (s.FlipStart or -10)
+				if flip < 0.34 then
+					local p = TweenService:GetValue(flip / 0.34, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+					result = result * P(0, 0.6, 0) * A(-360 * p) * P(0, -0.6, 0)
+				end
+				-- Hitlag shake: the fighter who got hit shakes, so you can see who was hit.
+				if now < (s.ShakeUntil or 0) then
+					local k = (s.ShakeUntil - now) / (s.ShakeTime or 0.1)
+					result = result * P((math.random() - 0.5) * 0.35 * k, (math.random() - 0.5) * 0.2 * k, 0)
+				end
+			end
 			motor.Transform = result
 			s.Applied[joint] = { Result = result, Base = base }
 		end
@@ -328,6 +371,8 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		local victim = msg.Victim
 		if victim then
 			local s = info(victim)
+			s.ShakeTime = hitlag + 0.04
+			s.ShakeUntil = os.clock() + s.ShakeTime
 			if msg.Tumble then
 				local stun = math.clamp(0.12 + (msg.Power or 70) * 0.0042, 0.3, 1.1)
 				s.TumbleUntil = os.clock() + hitlag + stun
@@ -346,4 +391,22 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 			s.TumbleUntil = 0
 		end
 	end
+end)
+
+-- Our own character's movement cues (jump crouch, skid, flip, fast-fall) from Control.client.
+task.spawn(function()
+	local cue = ReplicatedStorage:WaitForChild("MixLocalAnim", 20)
+	if not cue then
+		return
+	end
+	cue.Event:Connect(function(model, key)
+		local s = info(model)
+		if key == "Flip" then
+			if os.clock() - (s.FlipStart or 0) > 0.3 then
+				s.FlipStart = os.clock()
+			end
+		elseif not s.Anim or s.Anim.Key == "Land" or s.Anim.Key == "JumpSquat" then
+			play(model, key) -- never interrupt an attack with a movement pose
+		end
+	end)
 end)

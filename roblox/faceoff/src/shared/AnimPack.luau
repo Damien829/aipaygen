@@ -299,6 +299,62 @@ Pack.Anims = {
 	},
 }
 
+-- MOVEMENT (Smash-style: 3-frame jump crouch, landing squash, skid, fast-fall tuck) -----------------
+Pack.Anims.JumpSquat = {
+	{ 0.0, {} },
+	{ 0.05, pose(-10, { RH = A(48), RK = A(-75), LH = A(44), LK = A(-70), W = A(-18), N = A(-8, 14), LS = A(40, 0, 20), RS = A(30, 0, -25), Shift = P(0, -0.55, 0) }), Snap },
+	{ 0.12, Pack.Air, Snap },
+	{ 0.3, {}, Smooth },
+}
+Pack.Anims.Land = {
+	{ 0.0, pose(-10, { RH = A(46), RK = A(-72), LH = A(42), LK = A(-66), W = A(-16), N = A(-6, 14), LS = A(45, 0, 30), RS = A(35, 0, -30), Shift = P(0, -0.5, 0) }) },
+	{ 0.12, pose(-14, { RH = A(28), RK = A(-44), LH = A(26), LK = A(-38), W = A(-10), Shift = P(0, -0.28, 0) }), Out },
+	{ 0.26, {}, Smooth },
+}
+Pack.Anims.Skid = {
+	{ 0.0, {} },
+	{ 0.06, pose(0, { W = A(18, 0, 0), N = A(10), RH = A(-30), RK = A(-12), LH = A(42), LK = A(-48), LS = A(30, 0, -40), RS = A(30, 0, 40), LE = A(40), RE = A(40), Shift = P(0, -0.3, 0.3) }), Out },
+	{ 0.26, pose(0, { W = A(14, 0, 0), N = A(8), RH = A(-26), RK = A(-12), LH = A(38), LK = A(-44), LS = A(30, 0, -35), RS = A(30, 0, 35), LE = A(40), RE = A(40), Shift = P(0, -0.28, 0.25) }) },
+	{ 0.38, {}, Smooth },
+}
+Pack.Anims.FastFall = {
+	{ 0.0, {} },
+	{ 0.05, pose(0, { RH = A(60), RK = A(-90), LH = A(60), LK = A(-90), W = A(-22), N = A(-14), LS = A(70, 0, 10), RS = A(70, 0, -10), LE = A(110), RE = A(110) }), Snap },
+	{ 0.4, pose(0, { RH = A(55), RK = A(-85), LH = A(55), LK = A(-85), W = A(-18), N = A(-10), LS = A(65, 0, 10), RS = A(65, 0, -10), LE = A(105), RE = A(105) }) },
+	{ 0.55, {}, Smooth },
+}
+
+-- The run cycle (blended in at full speed): long strides, arms pumping, leaning into the run.
+-- `phase` is a running angle; returns the pose for one joint.
+function Pack.Run(joint, phase)
+	local s = math.sin(phase)
+	local c = math.cos(phase)
+	if joint == "RH" then
+		return A(s * 42 + 8)
+	elseif joint == "LH" then
+		return A(-s * 42 + 8)
+	elseif joint == "RK" then
+		return A(-(math.max(0, -s) * 70 + 10))
+	elseif joint == "LK" then
+		return A(-(math.max(0, s) * 70 + 10))
+	elseif joint == "RS" then
+		return A(-s * 45 + 20, 0, -8)
+	elseif joint == "LS" then
+		return A(s * 45 + 20, 0, 8)
+	elseif joint == "RE" then
+		return A(85)
+	elseif joint == "LE" then
+		return A(85)
+	elseif joint == "W" then
+		return A(-16, s * 8)
+	elseif joint == "N" then
+		return A(8, -s * 5)
+	elseif joint == "Root" then
+		return P(0, math.abs(c) * 0.16 - 0.08, 0) * A(0, -s * 6)
+	end
+	return CFrame.identity
+end
+
 -- Which animation each attack plays (heavy = arm part, special = head part).
 function Pack.For(kind, loadout)
 	if kind == "Heavy" then

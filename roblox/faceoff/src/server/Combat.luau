@@ -151,6 +151,10 @@ function Combat.ApplyStats(rec)
 		humanoid.WalkSpeed = stats.Speed * rec.SpeedMult
 		humanoid.JumpPower = stats.JumpPower
 	end
+	-- The client's Smash-style movement controller reads these (it drives WalkSpeed itself in fights).
+	rec.Model:SetAttribute("RunSpeed", stats.Speed * rec.SpeedMult)
+	rec.Model:SetAttribute("JumpPow", stats.JumpPower)
+	rec.Model:SetAttribute("CanMove", not (rec.Locked or rec.FrozenUntil > now()))
 end
 
 function Combat.SetLocked(rec, locked)
