@@ -130,11 +130,11 @@ local Load = { Enum.EasingStyle.Quad, Enum.EasingDirection.InOut }
 local JAB = pose(-28, { LS = A(91, 0, 2), LE = A(0), RS = A(48, 0, -14), RE = A(116), W = A(-8, -10), N = A(4, 32), RK = A(-24), LK = A(-15), Shift = P(0, -0.13, -0.08) })
 local JAB_BACK = pose(-14, { LS = A(54, 0, 12), LE = A(104) })
 local CROSS_LOAD = pose(-24, { W = A(-4, -12), RS = A(42, 0, -16), RE = A(120), Shift = P(0, -0.16, 0.06) })
-local CROSS = pose(30, { RS = A(92, 0, -5), RE = A(0), LS = A(58, 0, 16), LE = A(112), W = A(-12, 14), N = A(4, -24), RK = A(-34), LK = A(-12), Shift = P(0, -0.15, -0.32) })
+local CROSS = pose(38, { RS = A(92, 0, -5), RE = A(0), LS = A(58, 0, 16), LE = A(112), W = A(-14, 18), N = A(4, -28), RH = A(-6), RK = A(-40), LH = A(26), LK = A(-20), Shift = P(0, -0.18, -0.4) })
 local LHOOK_LOAD = pose(-30, { LS = A(60, 0, -30), LE = A(95), W = A(-6, -14), Shift = P(0, -0.18, 0) })
 local LHOOK = pose(26, { LS = A(84, 0, -78), LE = A(92), RS = A(50, 0, -12), RE = A(118), W = A(-10, 20), N = A(4, -10), LK = A(-28), Shift = P(0, -0.18, -0.12) })
 local RHOOK_LOAD = pose(-34, { RS = A(58, 0, 30), RE = A(95), W = A(-6, -18), RK = A(-36), Shift = P(0, -0.18, 0.05) })
-local RHOOK = pose(40, { RS = A(84, 0, 80), RE = A(92), LS = A(56, 0, 14), LE = A(112), W = A(-10, 22), N = A(4, -26), RK = A(-36), LK = A(-14), Shift = P(0, -0.18, -0.2) })
+local RHOOK = pose(48, { RS = A(84, 0, 80), RE = A(92), LS = A(56, 0, 14), LE = A(112), W = A(-12, 26), N = A(4, -30), RH = A(-4), RK = A(-42), LH = A(24), LK = A(-20), Shift = P(0, -0.2, -0.26) })
 local UPPER_LOAD = pose(-18, { RS = A(18, 0, -8), RE = A(104), W = A(-14, -10), N = A(-8, 18), RH = A(42), RK = A(-62), LH = A(40), LK = A(-56), Shift = P(0, -0.42, 0.05) })
 local UPPER = pose(26, { RS = A(128, 0, -12), RE = A(92), LS = A(52, 0, 18), LE = A(110), W = A(10, 16), N = A(14, -18), RH = A(4), RK = A(-10), LH = A(10), LK = A(-12), Shift = P(0, 0.02, -0.15) })
 
@@ -306,6 +306,13 @@ Pack.Anims = {
 		{ 0.04, pose(-14, { W = A(-18, 0), N = A(-14), LS = A(40, 0, -10), LE = A(120), RS = A(40, 0, 10), RE = A(125), RK = A(-34), LK = A(-28), Shift = P(0, -0.22, 0.12) }), Snap },
 		{ 0.28, {}, Smooth },
 	},
+	Stagger = { -- solid hit that didn't launch: rocked back, stumble a step, arms flung out for balance
+		{ 0.0, {} },
+		{ 0.05, pose(-20, { W = A(26, 14, 6), N = A(30, 18), RS = A(40, 0, 60), RE = A(50), LS = A(30, 0, -40), LE = A(70), RH = A(-18), RK = A(-20), LH = A(46), LK = A(-52), Shift = P(0, -0.08, 0.3) }), Snap },
+		{ 0.2, pose(-10, { W = A(14, 6, 4), N = A(12, 8), RS = A(30, 0, 40), RE = A(70), LS = A(40, 0, -25), LE = A(90), RH = A(30), RK = A(-50), LH = A(4), LK = A(-12), Shift = P(0, -0.22, 0.45) }), Smooth },
+		{ 0.36, pose(-14, { W = A(-4, -2), N = A(-6, 10), RK = A(-34), LK = A(-24), Shift = P(0, -0.2, 0.4) }), Smooth },
+		{ 0.52, {}, Smooth },
+	},
 	Hurt = { -- big hit: knocked off balance
 		{ 0.0, {} },
 		{ 0.05, pose(0, { W = A(30, 0, 8), N = A(32), RS = A(30, 0, 65), RE = A(30), LS = A(30, 0, -65), LE = A(30), RH = A(-20), LH = A(30), Shift = P(0, 0, 0.2) }), Snap },
@@ -462,6 +469,7 @@ Pack.Styles = {
 		Desc = "Tight guard, quick hands: jab, cross, lead hook, rear hook.",
 		Guard = Pack.Guard,
 		Combo = { "Jab", "Cross", "LeadHook", "RearHook" },
+		Idle = { Rate = 4.4, Bounce = 0.06, Sway = 0.035, Twist = 3, Breathe = 1.5, Arms = 3, Look = 2 },
 	},
 	Kickboxer = {
 		Name = "Kickboxer",
@@ -469,6 +477,7 @@ Pack.Styles = {
 		Desc = "High guard, long legs: jab, cross, front kick, roundhouse.",
 		Guard = KB_GUARD,
 		Combo = { "Jab", "Cross", "Teep", "Roundhouse" },
+		Idle = { Rate = 3.2, Bounce = 0.09, Sway = 0.06, Twist = 5, Breathe = 1.5, Arms = 2.5, Look = 2 },
 	},
 	KungFu = {
 		Name = "Kung Fu",
@@ -476,6 +485,7 @@ Pack.Styles = {
 		Desc = "Low horse stance, open palms: palm strike, side kick, rising palm, spinning back kick.",
 		Guard = KF_GUARD,
 		Combo = { "PalmStrike", "SideKick", "RisingPalm", "BackKick" },
+		Idle = { Rate = 1.6, Bounce = 0.02, Sway = 0.02, Twist = 6, Breathe = 3, Arms = 7, Look = 4 },
 		Crouch = { Y = -0.32, Hip = 18, Knee = -32, Wide = 12 },
 	},
 	Brawler = {
@@ -484,6 +494,7 @@ Pack.Styles = {
 		Desc = "Wild and wide: two haymakers, a headbutt and a double-fist smash.",
 		Guard = BR_GUARD,
 		Combo = { "Haymaker", "HaymakerR", "Headbutt", "DoubleSmash" },
+		Idle = { Rate = 2.4, Bounce = 0.035, Sway = 0.1, Twist = 8, Breathe = 2.5, Arms = 6, Look = 6 },
 	},
 	Ninja = {
 		Name = "Ninja",
@@ -491,6 +502,7 @@ Pack.Styles = {
 		Desc = "Deep crouch, knife hands: chop, stab, sweep kick, flying knee.",
 		Guard = NJ_GUARD,
 		Combo = { "Chop", "Stab", "Sweep", "FlyingKnee" },
+		Idle = { Rate = 1.2, Bounce = 0.012, Sway = 0.012, Twist = 1.5, Breathe = 1, Arms = 1.5, Look = 8 },
 		Crouch = { Y = -0.45, Hip = 24, Knee = -44, Wide = 6 },
 	},
 }

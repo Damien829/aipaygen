@@ -448,6 +448,24 @@ local function landscape()
 	terrain:SetMaterialColor(Enum.Material.Grass, rgb(96, 132, 70))
 	terrain:SetMaterialColor(Enum.Material.Rock, rgb(120, 118, 112))
 	terrain:FillBlock(CFrame.new(0, -4, 0), Vector3.new(560, 8, 560), Enum.Material.Grass)
+	-- Under every play area the ground is bare (no grass blades poking through floors or hiding
+	-- the sparring ring): paving under the plaza and paths, packed dirt under the zones.
+	terrain:FillCylinder(CFrame.new(0, -4, 0), 8, 44, Enum.Material.Pavement)
+	for _, zone in {
+		{ Vector3.new(0, -4, -80), Vector3.new(112, 8, 68) }, -- battle
+		{ Vector3.new(88, -4, 8), Vector3.new(92, 8, 96) }, -- part forge
+		{ Vector3.new(-85, -4, 4), Vector3.new(76, 8, 68) }, -- training + sparring ring
+		{ Vector3.new(0, -4, 82), Vector3.new(132, 8, 64) }, -- star road
+		{ Vector3.new(20, -4, 22), Vector3.new(36, 8, 28) }, -- chest + shop stall
+		{ Vector3.new(-22, -4, 28), Vector3.new(16, 8, 12) }, -- leaderboard
+		{ Vector3.new(0, -4, -45), Vector3.new(14, 8, 34) }, -- paths
+		{ Vector3.new(45, -4, 0), Vector3.new(34, 8, 14) },
+		{ Vector3.new(-45, -4, 0), Vector3.new(34, 8, 14) },
+		{ Vector3.new(0, -4, 42), Vector3.new(14, 8, 20) },
+	} do
+		terrain:FillBlock(CFrame.new(zone[1]), zone[2], Enum.Material.Ground)
+	end
+	terrain:SetMaterialColor(Enum.Material.Ground, rgb(112, 96, 76))
 	local rng = Random.new(7)
 	-- Hills in a ring beyond the play areas.
 	for i = 1, 26 do

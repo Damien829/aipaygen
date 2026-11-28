@@ -33,7 +33,7 @@ local state = {} -- [Model] = per-fighter animation state
 local function info(model)
 	local s = state[model]
 	if not s then
-		s = { Pose = {}, Applied = {}, Weight = 0, Phase = math.random() * 10, TumbleUntil = 0, Move = 0, Step = 0 }
+		s = { Pose = {}, Vel = {}, Applied = {}, Weight = 0, Phase = math.random() * 10, TumbleUntil = 0, Move = 0, Step = 0 }
 		state[model] = s
 	end
 	return s
@@ -55,6 +55,7 @@ local function motors(model, s)
 	if cached.RS and cached.W then
 		s.Motors = cached
 		s.Pose = {}
+		s.Vel = {}
 		s.Applied = {}
 	end
 	return cached
@@ -93,7 +94,7 @@ local function trails(model, s)
 	return s.Trails
 end
 
-local QUIET = { Flinch = true, BodyFlinch = true, Hurt = true, Dodge = true, Land = true, JumpSquat = true, Skid = true, FastFall = true }
+local QUIET = { Flinch = true, BodyFlinch = true, Hurt = true, Stagger = true, Winded = true, Dodge = true, Land = true, JumpSquat = true, Skid = true, FastFall = true }
 local function streak(model, s, key, seconds)
 	if QUIET[key] then
 		return
@@ -179,6 +180,27 @@ local function animatorPose(s, joint, motor, owned)
 	return current
 end
 
+-- Joint springs -------------------------------------------------------------------------------------------
+-- Every joint chases its target pose like a muscle on a spring instead of snapping to it. A slightly
+-- under-damped spring overshoots a little and settles: that is the follow-through that makes a punch
+-- carry weight, a landing compress, and a hit visibly rock the body (hits push the springs directly).
+local function spring(cur, vel, goal, omega, zeta, dt)
+	local delta = cur:ToObjectSpace(goal)
+	local axis, angle = delta:ToAxisAngle()
+	local rotErr = axis * angle
+	local posErr = goal.Position - cur.Position
+	local k, c = omega * omega, 2 * zeta * omega
+	vel.R += (rotErr * k - vel.R * c) * dt
+	vel.T += (posErr * k - vel.T * c) * dt
+	local step = vel.R * dt
+	local m = step.Magnitude
+	local rotation = cur.Rotation
+	if m > 1e-7 then
+		rotation = rotation * CFrame.fromAxisAngle(step / m, m)
+	end
+	return CFrame.new(cur.Position + vel.T * dt) * rotation
+end
+
 -- Ground check (for the air pose and the shuffle) -----------------------------------------------------------
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -211,16 +233,23 @@ local function stancePose(joint, s, now, layer)
 	end
 	local p = s.Guard[joint] or IDENTITY
 	local t = now + s.Phase
+	local idle = s.Idle
 	if joint == "Root" then
-		-- Boxer's bounce + a gentle side-to-side weight shift (small, so it never "pops").
-		local bob = math.abs(math.sin(t * 4.2)) * 0.045 * (1 - s.Move) + math.abs(math.cos(s.Step)) * 0.06 * s.Move
-		return p * P(math.sin(t * 2.1) * 0.035, bob, 0)
+		-- Each style breathes differently: a boxer bounces on the toes, a kickboxer rocks in rhythm,
+		-- kung fu sinks and rises slowly, a brawler sways heavily, a ninja barely moves.
+		local bob = math.abs(math.sin(t * idle.Rate)) * idle.Bounce * (1 - s.Move) + math.abs(math.cos(s.Step)) * 0.06 * s.Move
+		local sway = math.sin(t * idle.Rate * 0.5) * idle.Sway
+		return p * P(sway, bob, 0) * A(0, math.sin(t * idle.Rate * 0.5) * idle.Twist)
 	elseif joint == "W" then
-		return p * A(math.sin(t * 2) * 1.5, math.sin(t * 2.1) * 2)
+		-- Breathing: the chest rises and the shoulders roll against the hips.
+		return p * A(math.sin(t * 1.7) * idle.Breathe, -math.sin(t * idle.Rate * 0.5) * idle.Twist * 1.4, math.sin(t * idle.Rate * 0.5 + 0.4) * idle.Sway * 30)
 	elseif joint == "LS" or joint == "RS" then
-		return p * A(math.sin(t * 2.6 + (joint == "LS" and 0 or 1.3)) * 3)
+		local side = joint == "LS" and 0 or 1.3
+		return p * A(math.sin(t * 2.6 + side) * idle.Arms, 0, math.sin(t * 1.3 + side) * idle.Arms * 0.5)
+	elseif joint == "LE" or joint == "RE" then
+		return p * A(math.sin(t * 2.6 + (joint == "LE" and 0.5 or 1.8)) * idle.Arms * 0.8)
 	elseif joint == "N" then
-		return p * A(math.sin(t * 2 + 0.6) * 1.5)
+		return p * A(math.sin(t * 2 + 0.6) * 1.5, math.sin(t * 0.9) * idle.Look)
 	elseif s.Move > 0.01 then
 		-- Shuffle step: short, quick steps that keep the stance.
 		local swing = math.sin(s.Step) * s.Move
@@ -261,6 +290,7 @@ local function animateModel(model, dt, now)
 	local owned = CollectionService:HasTag(model, "NpcFighter") -- bots: nothing else animates them
 	local style = styleOf(model)
 	s.Guard = style.Guard
+	s.Idle = style.Idle or Pack.Styles.Boxer.Idle
 
 	local anim = s.Anim
 	local t = anim and (now - anim.Start) or 0
@@ -284,6 +314,11 @@ local function animateModel(model, dt, now)
 	s.Move += (math.clamp(speed / 10, 0, 1) - s.Move) * math.min(1, dt * 10)
 	s.Run = (s.Run or 0) + (math.clamp((speed - 13) / 8, 0, 1) - (s.Run or 0)) * math.min(1, dt * 8)
 	s.Step += dt * (6 + speed * 0.42)
+	-- Momentum: lean into speeding up, rock back when braking (felt through the torso springs).
+	local forward = root.CFrame.LookVector:Dot(Vector3.new(v.X, 0, v.Z))
+	local accel = (forward - (s.LastForward or forward)) / math.max(dt, 1 / 240)
+	s.LastForward = forward
+	s.Lean = (s.Lean or 0) + (math.clamp(accel * 0.12, -14, 14) - (s.Lean or 0)) * math.min(1, dt * 8)
 
 	-- Movement moments any fighter can show, worked out from how it moves:
 	if fighting and layer ~= "Tumble" then
@@ -312,8 +347,12 @@ local function animateModel(model, dt, now)
 	-- Low styles (Kung Fu, Ninja) keep their crouch through every move on the ground.
 	local crouch = style.Crouch
 	s.CrouchW = (s.CrouchW or 0) + math.clamp(((crouch and fighting and layer == "Ground") and 1 or 0) - (s.CrouchW or 0), -dt * 8, dt * 8)
-	-- Sharp during strikes, softer between layers (air, ground, tumble).
-	local follow = 1 - math.exp(-dt * (anim and 45 or 16))
+	-- Spring stiffness: snappy during strikes (with a little overshoot = follow-through), looser between
+	-- layers, so arms and head settle after the body like real weight.
+	local omega = anim and 34 or 15
+	local zeta = anim and 0.6 or 0.78
+	local fallArms = layer == "Air" and math.clamp(-v.Y * 0.45, 0, 28) or 0
+	local steps = dt > 1 / 50 and 2 or 1
 
 	for joint, motor in set do
 		local base = animatorPose(s, joint, motor, owned)
@@ -331,8 +370,29 @@ local function animateModel(model, dt, now)
 			else
 				layerPose = base
 			end
+			if fighting and layer ~= "Tumble" then
+				if joint == "W" then
+					layerPose = layerPose * A(-(s.Lean or 0), 0, 0)
+				elseif joint == "N" then
+					layerPose = layerPose * A((s.Lean or 0) * 0.5, 0, 0)
+				elseif fallArms > 0 and (joint == "RS" or joint == "LS") then
+					-- Falling: arms float up and out for balance.
+					layerPose = layerPose * A(fallArms * 0.4, 0, joint == "RS" and fallArms or -fallArms)
+				end
+			end
 			local goal = anim and sample(anim.Frames, t - (LAG[joint] or 0), joint, layerPose) or layerPose
-			local smoothed = s.Pose[joint] and s.Pose[joint]:Lerp(goal, follow) or goal
+			local smoothed = s.Pose[joint]
+			if not smoothed then
+				smoothed = goal
+				s.Vel[joint] = { R = Vector3.zero, T = Vector3.zero }
+			else
+				local vel = s.Vel[joint] or { R = Vector3.zero, T = Vector3.zero }
+				s.Vel[joint] = vel
+				local jointOmega = (joint == "N" or joint == "RE" or joint == "LE") and omega * 0.85 or omega
+				for _ = 1, steps do
+					smoothed = spring(smoothed, vel, goal, jointOmega, zeta, math.min(dt, 1 / 30) / steps)
+				end
+			end
 			s.Pose[joint] = smoothed
 			local result = (fighting or owned) and smoothed or base:Lerp(smoothed, w)
 			if crouch and s.CrouchW > 0.001 then
@@ -389,12 +449,37 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		local attacker = msg.Attacker and state[msg.Attacker]
 		if attacker and attacker.Anim then
 			attacker.Anim.Start += hitlag
+			-- The striker feels the contact too: a small recoil through the torso.
+			local vel = attacker.Vel.W
+			if vel then
+				vel.R += Vector3.new(2.5, 0, 0)
+			end
 		end
 		local victim = msg.Victim
 		if victim then
 			local s = info(victim)
 			s.ShakeTime = hitlag + 0.04
 			s.ShakeUntil = os.clock() + s.ShakeTime
+			-- Impact: shove the victim's torso, head and arms springs away from the hit so the whole
+			-- body rocks (head whips, arms fly), scaled by how hard the hit was.
+			local power = msg.Power or 30
+			local vroot = victim:FindFirstChild("HumanoidRootPart")
+			local aroot = msg.Attacker and msg.Attacker:FindFirstChild("HumanoidRootPart")
+			local front = 1
+			if vroot and aroot then
+				front = vroot.CFrame.LookVector:Dot(aroot.Position - vroot.Position) >= 0 and 1 or -1
+			end
+			local k = math.clamp(power / 45, 0.5, 3)
+			task.delay(hitlag, function()
+				local twist = (math.random() - 0.5) * 6 * k
+				local kicks = { W = Vector3.new(7 * k * front, twist, 0), N = Vector3.new(11 * k * front, twist * 1.6, 0), RS = Vector3.new(-5 * k, 0, 6 * k), LS = Vector3.new(-5 * k, 0, -6 * k), Root = Vector3.new(3 * k * front, 0, 0) }
+				for joint, push in kicks do
+					local vel = s.Vel[joint]
+					if vel then
+						vel.R += push
+					end
+				end
+			end)
 			if msg.Tumble then
 				local stun = math.clamp(0.12 + (msg.Power or 70) * 0.0042, 0.3, 1.1)
 				s.TumbleUntil = os.clock() + hitlag + stun
@@ -403,7 +488,11 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 				end)
 			else
 				task.delay(hitlag * 0.5, function()
-					play(victim, math.random() < 0.5 and "Flinch" or "BodyFlinch")
+					if power >= 55 then
+						play(victim, "Stagger") -- a solid hit that didn't launch: stumble back a step
+					else
+						play(victim, math.random() < 0.5 and "Flinch" or "BodyFlinch")
+					end
 				end)
 			end
 		end
