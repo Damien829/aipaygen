@@ -34,6 +34,43 @@ local localCool = {} -- [kind] = os.clock() when ready
 local shake = 0
 local camPos = nil
 
+-- Smash-style movement (arena only). Values from the Smash research, in studs and seconds.
+local MOVE = {
+	WalkFraction = 0.4, -- light stick tilt walks at 40% of run speed
+	DashTime = 0.25, -- initial dash (15 frames); reversing inside it is instant (dash dance)
+	DashBoost = 1.15, -- initial dash is a bit faster than the run
+	RunAccel = 9, -- x run speed per second (reaches full run in ~0.11s)
+	Traction = 95, -- studs/s^2 braking when you let go
+	SkidTraction = 120, -- braking during a skid turnaround
+	AirSpeed = 0.78, -- max air drift = 78% of run speed
+	AirAccel = 3.4, -- x run speed per second
+	AirFriction = 10, -- studs/s^2: carried momentum decays slowly in the air
+	JumpSquat = 0.05, -- 3 frames of crouch before leaving the ground
+	ShortHop = 0.68, -- short hop = 68% of full hop speed (about half the height)
+	TerminalFall = 78,
+	FastFall = 118,
+}
+local vx = 0 -- our horizontal velocity
+local dashLeft = 0
+local skidding = false
+local squatUntil = 0
+local fastFalling = false
+local wasGrounded = true
+local pendingAttack = nil -- { Kind, At } buffered input
+local controllingJumps = false
+
+-- Local animation cues for our own character (jump squat, skid, flip) go to Animate.client.
+local localAnim = Instance.new("BindableEvent")
+localAnim.Name = "MixLocalAnim"
+localAnim.Parent = ReplicatedStorage
+
+local function approach(value, target, step)
+	if value < target then
+		return math.min(value + step, target)
+	end
+	return math.max(value - step, target)
+end
+
 local controls = nil
 task.spawn(function()
 	local ok, result = pcall(function()
@@ -180,13 +217,16 @@ local function attack(kind)
 		return
 	end
 	if (localCool[kind] or 0) > os.clock() then
+		-- Input buffer: pressed a little early? It fires the moment the move is ready.
+		pendingAttack = { Kind = kind, At = os.clock() }
 		return
 	end
+	pendingAttack = nil
 	Remotes.Attack:FireServer(kind)
 	-- Heavy attacks lunge you forward a little, so they feel like real punches.
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart")
-	if kind == "Heavy" and root and humanoid and humanoid.WalkSpeed > 0 then
+	if kind == "Heavy" and root and humanoid and character:GetAttribute("CanMove") ~= false then
 		task.delay(0.18, function()
 			if os.clock() < stunUntil or parked or not root.Parent then
 				return
@@ -196,6 +236,7 @@ local function attack(kind)
 			if dir.Magnitude > 0.01 then
 				local v = root.AssemblyLinearVelocity
 				root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0) + dir.Unit * 30
+				vx = dir.X * 30
 			end
 		end)
 	end
@@ -203,7 +244,7 @@ end
 
 local function dodge()
 	local character, humanoid, root = parts()
-	if not character or os.clock() < stunUntil or parked or humanoid.WalkSpeed == 0 then
+	if not character or os.clock() < stunUntil or parked or character:GetAttribute("CanMove") == false then
 		return -- also skips while frozen or locked (countdown, dialogue)
 	end
 	if (localCool.Dodge or 0) > os.clock() then
@@ -249,7 +290,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 end)
 
 -- Extra air jumps from your legs ----------------------------------------------------------------------------
-UserInputService.JumpRequest:Connect(function()
+local function onJump()
 	local character, humanoid, root = parts()
 	if not character or os.clock() < stunUntil or parked then
 		return
@@ -257,6 +298,19 @@ UserInputService.JumpRequest:Connect(function()
 	local now = os.clock()
 	local state = humanoid:GetState()
 	local inAir = state == Enum.HumanoidStateType.Freefall or state == Enum.HumanoidStateType.Jumping
+	if match and not inAir and humanoid.FloorMaterial ~= Enum.Material.Air then
+		-- Smash jump: a 3-frame crouch first; letting go before it ends = short hop, holding = full hop.
+		-- Holding the key doesn't bunny-hop: each jump needs a new press (touch taps always count).
+		if UserInputService:IsKeyDown(Enum.KeyCode.Space) and not freshJumpPress then
+			return
+		end
+		if squatUntil == 0 and character:GetAttribute("CanMove") ~= false then
+			squatUntil = now + MOVE.JumpSquat
+			freshJumpPress = false
+			localAnim:Fire(character, "JumpSquat")
+		end
+		return
+	end
 	if not inAir then
 		return
 	end
@@ -271,6 +325,7 @@ UserInputService.JumpRequest:Connect(function()
 	end
 	airJumpsLeft -= 1
 	lastAirJump = now
+	fastFalling = false
 	local move = humanoid.MoveDirection
 	if match then
 		move = Vector3.new(moveVector().X, 0, 0)
@@ -278,17 +333,28 @@ UserInputService.JumpRequest:Connect(function()
 			move = move.Unit
 		end
 	end
+	local runSpeed = character:GetAttribute("RunSpeed") or humanoid.WalkSpeed
+	local jumpPower = character:GetAttribute("JumpPow") or humanoid.JumpPower
+	-- Each extra jump is a bit lower than the last (like Smash), always from a clean start.
+	local used = (character:GetAttribute("AirJumps") or 1) - airJumpsLeft
+	local power = jumpPower * math.max(0.75, 1 - (used - 1) * 0.08)
 	if character:GetAttribute("AirDash") then
 		local dir = move.Magnitude > 0.1 and move.Unit or Vector3.new(root.CFrame.LookVector.X, 0, match and 0 or root.CFrame.LookVector.Z)
 		if dir.Magnitude > 0.01 then
 			dir = dir.Unit
 		end
-		root.AssemblyLinearVelocity = dir * 70 + Vector3.new(0, humanoid.JumpPower * 0.65, 0)
+		root.AssemblyLinearVelocity = dir * 70 + Vector3.new(0, power * 0.65, 0)
+		vx = dir.X * 70
 	else
-		root.AssemblyLinearVelocity = Vector3.new(move.X * humanoid.WalkSpeed * 1.15, humanoid.JumpPower, move.Z * humanoid.WalkSpeed * 1.15)
+		-- Air jumps let you change direction (that's how Smash recoveries steer).
+		local newVx = move.X * runSpeed * MOVE.AirSpeed * 1.1
+		root.AssemblyLinearVelocity = Vector3.new(newVx, power, move.Z * runSpeed * 1.15)
+		vx = newVx
 	end
 	humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
-end)
+	localAnim:Fire(character, "Flip")
+end
+UserInputService.JumpRequest:Connect(onJump)
 
 local function hookCharacter(character)
 	stunUntil = 0
@@ -350,11 +416,120 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 		end
 		root.AssemblyAngularVelocity = Vector3.zero
 	end
+	-- Buffered attack: fire it the moment it's ready (within 0.12s of the press).
+	if pendingAttack then
+		if now - pendingAttack.At > 0.12 then
+			pendingAttack = nil
+		elseif (localCool[pendingAttack.Kind] or 0) <= now then
+			attack(pendingAttack.Kind)
+		end
+	end
+	if match and not controllingJumps then
+		controllingJumps = true
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false) -- we do Smash-style jumps
+	elseif not match and controllingJumps then
+		controllingJumps = false
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+		humanoid.WalkSpeed = character:GetAttribute("RunSpeed") or 16
+		squatUntil = 0
+	end
 	if match and not parked then
 		local mv = moveVector()
-		if not stunned then
-			humanoid:Move(Vector3.new(mv.X, 0, 0), false)
+		local canMove = character:GetAttribute("CanMove") ~= false
+		local runSpeed = character:GetAttribute("RunSpeed") or 22
+		local grounded = humanoid.FloorMaterial ~= Enum.Material.Air and math.abs(root.AssemblyLinearVelocity.Y) < 6
+		local actual = root.AssemblyLinearVelocity
+		local x = mv.X
+		local mag = math.abs(x)
+		local dir = x >= 0 and 1 or -1
+		if stunned or not canMove or now < dashUntil then
+			-- Knockback, dodge dash or locked: physics moves us; remember the speed for afterwards.
+			vx = actual.X
+			skidding = false
+			if not canMove then
+				humanoid.WalkSpeed = 0
+				humanoid:Move(Vector3.zero, false)
+				vx = 0
+			end
+		else
+			if grounded then
+				fastFalling = false
+				if mag < 0.15 then
+					vx = approach(vx, 0, MOVE.Traction * dt)
+					dashLeft = 0
+					skidding = false
+				elseif dashLeft > 0 and vx ~= 0 and (vx > 0) ~= (dir > 0) then
+					-- Dash dance: reversing during the initial dash is instant.
+					vx = dir * runSpeed * MOVE.DashBoost
+					dashLeft = MOVE.DashTime
+				elseif vx ~= 0 and (vx > 0) ~= (dir > 0) and math.abs(vx) > runSpeed * 0.45 then
+					-- Skid: reversing out of a full run brakes first.
+					if not skidding then
+						skidding = true
+						localAnim:Fire(character, "Skid")
+					end
+					vx = approach(vx, 0, MOVE.SkidTraction * dt)
+				else
+					skidding = false
+					if mag > 0.5 then
+						if math.abs(vx) < runSpeed * 0.3 then
+							dashLeft = MOVE.DashTime -- start of an initial dash
+						end
+						local boost = dashLeft > 0 and MOVE.DashBoost or 1
+						dashLeft = math.max(0, dashLeft - dt)
+						vx = approach(vx, dir * runSpeed * boost, runSpeed * MOVE.RunAccel * dt)
+					else
+						vx = approach(vx, x * runSpeed * MOVE.WalkFraction / 0.5, runSpeed * 6 * dt)
+					end
+				end
+			else
+				-- Air drift: slower than the ground; carried run speed fades gently.
+				local airMax = runSpeed * MOVE.AirSpeed
+				if mag > 0.15 then
+					local target = dir * airMax * math.min(1, mag / 0.8)
+					if math.abs(vx) > airMax and (vx > 0) == (dir > 0) then
+						vx = approach(vx, target, MOVE.AirFriction * dt)
+					else
+						vx = approach(vx, target, runSpeed * MOVE.AirAccel * dt)
+					end
+				else
+					vx = approach(vx, 0, MOVE.AirFriction * dt)
+				end
+			end
+			humanoid.WalkSpeed = math.abs(vx)
+			humanoid:Move(math.abs(vx) > 0.05 and Vector3.new(vx > 0 and 1 or -1, 0, 0) or Vector3.zero, false)
 		end
+
+		-- Jump squat ends: short hop if the button was released, full hop if still held.
+		if squatUntil > 0 and now >= squatUntil then
+			squatUntil = 0
+			if canMove and not stunned then
+				local held = UserInputService:IsKeyDown(Enum.KeyCode.Space) or humanoid.Jump
+				local power = (character:GetAttribute("JumpPow") or 52) * (held and 1 or MOVE.ShortHop)
+				root.AssemblyLinearVelocity = Vector3.new(vx, power, 0)
+				humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+				lastGroundJump = now
+				skidding = false
+			end
+		end
+
+		-- Fall speed: a terminal velocity, and fast-fall by holding down after the peak.
+		if not grounded and not stunned then
+			local v = root.AssemblyLinearVelocity
+			if mv.Z > 0.6 and v.Y <= 2 and not fastFalling then
+				fastFalling = true
+				localAnim:Fire(character, "FastFall")
+			end
+			local cap = fastFalling and MOVE.FastFall or MOVE.TerminalFall
+			-- Fast-fall snaps straight to the fast speed; a normal fall just can't exceed the cap.
+			if (fastFalling and v.Y > -cap) or v.Y < -cap then
+				root.AssemblyLinearVelocity = Vector3.new(v.X, -cap, v.Z)
+			end
+		end
+		if grounded and not wasGrounded then
+			fastFalling = false
+		end
+		wasGrounded = grounded
 		local z = match.PlaneZ
 		if math.abs(root.Position.Z - z) > 0.05 then
 			root.CFrame = root.CFrame + Vector3.new(0, 0, z - root.Position.Z)
@@ -565,3 +740,4 @@ RunService.Heartbeat:Connect(function(dt)
 		info.Shade.Size = UDim2.fromScale(1, math.clamp(left / math.max(total, 0.01), 0, 1))
 	end
 end)
+

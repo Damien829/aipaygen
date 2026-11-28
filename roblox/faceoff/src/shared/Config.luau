@@ -3,7 +3,7 @@ local Config = {}
 
 Config.GameName = "Mix & Smash"
 Config.StartCoins = 150
-Config.Gravity = 110
+Config.Gravity = 140 -- heavier, snappier arcs (Smash feels fast because falls are heavy)
 
 -- Fight rules -------------------------------------------------------------------------
 Config.Fight = {
