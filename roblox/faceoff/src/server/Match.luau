@@ -179,6 +179,7 @@ local function award(ctx, entry)
 		Players = #ctx.Entries,
 		KOs = entry.KOs,
 		Ranked = ctx.Ranked,
+		RankedBot = ctx.RankedBot,
 		Bots = ctx.HasBots,
 	})
 	if summary then
@@ -194,7 +195,8 @@ local function award(ctx, entry)
 			Streak = summary.Streak,
 			StreakBonus = summary.StreakBonus,
 			Rank = summary.Rank,
-			Ranked = ctx.Ranked,
+			Ranked = ctx.Ranked or ctx.RankedBot,
+			RankedBot = ctx.RankedBot,
 			Bots = ctx.HasBots,
 		})
 	end
@@ -312,6 +314,8 @@ local function runMatch(slot, mode, players, botCount, holder)
 	ctx.Mode = mode
 	ctx.HasBots = botCount > 0
 	ctx.Ranked = mode == "Ranked" and botCount == 0
+	-- No human opponent? A ranked bot matched to your trophies still counts (half trophies).
+	ctx.RankedBot = mode == "Ranked" and botCount > 0
 	ctx.Phase = "Countdown"
 	ctx.Entries = {}
 	ctx.OnKO = function(rec, position)
@@ -326,6 +330,11 @@ local function runMatch(slot, mode, players, botCount, holder)
 	end
 	for b = 1, botCount do
 		local def = Npc.RandomBot(rng)
+		if ctx.RankedBot then
+			local data = DataService.Get(players[1])
+			local trophies = data and data.Trophies or 0
+			def.Skill = 0.4 + math.clamp(trophies / 2000, 0, 1) * 0.45
+		end
 		local entry = { Name = def.Name, Stocks = F.Stocks, MaxStocks = F.Stocks, KOs = 0, Ctx = ctx }
 		local rec = Npc.Spawn(ctx, def, ctx.Spawns[#players + b])
 		rec.Entry = entry
@@ -516,6 +525,10 @@ function Match.Init(info)
 		if mode == "Ranked" or mode == "FFA" then
 			local pad = pads[mode].Part
 			character:PivotTo(CFrame.new(pad.Position + Vector3.new(rng:NextNumber(-3, 3), 4, rng:NextNumber(-3, 3))))
+		elseif mode == "Training" then
+			leaveQueue(player)
+			character:PivotTo(CFrame.lookAt(Vector3.new(-84, 4, -2), Vector3.new(-66, 4, 16))) -- facing the sparring ring
+			Remotes.Notify:FireClient(player, { Type = "LookAt", From = Vector3.new(-84, 4, -2), Target = Vector3.new(-66, 4, 16) })
 		elseif mode == nil and queueOf[player] then
 			local pad = pads[queueOf[player]].Part
 			character:PivotTo(CFrame.new(pad.Position + Vector3.new(0, 4, 16)))

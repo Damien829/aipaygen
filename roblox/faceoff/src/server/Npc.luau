@@ -148,7 +148,8 @@ local function addKit(model, def)
 	end
 end
 
-local function buildRig(def)
+-- The body for a build: proportions from the kit, two-tone colors. No hats or clothes (robots).
+function Npc.DescFor(def)
 	local kit = KITS[kitFor(def)]
 	local desc = Instance.new("HumanoidDescription")
 	desc.HeightScale = kit.Height
@@ -156,13 +157,27 @@ local function buildRig(def)
 	desc.DepthScale = kit.Depth
 	desc.HeadScale = kit.Head
 	local color = def.Color or Color3.fromRGB(200, 200, 210)
-	local dark = color:Lerp(Color3.new(0, 0, 0), 0.25)
+	local dark = def.Second or color:Lerp(Color3.new(0, 0, 0), 0.25)
 	desc.HeadColor = color
 	desc.TorsoColor = dark
 	desc.LeftArmColor = color
 	desc.RightArmColor = color
 	desc.LeftLegColor = dark
 	desc.RightLegColor = dark
+	return desc
+end
+
+Npc.AddKit = function(model, def)
+	local old = model:FindFirstChild("RobotKit")
+	if old then
+		old:Destroy()
+	end
+	addKit(model, def)
+end
+
+local function buildRig(def)
+	local desc = Npc.DescFor(def)
+	local color = def.Color or Color3.fromRGB(200, 200, 210)
 	local ok, model = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
 	end)
@@ -395,17 +410,46 @@ function Npc.StartAI(rec)
 	end)
 end
 
+-- A posed, anchored copy of a character for the character-select screen (cloned into 3D previews).
+function Npc.BuildPreview(def)
+	local model = buildRig(def)
+	addKit(model, def)
+	Visuals.Dress(model, Config.StartParts, "Default", 1)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+			part.CanCollide = false
+		end
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
+	return model
+end
+
 -- Matchmaking bot with a random build.
 function Npc.RandomBot(rng)
 	local function pick(slot)
 		local list = Config.PartOrder[slot]
 		return list[rng:NextInteger(1, #list)]
 	end
+	-- Bots play as one of the game's characters (same look and signature style as the real thing).
+	local keys = {}
+	for _, key in Config.CharacterOrder do
+		if Config.Characters[key].Kit then
+			table.insert(keys, key)
+		end
+	end
+	local look = Config.Characters[keys[rng:NextInteger(1, #keys)]]
 	return {
-		Name = Config.BotNames[rng:NextInteger(1, #Config.BotNames)],
+		Name = look.Name,
 		Loadout = { Head = pick("Head"), Arms = pick("Arms"), Legs = pick("Legs") },
-		Color = Color3.fromHSV(rng:NextNumber(), 0.55, 0.9),
-		Kit = KIT_ORDER[rng:NextInteger(1, #KIT_ORDER)],
+		Color = look.Color,
+		Second = look.Second,
+		Glow = look.Glow,
+		Kit = look.Kit,
+		Style = look.Style,
 		Scale = 1,
 		Weight = 1,
 		Speed = 0.9,

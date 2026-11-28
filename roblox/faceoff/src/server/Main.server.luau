@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes) -- creates the remotes first
 local DataService = require(script.Parent.DataService)
 local Combat = require(script.Parent.Combat)
+local Npc = require(script.Parent.Npc)
 local Profile = require(script.Parent.Profile)
 local Monetization = require(script.Parent.Monetization)
 local Lobby = require(script.Parent.Lobby)
@@ -20,6 +21,22 @@ Monetization.Init()
 local lobbyInfo = Lobby.Build()
 Match.Init(lobbyInfo)
 Story.Init()
+
+-- 3D previews for the character-select screen
+task.spawn(function()
+	local folder = Instance.new("Folder")
+	folder.Name = "CharacterPreviews"
+	for key, def in Config.Characters do
+		if def.Kit then
+			local ok, model = pcall(Npc.BuildPreview, def)
+			if ok and model then
+				model.Name = key
+				model.Parent = folder
+			end
+		end
+	end
+	folder.Parent = ReplicatedStorage
+end)
 
 -- Quest hooks from combat
 Combat.Hooks.OnDamage = function(attacker, target, amount)
@@ -65,6 +82,7 @@ Remotes.ClaimDaily.OnServerInvoke = Profile.ClaimDaily
 Remotes.ClaimQuest.OnServerInvoke = Profile.ClaimQuest
 Remotes.SetTitle.OnServerInvoke = Profile.SetTitle
 Remotes.SetStyle.OnServerInvoke = Profile.SetStyle
+Remotes.SetCharacter.OnServerInvoke = Profile.SetCharacter
 -- The client asks for its state once its UI is ready (the join-time push can arrive too early).
 Remotes.RequestState.OnServerEvent:Connect(function(player, what)
 	if what == "HelpSeen" then
@@ -98,6 +116,21 @@ local function onCharacter(player, character)
 		return
 	end
 	Combat.Register(character, { Player = player, Name = player.DisplayName, Loadout = data.Loadout })
+	-- Playing as a character (not your own avatar): respawn once in that character's body.
+	local look = Config.Characters[data.Character]
+	if look and look.Kit then
+		if player:GetAttribute("LookPending") ~= data.Character then
+			-- This body is the player's own avatar: respawn in the character's body instead.
+			player:SetAttribute("LookPending", data.Character)
+			task.defer(function()
+				if player.Parent then
+					player:LoadCharacterWithHumanoidDescription(Npc.DescFor(look))
+				end
+			end)
+			return
+		end
+		player:SetAttribute("LookPending", nil) -- used up: the next respawn swaps again
+	end
 	Profile.DressCharacter(player)
 	Profile.RefreshTag(player)
 	-- Roblox swaps body parts while the avatar finishes loading, which drops parts welded to the

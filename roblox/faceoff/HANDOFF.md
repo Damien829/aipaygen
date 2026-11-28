@@ -38,6 +38,10 @@ playtest.
 
 7. **Fighting styles** (Build menu, STYLE tab): Boxer and Kickboxer are free; Kung Fu and Brawler cost 600 coins, Ninja 1,200. Each has its own stance and 4-hit click combo (punches, kicks, palms, chops). Styles change how you move, never your damage.
 
+8. **Characters** (menu: Fighters): play as your own avatar or as Blaze, Volt (free), Frost, Titan (800 coins), Shade, Nova (1,500), Rex (beat Story Chapter 2) or Mecha (reach Gold rank). Each has its own body, look and signature style. Bots play as these characters too.
+9. **Ranked** (menu: Ranked): a tier ladder from Bronze to Champion. 1v1 vs real players gives +25 / -12 trophies. If nobody is online, you fight a ranked bot matched to your trophies for half trophies.
+10. **Play screen** (the PLAY button): Ranked, Quick Match, Story and Training cards. In the Training grounds, two bots spar live in a ring.
+
 ### Controls
 | Action | PC | Gamepad | Phone |
 |---|---|---|---|

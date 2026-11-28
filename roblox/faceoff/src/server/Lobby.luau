@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
+local Combat = require(script.Parent.Combat)
 local Npc = require(script.Parent.Npc)
 local Profile = require(script.Parent.Profile)
 local Visuals = require(script.Parent.Visuals)
@@ -51,27 +52,42 @@ local function openPanel(player, panel)
 end
 
 local function lighting()
-	Lighting.ClockTime = 14.5
-	Lighting.Brightness = 2.6
-	Lighting.OutdoorAmbient = rgb(150, 150, 170)
-	Lighting.Ambient = rgb(90, 90, 110)
+	-- Golden-hour light with real shadows (Future lighting is set in default.project.json).
+	Lighting.ClockTime = 15.3
+	Lighting.GeographicLatitude = 35
+	Lighting.Brightness = 3.2
+	Lighting.ExposureCompensation = 0.35
+	Lighting.OutdoorAmbient = rgb(150, 148, 160)
+	Lighting.Ambient = rgb(96, 94, 106)
 	Lighting.GlobalShadows = true
 	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Density = 0.25
-	atmosphere.Color = rgb(200, 220, 255)
-	atmosphere.Decay = rgb(120, 140, 200)
-	atmosphere.Glare = 0.2
-	atmosphere.Haze = 0.6
+	atmosphere.Density = 0.24
+	atmosphere.Offset = 0.25
+	atmosphere.Color = rgb(235, 222, 205)
+	atmosphere.Decay = rgb(200, 180, 200)
+	atmosphere.Glare = 0.35
+	atmosphere.Haze = 0.8
 	atmosphere.Parent = Lighting
 	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Saturation = 0.12
-	cc.Contrast = 0.08
+	cc.Saturation = 0.05
+	cc.Contrast = 0.12
+	cc.TintColor = rgb(255, 246, 236)
 	cc.Parent = Lighting
 	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.25
-	bloom.Size = 30
-	bloom.Threshold = 2.4
+	bloom.Intensity = 0.35
+	bloom.Size = 24
+	bloom.Threshold = 1.9
 	bloom.Parent = Lighting
+	local rays = Instance.new("SunRaysEffect")
+	rays.Intensity = 0.06
+	rays.Spread = 0.6
+	rays.Parent = Lighting
+	local dof = Instance.new("DepthOfFieldEffect")
+	dof.FarIntensity = 0.12
+	dof.FocusDistance = 40
+	dof.InFocusRadius = 90
+	dof.NearIntensity = 0
+	dof.Parent = Lighting
 end
 
 local function pedestal(position, color, parent)
@@ -81,7 +97,7 @@ end
 
 -- Spawn plaza ---------------------------------------------------------------------------------------------
 local function plaza()
-	P({ Name = "Ground", Size = Vector3.new(460, 2, 460), CFrame = CFrame.new(0, -1, 0), Color = rgb(110, 200, 110), Material = Enum.Material.Grass, Parent = root })
+	P({ Name = "Ground", Size = Vector3.new(460, 2, 460), CFrame = CFrame.new(0, -1, 0), Color = rgb(86, 118, 66), Material = Enum.Material.Grass, Parent = root })
 	P({ Name = "Plaza", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 70, 70), CFrame = CFrame.new(0, 0.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(222, 218, 212), Material = Enum.Material.Pavement, Parent = root })
 	P({ Name = "PlazaRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 73, 73), CFrame = CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(95, 85, 140), Material = Enum.Material.SmoothPlastic, Parent = root }) -- a soft rim, below the plaza top so it never flickers
 	local spawn = Instance.new("SpawnLocation")
@@ -91,8 +107,8 @@ local function plaza()
 	spawn.Anchored = true
 	spawn.Neutral = true
 	spawn.Duration = 0
-	spawn.Color = rgb(255, 210, 60)
-	spawn.Material = Enum.Material.SmoothPlastic
+	spawn.Color = rgb(58, 56, 66)
+	spawn.Material = Enum.Material.DiamondPlate
 	spawn.TopSurface = Enum.SurfaceType.Smooth
 	spawn.Parent = root
 	local decal = spawn:FindFirstChildOfClass("Decal")
@@ -101,13 +117,13 @@ local function plaza()
 	end
 	-- Paths to every zone
 	local paths = {
-		{ Vector3.new(0, 0.25, -45), Vector3.new(10, 0.3, 30), rgb(255, 80, 120) }, -- battle
-		{ Vector3.new(45, 0.25, 0), Vector3.new(30, 0.3, 10), rgb(255, 160, 40) }, -- forge
-		{ Vector3.new(-45, 0.25, 0), Vector3.new(30, 0.3, 10), rgb(80, 200, 255) }, -- training
-		{ Vector3.new(0, 0.25, 42), Vector3.new(10, 0.3, 16), rgb(255, 220, 60) }, -- star road
+		{ Vector3.new(0, 0.25, -45), Vector3.new(10, 0.3, 30), rgb(70, 66, 78) }, -- battle
+		{ Vector3.new(45, 0.25, 0), Vector3.new(30, 0.3, 10), rgb(70, 66, 78) }, -- forge
+		{ Vector3.new(-45, 0.25, 0), Vector3.new(30, 0.3, 10), rgb(70, 66, 78) }, -- training
+		{ Vector3.new(0, 0.25, 42), Vector3.new(10, 0.3, 16), rgb(70, 66, 78) }, -- star road
 	}
 	for _, p in paths do
-		P({ Name = "Path", Size = p[2], CFrame = CFrame.new(p[1]), Color = p[3], Material = Enum.Material.SmoothPlastic, Parent = root })
+		P({ Name = "Path", Size = p[2], CFrame = CFrame.new(p[1]), Color = p[3], Material = Enum.Material.Slate, Transparency = 0, Parent = root })
 	end
 	local title = anchor(Vector3.new(0, 26, -30))
 	Sign(title, '<font color="#FF5AA0">S</font><font color="#FFD23C">M</font><font color="#6CD7FF">A</font><font color="#7CFF8A">S</font><font color="#FF8A3C">H</font>', Color3.new(1, 1, 1), UDim2.fromOffset(700, 140), Vector3.zero)
@@ -130,7 +146,7 @@ end
 -- Battle zone: queue pads + story portal -------------------------------------------------------------------
 local function battleZone()
 	local center = Vector3.new(0, 0, -80)
-	P({ Name = "BattleFloor", Size = Vector3.new(100, 0.4, 56), CFrame = CFrame.new(center + Vector3.new(0, 0.2, 0)), Color = rgb(60, 45, 90), Material = Enum.Material.SmoothPlastic, Parent = root })
+	P({ Name = "BattleFloor", Size = Vector3.new(100, 0.4, 56), CFrame = CFrame.new(center + Vector3.new(0, 0.2, 0)), Color = rgb(52, 50, 60), Material = Enum.Material.Slate, Parent = root })
 	local pads = {}
 	local function makePad(mode, x, color, title)
 		local pos = center + Vector3.new(x, 0.5, 4)
@@ -243,9 +259,9 @@ local function training()
 	local folder = Instance.new("Folder")
 	folder.Name = "Training"
 	folder.Parent = root
-	P({ Name = "TrainingFloor", Size = Vector3.new(64, 0.4, 56), CFrame = CFrame.new(center + Vector3.new(0, 0.2, 0)), Color = rgb(60, 130, 200), Material = Enum.Material.SmoothPlastic, Parent = folder })
+	P({ Name = "TrainingFloor", Size = Vector3.new(64, 0.4, 56), CFrame = CFrame.new(center + Vector3.new(0, 0.2, 0)), Color = rgb(78, 88, 100), Material = Enum.Material.Concrete, Parent = folder })
 	for _, z in { -22, -11, 0, 11, 22 } do
-		P({ Name = "Stripe", Size = Vector3.new(64, 0.45, 0.6), CFrame = CFrame.new(center + Vector3.new(0, 0.2, z)), Color = rgb(255, 255, 255), Material = Enum.Material.Neon, Parent = folder })
+		P({ Name = "Stripe", Size = Vector3.new(64, 0.45, 0.6), CFrame = CFrame.new(center + Vector3.new(0, 0.2, z)), Color = rgb(225, 225, 230), Material = Enum.Material.SmoothPlastic, Parent = folder })
 	end
 	Sign(anchor(center + Vector3.new(0, 18, -24), folder), "🎯 TRAINING GROUNDS", rgb(120, 210, 255), UDim2.fromOffset(460, 80), Vector3.zero)
 	Sign(anchor(center + Vector3.new(0, 13, -24), folder), "Click = Jab · E = Heavy (arms) · Q = Special (head) · F = Dodge · Space = Jump", Color3.new(1, 1, 1), UDim2.fromOffset(700, 36), Vector3.zero, 30)
@@ -337,7 +353,7 @@ local function spawnExtras()
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
+	label.Font = Enum.Font.GothamBlack
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextSize = 20
 	label.RichText = true
@@ -406,6 +422,94 @@ local function updateLeaderboard()
 	leaderLabel.Text = table.concat(lines, "\n")
 end
 
+-- Street lamps, sweeping spotlights and a live sparring ring --------------------------------------------------
+local function lamp(position, height)
+	local pole = P({ Name = "LampPole", Shape = Enum.PartType.Cylinder, Size = Vector3.new(height, 0.5, 0.5), CFrame = CFrame.new(position + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(38, 38, 44), Material = Enum.Material.Metal, Parent = root })
+	P({ Name = "LampBase", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 1.6, 1.6), CFrame = CFrame.new(position + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(38, 38, 44), Material = Enum.Material.Metal, Parent = root })
+	local head = P({ Name = "LampHead", Size = Vector3.new(1.4, 0.7, 1.4), CFrame = CFrame.new(position + Vector3.new(0, height + 0.2, 0)), Color = rgb(255, 228, 180), Material = Enum.Material.Glass, Transparency = 0.15, Parent = root })
+	local light = Instance.new("PointLight")
+	light.Color = rgb(255, 214, 160)
+	light.Range = 22
+	light.Brightness = 1.6
+	light.Shadows = true
+	light.Parent = head
+	return pole
+end
+
+local function livingLobby()
+	-- Lamps around the plaza and along the paths.
+	for i = 0, 7 do
+		local a = math.rad(i * 45 + 22.5)
+		lamp(Vector3.new(math.cos(a) * 38, 0, math.sin(a) * 38), 11)
+	end
+	for _, spot in { Vector3.new(-8, 0, -32), Vector3.new(8, 0, -32), Vector3.new(30, 0, -8), Vector3.new(30, 0, 8), Vector3.new(-30, 0, -8), Vector3.new(-30, 0, 8), Vector3.new(-8, 0, 36), Vector3.new(8, 0, 36) } do
+		lamp(spot, 9)
+	end
+
+	-- Stage spotlights over the battle zone: they sweep (spun on each client for smooth motion).
+	for i, x in { -40, 40 } do
+		local rig = P({ Name = "SpotRig", Size = Vector3.new(1.6, 1.6, 2.4), CFrame = CFrame.new(x, 22, -60) * CFrame.Angles(math.rad(-60), 0, 0), Color = rgb(30, 30, 36), Material = Enum.Material.Metal, Parent = root })
+		local beam = Instance.new("SpotLight")
+		beam.Face = Enum.NormalId.Front
+		beam.Angle = 32
+		beam.Range = 60
+		beam.Brightness = 3
+		beam.Color = i == 1 and rgb(255, 90, 140) or rgb(90, 170, 255)
+		beam.Shadows = true
+		beam.Parent = rig
+		rig:SetAttribute("SweepPhase", i * 1.7)
+		game:GetService("CollectionService"):AddTag(rig, "Sweep")
+		P({ Name = "SpotTower", Size = Vector3.new(1, 22, 1), CFrame = CFrame.new(x, 11, -62), Color = rgb(38, 38, 44), Material = Enum.Material.Metal, Parent = root })
+	end
+end
+
+-- Two bots spar non-stop on a small ring in the training grounds, so the lobby always has action.
+local function sparringRing()
+	local center = Vector3.new(-66, 2.6, 16)
+	P({ Name = "SparRing", Size = Vector3.new(26, 2.6, 9), CFrame = CFrame.new(center - Vector3.new(0, 1.3, 0)), Color = rgb(44, 42, 52), Material = Enum.Material.Slate, Parent = root })
+	P({ Name = "SparMat", Size = Vector3.new(24, 0.1, 8), CFrame = CFrame.new(center + Vector3.new(0, 0.05, 0)), Color = rgb(150, 40, 50), Material = Enum.Material.Fabric, Parent = root })
+	for _, x in { -12.5, 12.5 } do
+		for _, z in { -4, 4 } do
+			P({ Name = "RingPost", Size = Vector3.new(0.5, 4, 0.5), CFrame = CFrame.new(center + Vector3.new(x, 2, z)), Color = rgb(200, 200, 210), Material = Enum.Material.Metal, Parent = root })
+		end
+	end
+	Sign(anchor(center + Vector3.new(0, 9, -4)), "🥊 LIVE SPARRING", rgb(255, 120, 120), UDim2.fromOffset(300, 50), Vector3.zero)
+	local ctx = { Name = "Sparring", Spectate = true, PlaneZ = center.Z, Origin = center, StageHalf = 12 }
+	local spots = { center + Vector3.new(-6, 3.2, 0), center + Vector3.new(6, 3.2, 0) }
+	local styles = { "Kickboxer", "KungFu", "Boxer", "Ninja", "Brawler" }
+	local rng = Random.new()
+	local fighters = {}
+	local function spawnOne(i)
+		local def = Npc.RandomBot(rng)
+		def.Skill = 0.3
+		def.Style = styles[rng:NextInteger(1, #styles)]
+		def.Name = i == 1 and "Red Corner" or "Blue Corner"
+		def.Color = i == 1 and rgb(200, 60, 70) or rgb(60, 110, 210)
+		local rec = Npc.Spawn(ctx, def, spots[i], i == 1 and "SparRed" or "SparBlue", root)
+		fighters[i] = rec
+	end
+	spawnOne(1)
+	spawnOne(2)
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for i = 1, 2 do
+				local rec = fighters[i]
+				local rootPart = rec and rec.Root
+				if not rec or not rec.Model.Parent or not rootPart or not rootPart.Parent then
+					spawnOne(i)
+				else
+					local p = rootPart.Position
+					if p.Y < center.Y - 6 or math.abs(p.X - center.X) > 15 or rec.Damage > 110 then
+						Combat.Respawn(rec, CFrame.lookAt(spots[i], spots[3 - i]), 0.5)
+						Combat.SetDamage(rec, 0)
+					end
+				end
+			end
+		end
+	end)
+end
+
 function Lobby.Build()
 	for _, inst in Workspace:GetDescendants() do
 		if inst:IsA("SpawnLocation") then
@@ -422,6 +526,8 @@ function Lobby.Build()
 	training()
 	starRoad()
 	spawnExtras()
+	livingLobby()
+	sparringRing()
 	task.spawn(function()
 		while true do
 			pcall(updateLeaderboard)

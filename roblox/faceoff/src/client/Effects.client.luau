@@ -86,7 +86,7 @@ local function damageNumber(position, amount, power)
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.fromScale(1, 1)
-	label.Font = Enum.Font.FredokaOne
+	label.Font = Enum.Font.GothamBlack
 	label.TextScaled = true
 	label.Text = "+" .. math.floor(amount) .. "%"
 	label.TextColor3 = power > 110 and Color3.fromRGB(255, 70, 70) or (power > 60 and Color3.fromRGB(255, 190, 50) or Color3.new(1, 1, 1))
@@ -153,6 +153,16 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 			model:PivotTo(base * CFrame.new(0, math.sin(spinAngle * 2) * 0.3, 0) * CFrame.Angles(0, spinAngle, 0))
 		end
+	end
+	-- Sweeping stage spotlights
+	for _, rig in CollectionService:GetTagged("Sweep") do
+		local base = rig:GetAttribute("BaseCFrame")
+		if not base then
+			rig:SetAttribute("BaseCFrame", rig.CFrame)
+			base = rig.CFrame
+		end
+		local phase = rig:GetAttribute("SweepPhase") or 0
+		rig.CFrame = CFrame.new(base.Position) * CFrame.Angles(0, math.sin(spinAngle * 0.7 + phase) * 0.6, 0) * (base - base.Position)
 	end
 	hue = (hue + dt * 0.25) % 1
 	for _, part in CollectionService:GetTagged("RainbowPart") do

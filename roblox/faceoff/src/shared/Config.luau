@@ -336,6 +336,21 @@ Config.TotalParts = 18
 Config.StyleOrder = { "Boxer", "Kickboxer", "KungFu", "Brawler", "Ninja" }
 Config.StylePrices = { Boxer = 0, Kickboxer = 0, KungFu = 600, Brawler = 600, Ninja = 1200 }
 
+-- Characters: playable fighters with their own body, look and signature style (or play as your
+-- own Roblox avatar). Looks only: every character can use every part and style.
+Config.CharacterOrder = { "Avatar", "Blaze", "Volt", "Frost", "Titan", "Shade", "Nova", "Rex", "Mecha" }
+Config.Characters = {
+	Avatar = { Name = "You", Icon = "🙂", Desc = "Fight as your own Roblox avatar.", Unlock = "Free" },
+	Blaze = { Name = "Blaze", Icon = "🔥", Desc = "Hot-headed street brawler. Throws haymakers first, asks later.", Kit = "Brawler", Style = "Brawler", Color = c(220, 70, 40), Second = c(60, 30, 30), Glow = c(255, 170, 40), Unlock = "Free" },
+	Volt = { Name = "Volt", Icon = "⚡", Desc = "Lightning-fast kickboxer who never stops bouncing.", Kit = "Speedster", Style = "Kickboxer", Color = c(255, 210, 40), Second = c(30, 30, 40), Glow = c(90, 220, 255), Unlock = "Free" },
+	Frost = { Name = "Frost", Icon = "❄️", Desc = "Calm Kung Fu master from the Frozen Factory.", Kit = "Scout", Style = "KungFu", Color = c(170, 225, 255), Second = c(240, 245, 255), Glow = c(120, 230, 255), Unlock = "Coins", Price = 800 },
+	Titan = { Name = "Titan", Icon = "🛡️", Desc = "A walking tank with a boxer's heart.", Kit = "Tank", Style = "Boxer", Color = c(130, 135, 150), Second = c(60, 62, 72), Glow = c(255, 120, 60), Unlock = "Coins", Price = 800 },
+	Shade = { Name = "Shade", Icon = "🌑", Desc = "A silent ninja made of shadows and sharp angles.", Kit = "Speedster", Style = "Ninja", Color = c(45, 40, 60), Second = c(20, 18, 28), Glow = c(170, 90, 255), Unlock = "Coins", Price = 1500 },
+	Nova = { Name = "Nova", Icon = "🌟", Desc = "Cosmic kickboxer who learned to fight among the stars.", Kit = "Scout", Style = "Kickboxer", Color = c(230, 80, 200), Second = c(40, 30, 80), Glow = c(90, 255, 220), Unlock = "Coins", Price = 1500 },
+	Rex = { Name = "Rex", Icon = "🦖", Desc = "A dino-bot brawler built from Scrap Alley junk.", Kit = "Gremlin", Style = "Brawler", Color = c(80, 170, 80), Second = c(40, 80, 40), Glow = c(255, 230, 60), Unlock = "Story", Chapter = 2 },
+	Mecha = { Name = "Mecha", Icon = "👑", Desc = "The golden champion. Only Gold-rank fighters can pilot it.", Kit = "Tank", Style = "Boxer", Color = c(255, 200, 60), Second = c(70, 55, 20), Glow = c(255, 255, 255), Unlock = "Rank", Rank = 400 },
+}
+
 -- Paints (cosmetic only: they recolor your parts) -----------------------------------------
 Config.Paints = {
 	Default = { Name = "Factory", Order = 1, Source = "Free" },
