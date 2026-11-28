@@ -161,6 +161,71 @@ local function sfx(key, position, volumeScale, pitchScale)
 	Debris:AddItem(s, 4)
 end
 
+-- Ad billboards: players Roblox won't show ads to (kids under 13, some regions) see our own SMASH
+-- poster instead of the empty Roblox logo. Only on this player's screen.
+local PolicyService = game:GetService("PolicyService")
+local adsAllowed = true
+task.spawn(function()
+	local ok, policy = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, localPlayer)
+	adsAllowed = ok and policy and policy.AreAdsAllowed == true
+	if adsAllowed then
+		return
+	end
+	local tipIndex = 0
+	local function poster(part)
+		local ad = part:FindFirstChildOfClass("AdGui")
+		if ad then
+			ad:Destroy()
+		end
+		if part:FindFirstChild("HousePoster") then
+			return
+		end
+		tipIndex = tipIndex % #Config.Ads.Posters + 1
+		local gui = Instance.new("SurfaceGui")
+		gui.Name = "HousePoster"
+		gui.Face = Enum.NormalId.Front
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 24
+		gui.LightInfluence = 0
+		local bg = Instance.new("Frame")
+		bg.Size = UDim2.fromScale(1, 1)
+		bg.BackgroundColor3 = Color3.fromRGB(22, 20, 40)
+		bg.Parent = gui
+		local grad = Instance.new("UIGradient")
+		grad.Color = ColorSequence.new(Color3.fromRGB(255, 90, 160), Color3.fromRGB(80, 140, 255))
+		grad.Rotation = 25
+		grad.Parent = bg
+		local title = Instance.new("TextLabel")
+		title.BackgroundTransparency = 1
+		title.Size = UDim2.fromScale(1, 0.55)
+		title.Position = UDim2.fromScale(0, 0.06)
+		title.Font = Enum.Font.GothamBlack
+		title.TextScaled = true
+		title.Text = "SMASH"
+		title.TextColor3 = Color3.new(1, 1, 1)
+		title.TextStrokeTransparency = 0.2
+		title.Parent = bg
+		local tip = Instance.new("TextLabel")
+		tip.BackgroundTransparency = 1
+		tip.Size = UDim2.fromScale(0.9, 0.28)
+		tip.Position = UDim2.fromScale(0.05, 0.64)
+		tip.Font = Enum.Font.GothamBold
+		tip.TextScaled = true
+		tip.TextWrapped = true
+		tip.Text = Config.Ads.Posters[tipIndex]
+		tip.TextColor3 = Color3.fromRGB(255, 235, 150)
+		tip.TextStrokeTransparency = 0.3
+		tip.Parent = bg
+		gui.Parent = part
+	end
+	for _, part in CollectionService:GetTagged("AdSpot") do
+		poster(part)
+	end
+	CollectionService:GetInstanceAddedSignal("AdSpot"):Connect(function(part)
+		task.defer(poster, part)
+	end)
+end)
+
 -- Swing sounds: every attack whooshes as it starts; weapons have their own swing.
 local SWING = {}
 for key in Config.ComboSound do

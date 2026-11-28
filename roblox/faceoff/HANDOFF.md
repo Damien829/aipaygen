@@ -202,6 +202,25 @@ Rojo syncs the change while it's connected. Anything left at `Id = 0` shows "Not
     its last use, and you drop it when you're KO'd. Bots grab weapons too.
   - Try them on the **weapon rack** in the Training Grounds (each weapon comes back 4 seconds after it's taken).
 
+## Ads
+- **Billboards (Roblox immersive ads):** a 32×18 video-ad jumbotron over the Battle zone, three 16×9 signs (Part
+  Forge, Star Road, Training Grounds) and one billboard behind each real-world fight map. Each is an `AdGui` on a
+  valid-size block with nothing in front of it, named for the dashboard metrics (`Ad_Lobby_Jumbotron`, `Ad_Arena_Dojo`, ...).
+- **Players Roblox won't show ads to** (kids under 13, some countries) see a colorful SMASH poster with a game tip
+  instead of an empty Roblox logo. The tips are in `Config.Ads.Posters`.
+- **Rewarded video (optional):** a "Free Coins: watch a short video ad for 150 coins" card in the Shop. It only appears
+  when Roblox has an ad for that player (never for under-13s), only in the lobby, and says what you get first.
+- **To turn ads on** (Roblox's rules):
+  1. Make the game public.
+  2. Use an ID-verified account that has 2-step verification.
+  3. Get the Content/Maturity questionnaire approved.
+  4. Reach 2,000 visitors a month.
+  5. For the video button: create a developer product "Handful of Coins" (150 coins, R$ 15) and put its Id in
+     `Products.CoinsXS`. Then go to Creator Hub > Monetization > Ads > Settings and turn on Rewarded Video serving
+     with that product.
+
+  Until then, the billboards show the fallback or the poster, and the video card stays hidden.
+
 ## iPads and phones
 - **Touch controls:** in a fight, the right thumb gets one cluster of big buttons (Jab, Heavy, Special, Jump, Dodge, SUPER),
   each 68 to 108 points wide (Apple's minimum is 44). Our Jump button replaces Roblox's in fights (hold it for a full

@@ -648,6 +648,34 @@ shopPanel.Refresh = function()
 			end
 		end)
 	end
+	-- Optional rewarded video: only shown when Roblox has an ad for this player (never for kids under
+	-- 13), only in the lobby, and it says exactly what you get before you press it.
+	local reward = Config.Products[Config.Ads.RewardProduct]
+	if reward and reward.Id ~= 0 and not match then
+		order += 1
+		local c = card(shopGrid, order, Color3.fromRGB(120, 220, 160))
+		c.Visible = false
+		label({ Size = UDim2.new(1, 0, 0, 50), Position = UDim2.fromOffset(0, 6), Text = "🎬", TextSize = 40, Parent = c })
+		label({ Size = UDim2.new(1, -10, 0, 24), Position = UDim2.fromOffset(5, 56), Text = "Free Coins", TextSize = 18, Parent = c })
+		label({ Size = UDim2.new(1, -14, 0, 76), Position = UDim2.fromOffset(7, 82), Text = "Watch a short video ad to get " .. reward.Coins .. " coins. Totally optional.", TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = Color3.fromRGB(215, 215, 235), Parent = c })
+		local watch = button("Watch ad: +" .. reward.Coins .. " 🪙", GREEN, UDim2.new(1, -14, 0, 38), c, { Position = UDim2.new(0, 7, 1, -44), TextSize = 15 })
+		watch.Activated:Connect(function()
+			c.Visible = false
+			Remotes.WatchAd:FireServer()
+		end)
+		task.spawn(function()
+			local AdService = game:GetService("AdService")
+			local ok, result = pcall(function()
+				return AdService:GetAdAvailabilityNowAsync(Enum.AdFormat.RewardedVideo)
+			end)
+			if ok and result and result.AdAvailabilityResult == Enum.AdAvailabilityResult.IsAvailable and c.Parent then
+				c.Visible = true
+				pcall(function()
+					AdService:RegisterAdOpportunityAsync(watch)
+				end)
+			end
+		end)
+	end
 	shopCard(Config.GamePasses.VIP, state.VIP, function()
 		buyPass("VIP")
 	end, GOLD)
@@ -1517,6 +1545,12 @@ Remotes.Match.OnClientEvent:Connect(function(payload)
 	bannerLabel.Text = match and (match.Banner or (match.Ranked and "1v1 RANKED · " .. match.Arena or (match.Arena or ""))) or ""
 	rebuildCards()
 	refreshVisibility()
+end)
+
+Remotes.WatchAd.OnClientEvent:Connect(function(ok, result)
+	if not ok or result ~= tostring(Enum.ShowAdResult.ShowCompleted) then
+		toast("No coins this time: the video didn't finish.")
+	end
 end)
 
 Remotes.Notify.OnClientEvent:Connect(function(msg)

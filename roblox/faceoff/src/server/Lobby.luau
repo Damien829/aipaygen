@@ -14,6 +14,7 @@ local Npc = require(script.Parent.Npc)
 local Profile = require(script.Parent.Profile)
 local Visuals = require(script.Parent.Visuals)
 local Weapons = require(script.Parent.Weapons)
+local Ads = require(script.Parent.Ads)
 
 local P = Visuals.Part
 local Sign = Visuals.Sign
@@ -612,6 +613,7 @@ function Lobby.Build()
 	spawnExtras()
 	livingLobby()
 	sparringRing()
+	Ads.Lobby(root)
 	task.spawn(function()
 		while true do
 			pcall(updateLeaderboard)
