@@ -190,6 +190,20 @@ Rojo syncs the change while it's connected. Anything left at `Id = 0` shows "Not
 - Every part can be earned for free: coins from matches, story bosses and the Star Road. Robux only speeds things up or buys cosmetic paints.
 - Offers are rare: a VIP suggestion after 7 minutes, a Star Boost suggestion at Star Road tier 3, a coins suggestion when you can't afford a part, and Second Wind after a story loss. Each shows at most once per visit, never during a fight, and has a "No thanks" button.
 
+## iPads and phones
+- **Touch controls:** in a fight, the right thumb gets one cluster of big buttons (Jab, Heavy, Special, Jump, Dodge, SUPER),
+  each 68 to 108 points wide (Apple's minimum is 44). Our Jump button replaces Roblox's in fights (hold it for a full
+  hop, tap for a short hop), so nothing covers the thumbstick on the left. The buttons hide while a menu is open.
+- **Menus:** on touch screens the left menu is 2 columns at the top, clear of the thumbstick. The help text uses short
+  words, bigger letters and touch controls. The keyboard hint line is hidden.
+- **Speed on older iPads:**
+  - Fighters far from the camera or off screen animate a few times a second, and very far ones not at all.
+  - Lobby lamps don't cast shadows.
+  - Tablets and phones skip depth-of-field and sun rays, use softer bloom, half the hit sparks, fewer smoke
+    particles and no glowing trails.
+  - StreamingEnabled stays off on purpose: the fight HUD and camera need every fighter in an arena loaded.
+- **Test it yourself:** Test tab > Device > iPad 6th Generation (the oldest common kids' iPad), then Play.
+
 ## Before you publish
 - **Server size:** set it to **12** in the Creator Dashboard (**Places > Configure Place > Server Size**). There are 12 arena slots, so everyone can be in a fight or story at once.
 - Add a game icon and thumbnails. Screenshots of a fight with the % cards and a boss make good thumbnails.

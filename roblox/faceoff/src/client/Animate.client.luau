@@ -96,7 +96,7 @@ end
 
 local QUIET = { Flinch = true, BodyFlinch = true, Hurt = true, Stagger = true, Winded = true, Dodge = true, Land = true, JumpSquat = true, Skid = true, FastFall = true }
 local function streak(model, s, key, seconds)
-	if QUIET[key] then
+	if QUIET[key] or game:GetService("Players").LocalPlayer:GetAttribute("LightFX") then
 		return
 	end
 	local part = Config.Parts[key]
@@ -426,11 +426,40 @@ local function animateModel(model, dt, now)
 	end
 end
 
+-- Budget for older iPads: fighters near the camera animate every frame; far-off or off-screen
+-- ones update a few times a second; very far ones (other arenas, the far side of the lobby) not at all.
+local localPlayer = game:GetService("Players").LocalPlayer
 RunService.PreSimulation:Connect(function(dt)
 	local now = os.clock()
+	local camera = Workspace.CurrentCamera
+	local camPos = camera and camera.CFrame.Position
 	for _, model in CollectionService:GetTagged("Fighter") do
 		if model:IsA("Model") and model:IsDescendantOf(Workspace) then
-			animateModel(model, dt, now)
+			local rate = 1
+			local root = model:FindFirstChild("HumanoidRootPart")
+			if camPos and root and model ~= localPlayer.Character then
+				local dist = (root.Position - camPos).Magnitude
+				if dist > 220 then
+					rate = 0
+				else
+					local _, onScreen = camera:WorldToViewportPoint(root.Position)
+					if not onScreen or dist > 90 then
+						rate = 4
+					end
+				end
+			end
+			if rate == 1 then
+				animateModel(model, dt, now)
+			elseif rate > 1 then
+				local s = info(model)
+				s.Skip = (s.Skip or 0) + dt
+				s.SkipN = (s.SkipN or 0) + 1
+				if s.SkipN >= rate then
+					animateModel(model, s.Skip, now)
+					s.Skip = 0
+					s.SkipN = 0
+				end
+			end
 		end
 	end
 	for model in state do

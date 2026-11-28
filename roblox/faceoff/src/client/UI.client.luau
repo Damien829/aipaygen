@@ -261,6 +261,7 @@ local function closePanels()
 		p.Frame.Visible = false
 	end
 	openName = nil
+	player:SetAttribute("PanelOpen", nil) -- the move buttons come back
 end
 
 local function openPanel(name)
@@ -275,6 +276,7 @@ local function openPanel(name)
 	closePanels()
 	p.Frame.Visible = true
 	openName = name
+	player:SetAttribute("PanelOpen", true) -- the move buttons hide so they never cover a menu
 	if p.Refresh and state then
 		p.Refresh()
 	end
@@ -675,17 +677,22 @@ do
 	for _, r in Config.Ranks do
 		table.insert(ranks, r.Icon .. " " .. r.Name .. " (" .. r.Min .. "+)")
 	end
+	-- Short, simple words (most players are kids), with the controls for the device you're on.
+	local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local controls = touchOnly
+			and "Left thumb: move. Right thumb: the big buttons.\n👊 Jab · 🥊 Heavy · ⚡ Special · 💨 Dodge · ⬆ Jump · 🔥 SUPER (when the orange bar is full)"
+		or "A / D: move · Space: jump · S: drop down\nClick: Jab · E: Heavy · Q: Special · F: Dodge · R: SUPER (when the orange bar is full)"
 	local lines = {
-		"<b>1. MIX YOUR FIGHTER</b>\nYour <font color='#FFD23C'>HEAD</font> gives your special (Q). Your <font color='#FF6A6A'>ARMS</font> give your heavy attack (E). Your <font color='#6AD2FF'>LEGS</font> set your speed, jumps and weight. Every part works with every other part!",
-		"<b>2. SMASH THEM OFF THE STAGE</b>\nHits add damage %. The higher someone's %, the farther they fly. Knock them past the glowing blast walls to take one of their 3 lives.",
-		"<b>3. CONTROLS</b>\nA / D or the thumbstick: move · Space: jump (and air jumps) · Hold S: drop through platforms\nClick: Jab · E: Heavy · Q: Special · F: Dodge (you can't be hit while dodging) · R: SUPER when your orange meter is full (it fills as you hit and get hit). Attacks and dodges use your green STAMINA bar: run it dry and you're winded for a second · R: use things in the lobby",
-		"<b>4. BATTLE</b>\nStand on the red pad for 1v1 Ranked, or the blue pad for Free-for-All (up to 4). Waiting alone? A bot joins after a few seconds (bot matches give less and no trophies).",
-		"<b>5. GET NEW PARTS</b>\nBuy them with coins at the Part Forge, win them from Story bosses, or reach them on the free Star Road.",
-		"<b>6. COME BACK DAILY</b>\nDaily chest streak (7-day cycle), 3 new quests each day, and win streaks give up to +50% coins.",
-		"<b>RANKS</b> (1v1 vs real players): win +" .. Config.TrophyWin .. " 🏆, lose -" .. Config.TrophyLoss .. "\n" .. table.concat(ranks, " · "),
+		"<b>1. BUILD YOUR FIGHTER</b>\nYour <font color='#FFD23C'>HEAD</font> gives a special move. Your <font color='#FF6A6A'>ARMS</font> give a heavy hit. Your <font color='#6AD2FF'>LEGS</font> make you fast or strong.",
+		"<b>2. KNOCK THEM OFF!</b>\nEvery hit adds damage %. The bigger the %, the farther they fly. Knock them off the stage to win!",
+		"<b>3. CONTROLS</b>\n" .. controls .. "\nThe green bar is your energy. Don't spam, or you get tired!",
+		"<b>4. FIGHT</b>\nPress PLAY, or stand on the red pad (1 vs 1) or the blue pad (up to 4). A bot joins if nobody is around.",
+		"<b>5. NEW PARTS</b>\nWin coins in fights, beat Story bosses, and walk the free Star Road.",
+		"<b>6. COME BACK TOMORROW</b>\nOpen the daily chest and do 3 new quests every day.",
+		"<b>RANKS</b> (1 vs 1 with real players): win +" .. Config.TrophyWin .. " 🏆, lose -" .. Config.TrophyLoss .. "\n" .. table.concat(ranks, " · "),
 	}
 	for i, text in lines do
-		label({ Size = UDim2.new(1, -14, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = text, RichText = true, TextSize = 16, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = i, Parent = helpScroll })
+		label({ Size = UDim2.new(1, -14, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = text, RichText = true, TextSize = touchOnly and 20 or 17, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = i, Parent = helpScroll })
 	end
 end
 
@@ -838,14 +845,20 @@ rankedPanel.Refresh = function()
 end
 
 -- Left menu + Fight button ---------------------------------------------------------------------------------------------------
+-- On touch screens the menu is 2 columns at the top-left, so it never covers the thumbstick
+-- (bottom-left) and every button stays thumb-sized.
+local touchMenu = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local menu = new("Frame", {
-	Size = UDim2.fromOffset(74, 0),
+	Size = UDim2.fromOffset(touchMenu and 148 or 74, 0),
 	AutomaticSize = Enum.AutomaticSize.Y,
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 8, 0.5, 0),
+	AnchorPoint = Vector2.new(0, touchMenu and 0 or 0.5),
+	Position = touchMenu and UDim2.fromOffset(8, 60) or UDim2.new(0, 8, 0.5, 0),
 	BackgroundTransparency = 1,
 	Parent = gui,
-}, { new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
+}, {
+	touchMenu and new("UIGridLayout", { CellSize = UDim2.fromOffset(70, 58), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+		or new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
 local dots = {}
 local menuItems = {
 	{ "Build", "🔧", "Build", Color3.fromRGB(255, 160, 50) },
@@ -879,7 +892,12 @@ local function fitScreen()
 		return
 	end
 	local vp = camera.ViewportSize
-	menuScale.Scale = math.clamp((vp.Y - 150) / 450, 0.5, 1)
+	if touchMenu then
+		-- 5 rows of 64: keep the menu in the top 60% of the screen (the thumbstick lives below).
+		menuScale.Scale = math.clamp((vp.Y * 0.6 - 60) / 320, 0.7, 1.15)
+	else
+		menuScale.Scale = math.clamp((vp.Y - 150) / 450, 0.5, 1)
+	end
 	dailyScale.Scale = math.clamp((math.min(vp.X * 0.94, 760) - 24) / 690, 0.4, 1)
 end
 fitScreen()
@@ -1419,7 +1437,8 @@ local function refreshVisibility()
 		fightChoices.Visible = false
 	end
 	topBar.Visible = not inFight
-	hint.Visible = inFight and (match.Kind == "Story" or (state ~= nil and state.Wins < 3))
+	-- Keyboard hints only make sense with a keyboard (touch players have labeled buttons).
+	hint.Visible = inFight and not touchMenu and (match.Kind == "Story" or (state ~= nil and state.Wins < 3))
 end
 
 -- Top bar + dots refresh -----------------------------------------------------------------------------------------------
