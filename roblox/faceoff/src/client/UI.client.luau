@@ -16,9 +16,9 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local player = Players.LocalPlayer
 
-local BG = Color3.fromRGB(24, 22, 44)
-local CARD = Color3.fromRGB(42, 40, 74)
-local ACCENT = Color3.fromRGB(110, 120, 255)
+local BG = Color3.fromRGB(16, 17, 24)
+local CARD = Color3.fromRGB(32, 34, 46)
+local ACCENT = Color3.fromRGB(96, 150, 255)
 local GOLD = Color3.fromRGB(255, 205, 70)
 local GREEN = Color3.fromRGB(70, 210, 120)
 local RED = Color3.fromRGB(235, 60, 90)
@@ -26,7 +26,7 @@ local GRAY = Color3.fromRGB(95, 95, 120)
 local PINK = Color3.fromRGB(255, 90, 170)
 local PURPLE = Color3.fromRGB(170, 90, 255)
 local WHITE = Color3.new(1, 1, 1)
-local FONT = Enum.Font.FredokaOne
+local FONT = Enum.Font.GothamBold -- clean, modern type (less "cartoon Roblox")
 
 local state = nil
 local match = nil
@@ -99,7 +99,7 @@ end
 
 local function clear(frame)
 	for _, child in frame:GetChildren() do
-		if not child:IsA("UIGridLayout") and not child:IsA("UIListLayout") and not child:IsA("UIPadding") then
+		if not child:IsA("UIGridLayout") and not child:IsA("UIListLayout") and not child:IsA("UIPadding") and not child:IsA("UIScale") then
 			child:Destroy()
 		end
 	end
@@ -291,7 +291,7 @@ local function makePanel(name, title, maxSize, color)
 		Visible = false,
 		ZIndex = 10,
 		Parent = gui,
-	}, { corner(18), stroke(color or ACCENT, 3), new("UISizeConstraint", { MaxSize = maxSize }) })
+	}, { corner(14), stroke((color or ACCENT):Lerp(Color3.new(1, 1, 1), 0.2), 1.5), new("UISizeConstraint", { MaxSize = maxSize }), new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 185)) }) })
 	label({ Size = UDim2.new(1, -70, 0, 48), Position = UDim2.fromOffset(18, 4), Text = title, TextSize = 28, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = color or WHITE, Parent = frame })
 	local close = button("✕", RED, UDim2.fromOffset(40, 40), frame, { Position = UDim2.new(1, -50, 0, 8), TextSize = 20 })
 	close.Activated:Connect(closePanels)
@@ -726,6 +726,117 @@ dailyPanel.Refresh = function()
 	end
 end
 
+-- Fighters (character select) ------------------------------------------------------------------------------
+local fightersPanel = makePanel("Fighters", "🧑 FIGHTERS", Vector2.new(900, 620), Color3.fromRGB(255, 120, 60))
+label({ Size = UDim2.new(1, 0, 0, 22), Text = "Pick who you fight as. Characters change your look and signature style, never your power.", TextSize = 14, TextColor3 = Color3.fromRGB(230, 225, 215), Parent = fightersPanel.Body })
+local fightersGrid = scroller(fightersPanel.Body, UDim2.new(1, 0, 1, -28), UDim2.fromOffset(0, 28))
+new("UIGridLayout", { CellSize = UDim2.fromOffset(196, 290), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = fightersGrid })
+local spinning = {} -- preview models turning in their viewports
+local function preview(parent, key)
+	local vp = new("ViewportFrame", { Size = UDim2.new(1, -12, 0, 160), Position = UDim2.fromOffset(6, 6), BackgroundColor3 = Color3.fromRGB(24, 26, 36), Ambient = Color3.fromRGB(150, 150, 165), LightColor = Color3.fromRGB(255, 240, 225), LightDirection = Vector3.new(-1, -1, -1), Parent = parent }, { corner(10) })
+	local folder = ReplicatedStorage:FindFirstChild("CharacterPreviews")
+	local source = folder and folder:FindFirstChild(key)
+	if not source then
+		label({ Size = UDim2.fromScale(1, 1), Text = Config.Characters[key].Icon, TextSize = 80, Parent = vp })
+		return
+	end
+	local model = source:Clone()
+	local _, size = model:GetBoundingBox()
+	model:PivotTo(CFrame.new())
+	model.Parent = vp
+	local cam = new("Camera", { FieldOfView = 32, Parent = vp })
+	local dist = size.Y * 1.9 + 2
+	cam.CFrame = CFrame.lookAt(Vector3.new(0, size.Y * 0.1, -dist), Vector3.new(0, size.Y * 0.02, 0))
+	vp.CurrentCamera = cam
+	table.insert(spinning, model)
+end
+fightersPanel.Refresh = function()
+	clear(fightersGrid)
+	spinning = {}
+	for i, key in Config.CharacterOrder do
+		local def = Config.Characters[key]
+		local unlocked = state.Characters and state.Characters[key]
+		local current = state.Character == key
+		local c = card(fightersGrid, i, current and GOLD or (unlocked and Color3.fromRGB(90, 200, 140) or GRAY))
+		preview(c, key)
+		label({ Size = UDim2.new(1, -10, 0, 24), Position = UDim2.fromOffset(5, 170), Text = def.Icon .. " " .. def.Name, TextSize = 19, Font = Enum.Font.GothamBlack, Parent = c })
+		label({ Size = UDim2.new(1, -14, 0, 44), Position = UDim2.fromOffset(7, 196), Text = def.Desc, TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = Color3.fromRGB(205, 205, 220), Parent = c })
+		local text, color
+		if current then
+			text, color = "PLAYING", GRAY
+		elseif unlocked then
+			text, color = "SELECT", GREEN
+		elseif def.Unlock == "Coins" then
+			text, color = "UNLOCK 🪙" .. Format.Number(def.Price), GOLD:Lerp(Color3.new(0, 0, 0), 0.15)
+		elseif def.Unlock == "Story" then
+			text, color = "🔒 Story Ch. " .. def.Chapter, Color3.fromRGB(70, 70, 90)
+		else
+			text, color = "🔒 " .. Config.RankFor(def.Rank).Name .. " rank", Color3.fromRGB(70, 70, 90)
+		end
+		local b = button(text, color, UDim2.new(1, -12, 0, 34), c, { Position = UDim2.new(0, 6, 1, -40), TextSize = 14 })
+		b.Activated:Connect(function()
+			if not current then
+				invoke(Remotes.SetCharacter, key)
+			end
+		end)
+	end
+end
+RunService.RenderStepped:Connect(function(dt)
+	if fightersPanel.Frame.Visible then
+		for _, model in spinning do
+			if model.Parent then
+				model:PivotTo(model:GetPivot() * CFrame.Angles(0, dt * 0.8, 0))
+			end
+		end
+	end
+end)
+
+-- Ranked ----------------------------------------------------------------------------------------------------
+local rankedPanel = makePanel("Ranked", "🏆 RANKED", Vector2.new(900, 520), Color3.fromRGB(230, 70, 90))
+local ladder = new("Frame", { Size = UDim2.new(1, 0, 0, 150), BackgroundTransparency = 1, Parent = rankedPanel.Body }, {
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+new("UIScale", { Parent = ladder })
+local rankHeader = label({ Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 160), Text = "", TextSize = 22, Font = Enum.Font.GothamBlack, Parent = rankedPanel.Body })
+local rankBarBack = new("Frame", { Size = UDim2.new(0.8, 0, 0, 16), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 196), BackgroundColor3 = CARD, Parent = rankedPanel.Body }, { corner(8) })
+local rankBarFill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD, Parent = rankBarBack }, { corner(8) })
+local rankStats = label({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 220), Text = "", TextSize = 16, TextColor3 = Color3.fromRGB(220, 220, 235), Parent = rankedPanel.Body })
+label({ Size = UDim2.new(0.9, 0, 0, 60), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 250), Text = "1v1 against real players: win +" .. Config.TrophyWin .. ", lose -" .. Config.TrophyLoss .. ". If nobody is online, you fight a ranked bot matched to your trophies for half trophies. Reach Gold to unlock Mecha!", TextSize = 14, TextWrapped = true, TextColor3 = Color3.fromRGB(200, 200, 215), Parent = rankedPanel.Body })
+local rankPlay = button("PLAY RANKED ▶", Color3.fromRGB(220, 60, 80), UDim2.fromOffset(260, 56), rankedPanel.Body, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 320), TextSize = 22 })
+rankPlay.Activated:Connect(function()
+	closePanels()
+	Remotes.Queue:FireServer("Ranked")
+end)
+rankedPanel.Refresh = function()
+	clear(ladder)
+	local current = Config.RankFor(state.Trophies)
+	local nextRank = nil
+	for i, r in Config.Ranks do
+		local reached = state.Trophies >= r.Min
+		if not nextRank and not reached then
+			nextRank = r
+		end
+		local isCurrent = r == current
+		local c = new("Frame", { Size = UDim2.fromOffset(120, isCurrent and 146 or 128), BackgroundColor3 = reached and r.Color:Lerp(Color3.new(0, 0, 0), 0.55) or CARD, LayoutOrder = i, Parent = ladder }, { corner(12), stroke(isCurrent and GOLD or (reached and r.Color or GRAY), isCurrent and 2.5 or 1.5) })
+		label({ Size = UDim2.new(1, 0, 0, 60), Position = UDim2.fromOffset(0, 10), Text = r.Icon, TextSize = 48, TextTransparency = reached and 0 or 0.6, Parent = c })
+		label({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 74), Text = r.Name, TextSize = 16, Font = Enum.Font.GothamBlack, TextColor3 = reached and r.Color or GRAY, Parent = c })
+		label({ Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 98), Text = r.Min .. "+ 🏆", TextSize = 13, TextColor3 = Color3.fromRGB(200, 200, 215), Parent = c })
+		if isCurrent then
+			label({ Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 120), Text = "YOU", TextSize = 14, TextColor3 = GOLD, Font = Enum.Font.GothamBlack, Parent = c })
+		end
+	end
+	if nextRank then
+		rankHeader.Text = current.Icon .. " " .. current.Name .. " · " .. state.Trophies .. " trophies · " .. (nextRank.Min - state.Trophies) .. " to " .. nextRank.Name
+		rankBarFill.Size = UDim2.fromScale(math.clamp((state.Trophies - current.Min) / (nextRank.Min - current.Min), 0, 1), 1)
+	else
+		rankHeader.Text = current.Icon .. " " .. current.Name .. " · " .. state.Trophies .. " trophies · TOP RANK!"
+		rankBarFill.Size = UDim2.fromScale(1, 1)
+	end
+	rankStats.Text = "Wins " .. state.Wins .. " · Losses " .. state.Losses .. " · Best streak " .. state.BestStreak .. " · KOs " .. state.KOs
+	local vp = Workspace.CurrentCamera.ViewportSize
+	ladder.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 900) - 30) / 800, 0.45, 1)
+end
+
 -- Left menu + Fight button ---------------------------------------------------------------------------------------------------
 local menu = new("Frame", {
 	Size = UDim2.fromOffset(74, 0),
@@ -743,6 +854,8 @@ local menuItems = {
 	{ "Quests", "📜", "Quests", GREEN },
 	{ "Shop", "🛒", "Shop", PINK },
 	{ "Daily", "📅", "Daily", Color3.fromRGB(255, 120, 60) },
+	{ "Fighters", "🧑", "Fighters", Color3.fromRGB(255, 120, 60) },
+	{ "Ranked", "🏆", "Ranked", Color3.fromRGB(230, 70, 90) },
 	{ "Help", "❓", "Help", ACCENT },
 }
 for i, item in menuItems do
@@ -776,28 +889,69 @@ if Workspace.CurrentCamera then
 end
 
 local fightButton = button("⚔️ FIGHT!", RED, UDim2.fromOffset(210, 62), gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), TextSize = 28 })
-local fightChoices = new("Frame", { Size = UDim2.fromOffset(500, 70), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -86), BackgroundTransparency = 1, Visible = false, Parent = gui }, {
-	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
+-- PLAY screen: fighting-game style mode cards ---------------------------------------------------------------
+local playPanel = makePanel("Play", "▶ PLAY", Vector2.new(980, 470), Color3.fromRGB(255, 90, 120))
+local playRow = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = playPanel.Body }, {
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
 })
-local function choice(text, color, order, fn)
-	local b = button(text, color, UDim2.fromOffset(158, 62), fightChoices, { LayoutOrder = order, TextSize = 16, TextWrapped = true })
-	b.Activated:Connect(function()
-		fightChoices.Visible = false
+new("UIScale", { Parent = playRow })
+local modeInfo = {}
+local function modeCard(order, icon, title, subtitle, top, bottom, fn)
+	local c = new("TextButton", {
+		Size = UDim2.fromOffset(220, 360),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		AutoButtonColor = true,
+		Text = "",
+		LayoutOrder = order,
+		Parent = playRow,
+	}, {
+		corner(14),
+		stroke(top:Lerp(Color3.new(1, 1, 1), 0.3), 1.5),
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(top, bottom) }),
+	})
+	label({ Size = UDim2.new(1, 0, 0, 110), Position = UDim2.fromOffset(0, 22), Text = icon, TextSize = 84, Parent = c })
+	label({ Size = UDim2.new(1, -20, 0, 34), Position = UDim2.fromOffset(10, 140), Text = title, TextSize = 28, Font = Enum.Font.GothamBlack, Parent = c })
+	label({ Size = UDim2.new(1, -24, 0, 70), Position = UDim2.fromOffset(12, 178), Text = subtitle, TextSize = 15, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = Color3.fromRGB(235, 235, 245), Parent = c })
+	local info = label({ Size = UDim2.new(1, -24, 0, 24), Position = UDim2.new(0, 12, 1, -84), Text = "", TextSize = 15, TextColor3 = GOLD, Parent = c })
+	local go = new("Frame", { Size = UDim2.new(1, -24, 0, 44), Position = UDim2.new(0, 12, 1, -56), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55, Parent = c }, { corner(10) })
+	label({ Size = UDim2.fromScale(1, 1), Text = "PLAY ▶", TextSize = 20, Font = Enum.Font.GothamBlack, Parent = go })
+	c.Activated:Connect(function()
+		closePanels()
+		sound(1.3, 0.4)
 		fn()
 	end)
+	return info
 end
-choice("🏆 1v1 RANKED", RED, 1, function()
+modeInfo.Ranked = modeCard(1, "🏆", "RANKED", "1v1. Win trophies and climb from Bronze to Champion.", Color3.fromRGB(230, 70, 90), Color3.fromRGB(90, 20, 40), function()
 	Remotes.Queue:FireServer("Ranked")
 end)
-choice("💥 FREE-FOR-ALL\n(up to 4)", Color3.fromRGB(60, 140, 255), 2, function()
+modeInfo.FFA = modeCard(2, "💥", "QUICK MATCH", "Free-for-all, up to 4 fighters. Last one standing wins.", Color3.fromRGB(70, 140, 255), Color3.fromRGB(20, 40, 100), function()
 	Remotes.Queue:FireServer("FFA")
 end)
-choice("📖 STORY", PURPLE, 3, function()
+modeInfo.Story = modeCard(3, "📖", "STORY", "Dr. Junk stole every part in Mix City. Beat his bosses.", Color3.fromRGB(160, 90, 255), Color3.fromRGB(50, 20, 100), function()
 	openPanel("Story")
 end)
-fightButton.Activated:Connect(function()
-	fightChoices.Visible = not fightChoices.Visible
+modeInfo.Training = modeCard(4, "🎯", "TRAINING", "Practice combos on dummies and watch the live sparring ring.", Color3.fromRGB(60, 190, 150), Color3.fromRGB(15, 70, 60), function()
+	Remotes.Queue:FireServer("Training")
 end)
+playPanel.Refresh = function()
+	local rank = Config.RankFor(state.Trophies)
+	modeInfo.Ranked.Text = rank.Icon .. " " .. rank.Name .. " · " .. state.Trophies .. " 🏆"
+	modeInfo.FFA.Text = "🔥 Win streak: " .. state.WinStreak
+	modeInfo.Story.Text = "Chapter " .. math.min(state.StoryCleared + 1, #Config.Chapters) .. " of " .. #Config.Chapters
+	modeInfo.Training.Text = "No pressure, no lives lost"
+	local vp = Workspace.CurrentCamera.ViewportSize
+	playRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 980) - 40) / 940, 0.45, 1)
+end
+fightButton.Text = "▶ PLAY"
+fightButton.Activated:Connect(function()
+	if openName == "Play" then
+		closePanels()
+	else
+		openPanel("Play")
+	end
+end)
+local fightChoices = new("Frame", { Visible = false, Parent = gui }) -- (kept so older code paths stay valid)
 
 local queueBar = new("Frame", { Size = UDim2.fromOffset(420, 56), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), BackgroundColor3 = BG, Visible = false, Parent = gui }, { corner(14), stroke(GOLD, 2) })
 local queueText = label({ Size = UDim2.new(1, -130, 1, 0), Position = UDim2.fromOffset(12, 0), Text = "", TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, Parent = queueBar })
@@ -943,7 +1097,7 @@ local function showResults(msg)
 			resTitle.Text = "DEFEAT"
 			resTitle.TextColor3 = RED
 		end
-		resSub.Text = (msg.Ranked and "1v1 Ranked" or "Casual") .. (msg.Bots and " · vs bots (60% rewards, no trophies)" or "")
+		resSub.Text = (msg.Ranked and "1v1 Ranked" or "Casual") .. (msg.RankedBot and " · vs a ranked bot (half trophies)" or (msg.Bots and " · vs bots (60% rewards, no trophies)" or ""))
 		table.insert(lines, "🪙 +" .. Format.Number(msg.Coins) .. " coins" .. ((msg.StreakBonus or 0) > 0 and (" (🔥 +" .. math.floor(msg.StreakBonus * 100 + 0.5) .. "% streak bonus)") or ""))
 		table.insert(lines, "⭐ +" .. msg.XP .. " Star XP")
 		table.insert(lines, "💥 KOs: " .. msg.KOs)

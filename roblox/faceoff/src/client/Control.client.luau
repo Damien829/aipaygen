@@ -207,6 +207,17 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		end
 	elseif msg.Type == "KO" then
 		shake = math.max(shake, 1)
+	elseif msg.Type == "LookAt" and not match then
+		-- Point the camera where we were sent (Roblox keeps the old camera direction after a teleport).
+		local camera = Workspace.CurrentCamera
+		local dir = (msg.Target - msg.From).Unit
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = CFrame.lookAt(msg.From - dir * 14 + Vector3.new(0, 6, 0), msg.Target)
+		task.delay(0.1, function()
+			if not match then
+				camera.CameraType = Enum.CameraType.Custom -- Roblox's camera keeps this new direction
+			end
+		end)
 	end
 end)
 
@@ -649,7 +660,7 @@ for _, spec in ACTIONS do
 	icon.Size = UDim2.fromScale(1, 0.5)
 	icon.Position = UDim2.fromScale(0, 0.08)
 	icon.TextScaled = true
-	icon.Font = Enum.Font.FredokaOne
+	icon.Font = Enum.Font.GothamBlack
 	icon.Text = ""
 	icon.Parent = b
 	local name = Instance.new("TextLabel")
@@ -657,7 +668,7 @@ for _, spec in ACTIONS do
 	name.Size = UDim2.new(1, -8, 0.3, 0)
 	name.Position = UDim2.new(0, 4, 0.58, 0)
 	name.TextScaled = true
-	name.Font = Enum.Font.FredokaOne
+	name.Font = Enum.Font.GothamBlack
 	name.TextColor3 = Color3.fromRGB(25, 20, 40)
 	name.Text = spec.Kind
 	name.Parent = b
@@ -667,7 +678,7 @@ for _, spec in ACTIONS do
 	key.Size = UDim2.fromOffset(spec.Key == "Click" and 44 or 24, 22)
 	key.AnchorPoint = Vector2.new(0.5, 0.5)
 	key.Position = UDim2.fromScale(0.5, 0)
-	key.Font = Enum.Font.FredokaOne
+	key.Font = Enum.Font.GothamBlack
 	key.TextSize = 14
 	key.Text = spec.Key
 	key.Visible = spec.Key ~= ""

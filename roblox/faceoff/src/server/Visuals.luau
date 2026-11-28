@@ -197,7 +197,7 @@ function Visuals.Sign(adornee, text, color, size, offset, pop)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
+	label.Font = Enum.Font.GothamBlack
 	label.TextScaled = true
 	label.TextColor3 = color or Color3.new(1, 1, 1)
 	label.TextStrokeTransparency = 0
@@ -241,7 +241,7 @@ function Visuals.Tag(model, name, subText, nameColor, subColor)
 		label.Size = UDim2.fromScale(1, h)
 		label.Position = UDim2.fromScale(0, y)
 		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.FredokaOne
+		label.Font = Enum.Font.GothamBlack
 		label.TextScaled = true
 		label.TextColor3 = color
 		label.TextStrokeTransparency = 0.3

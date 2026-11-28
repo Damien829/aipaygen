@@ -7,6 +7,15 @@
         "StreamingEnabled": false
       }
     },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "EnvironmentDiffuseScale": 1,
+        "EnvironmentSpecularScale": 1,
+        "ShadowSoftness": 0.12,
+        "GlobalShadows": true
+      }
+    },
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" }
     },

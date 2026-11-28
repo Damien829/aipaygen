@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
+local Npc = require(script.Parent.Npc)
 local Visuals = require(script.Parent.Visuals)
 
 local Profile = {}
@@ -253,6 +254,10 @@ function Profile.DressCharacter(player)
 		return
 	end
 	Visuals.Dress(character, data.Loadout, data.Paint)
+	local look = Config.Characters[data.Character]
+	if look and look.Kit then
+		Npc.AddKit(character, look) -- glowing eyes, armor and gadgets of the chosen character
+	end
 	character:SetAttribute("Style", data.Style) -- clients animate this fighting style
 	if Profile.OnLoadoutChanged then
 		Profile.OnLoadoutChanged(player)
@@ -368,6 +373,70 @@ function Profile.SetStyle(player, key)
 		player.Character:SetAttribute("Style", key)
 	end
 	Profile.Push(player)
+	return true
+end
+
+-- Characters ----------------------------------------------------------------------------------------------
+-- Is this character unlocked? Free ones always; coin ones once bought; story and rank ones by progress.
+function Profile.HasCharacter(data, key)
+	local def = Config.Characters[key]
+	if not def then
+		return false
+	end
+	if def.Unlock == "Free" then
+		return true
+	elseif def.Unlock == "Coins" then
+		return data.Characters[key] == true
+	elseif def.Unlock == "Story" then
+		return data.StoryCleared >= def.Chapter
+	elseif def.Unlock == "Rank" then
+		return data.Trophies >= def.Rank or data.Characters[key] == true
+	end
+	return false
+end
+
+function Profile.SetCharacter(player, key)
+	local data = DataService.Get(player)
+	local def = type(key) == "string" and Config.Characters[key]
+	if not data or not def then
+		return false
+	end
+	if not Profile.HasCharacter(data, key) then
+		if def.Unlock == "Coins" then
+			if not Profile.Spend(player, def.Price) then
+				toast(player, "You need " .. Format.Number(def.Price - data.Coins) .. " more coins for " .. def.Name .. ".")
+				return false
+			end
+			data.Characters[key] = true
+			Profile.Celebrate(player, "NEW FIGHTER!", def.Icon .. " " .. def.Name .. " joined your roster!", def.Icon)
+		elseif def.Unlock == "Story" then
+			toast(player, def.Name .. " unlocks after Story Chapter " .. def.Chapter .. ".")
+			return false
+		elseif def.Unlock == "Rank" then
+			toast(player, def.Name .. " unlocks at " .. Config.RankFor(def.Rank).Name .. " rank (" .. def.Rank .. " trophies).")
+			return false
+		end
+	end
+	if activity[player] then
+		toast(player, "You can switch fighters back in the lobby.")
+		return false
+	end
+	if def.Unlock == "Rank" then
+		data.Characters[key] = true -- keep it even if your trophies drop later
+	end
+	data.Character = key
+	-- A character comes with its signature fighting style.
+	if def.Style then
+		if (Config.StylePrices[def.Style] or 0) > 0 and not data.Styles[def.Style] then
+			data.Styles[def.Style] = true
+			toast(player, def.Name .. " taught you the " .. def.Style .. " style!")
+		end
+		data.Style = def.Style
+	end
+	Profile.Push(player)
+	task.spawn(function()
+		player:LoadCharacter() -- respawn; Main swaps in the new fighter's body
+	end)
 	return true
 end
 
@@ -579,8 +648,10 @@ function Profile.MatchResult(player, r)
 
 	local trophyDelta = 0
 	local oldRank = Config.RankFor(data.Trophies)
-	if r.Ranked then
-		trophyDelta = r.Won and Config.TrophyWin or -math.min(Config.TrophyLoss, data.Trophies)
+	if r.Ranked or r.RankedBot then
+		local win = r.RankedBot and math.floor(Config.TrophyWin / 2) or Config.TrophyWin
+		local loss = r.RankedBot and math.floor(Config.TrophyLoss / 2) or Config.TrophyLoss
+		trophyDelta = r.Won and win or -math.min(loss, data.Trophies)
 		if trophyDelta == 0 then
 			trophyDelta = 0 -- turns -0 into 0 so the results never read "+-0"
 		end
@@ -690,6 +761,14 @@ local function snapshot(player, data)
 		Paints = paints,
 		Style = data.Style,
 		Styles = data.Styles,
+		Character = data.Character,
+		Characters = (function()
+			local list = {}
+			for key in Config.Characters do
+				list[key] = Profile.HasCharacter(data, key)
+			end
+			return list
+		end)(),
 		Titles = titles,
 		Title = data.Title,
 		StoryCleared = data.StoryCleared,

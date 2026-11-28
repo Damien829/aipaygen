@@ -41,7 +41,7 @@ Combat.LegStats = legsStats
 
 -- Sends an effect to everyone who can see this fight.
 local function notifyCtx(ctx, payload)
-	if ctx.Lobby then
+	if ctx.Lobby or ctx.Spectate then -- the lobby and the sparring ring are seen by everyone
 		Remotes.Notify:FireAllClients(payload)
 		return
 	end
@@ -170,7 +170,7 @@ function Combat.SetCtx(rec, ctx)
 	rec.Out = false
 	rec.Model:SetAttribute("Damage", 0)
 	rec.Model:SetAttribute("Fighting", not ctx.Lobby) -- clients show a fighting guard stance in arenas
-	Visuals.SetDamageTag(rec.Model, 0, not ctx.Lobby)
+	Visuals.SetDamageTag(rec.Model, 0, not ctx.Lobby and not ctx.Spectate)
 end
 
 local function weight(rec)
@@ -180,7 +180,7 @@ end
 local function setDamage(rec, value)
 	rec.Damage = math.clamp(value, 0, F.MaxDamage)
 	rec.Model:SetAttribute("Damage", rec.Damage)
-	Visuals.SetDamageTag(rec.Model, rec.Damage, not rec.Ctx.Lobby or rec.IsDummy)
+	Visuals.SetDamageTag(rec.Model, rec.Damage, (not rec.Ctx.Lobby and not rec.Ctx.Spectate) or rec.IsDummy)
 end
 Combat.SetDamage = setDamage
 

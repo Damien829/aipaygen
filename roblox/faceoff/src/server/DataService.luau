@@ -47,6 +47,8 @@ local DEFAULT = {
 	Paint = "Default",
 	Styles = {}, -- ["KungFu"] = true (Boxer and Kickboxer are free)
 	Style = "Boxer",
+	Characters = {}, -- ["Frost"] = true (bought with coins; story and rank characters unlock automatically)
+	Character = "Avatar",
 	Titles = {}, -- ["Mixer"] = true
 	Title = "Rookie",
 	StoryCleared = 0, -- highest chapter cleared
@@ -97,6 +99,9 @@ local function sanitize(data)
 	end
 	if type(data.Paint) ~= "string" or not Config.Paints[data.Paint] then
 		data.Paint = "Default"
+	end
+	if type(data.Character) ~= "string" or not Config.Characters[data.Character] then
+		data.Character = "Avatar"
 	end
 	if type(data.Style) ~= "string" or Config.StylePrices[data.Style] == nil or (Config.StylePrices[data.Style] > 0 and not data.Styles[data.Style]) then
 		data.Style = "Boxer"
