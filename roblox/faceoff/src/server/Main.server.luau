@@ -13,12 +13,15 @@ local Monetization = require(script.Parent.Monetization)
 local Lobby = require(script.Parent.Lobby)
 local Match = require(script.Parent.Match)
 local Story = require(script.Parent.Story)
+local Analytics = require(script.Parent.Analytics)
+local Guard = require(script.Parent.Guard)
 require(script.Parent.Weapons) -- weapon pickups (hooks into Combat)
 
 Workspace.Gravity = Config.Gravity
 Players.CharacterAutoLoads = true
 
 Monetization.Init()
+require(script.Parent.LiveConfig).Init() -- live balance + feature switches from Creator Hub Configs
 Npc.PreloadBundles()
 local lobbyInfo = Lobby.Build()
 Match.Init(lobbyInfo)
@@ -44,7 +47,14 @@ end)
 Combat.Hooks.OnDamage = function(attacker, target, amount)
 	if attacker.Player then
 		Profile.Quest(attacker.Player, target.IsDummy and "Train" or "Damage", amount)
+		if not attacker.Ctx.Lobby and not attacker.Ctx.Spectate then
+			Analytics.MatchStep(attacker.Player, 3)
+			Analytics.Onboarding(attacker.Player, Analytics.Steps.FirstHit)
+		end
 	end
+end
+Combat.Hooks.OnSuper = function(rec, moveName)
+	Analytics.SuperUsed(rec.Player, moveName)
 end
 Combat.Hooks.OnSpecial = function(rec)
 	if rec.Player and not rec.Ctx.Lobby then
@@ -59,34 +69,39 @@ Profile.OnLoadoutChanged = function(player)
 end
 
 -- Remotes ---------------------------------------------------------------------------------------
-Remotes.Equip.OnServerInvoke = function(player, slot, key)
+-- Every menu request is rate limited (Guard) so spamming them can't slow the server down.
+local function guarded(fn)
+	return function(player, ...)
+		if not Guard.Allow(player, "Shop") then
+			return false
+		end
+		return fn(player, ...)
+	end
+end
+local function stringArg(fn)
+	return guarded(function(player, key)
+		if type(key) ~= "string" then
+			return false
+		end
+		return fn(player, key)
+	end)
+end
+Remotes.Equip.OnServerInvoke = guarded(function(player, slot, key)
 	return Profile.Equip(player, slot, key)
-end
-Remotes.BuyPart.OnServerInvoke = function(player, key)
-	if type(key) ~= "string" then
-		return false
-	end
-	return Profile.BuyPart(player, key)
-end
-Remotes.BuyPaint.OnServerInvoke = function(player, key)
-	if type(key) ~= "string" then
-		return false
-	end
-	return Profile.BuyPaint(player, key)
-end
-Remotes.SetPaint.OnServerInvoke = function(player, key)
-	if type(key) ~= "string" then
-		return false
-	end
-	return Profile.SetPaint(player, key)
-end
-Remotes.ClaimDaily.OnServerInvoke = Profile.ClaimDaily
-Remotes.ClaimQuest.OnServerInvoke = Profile.ClaimQuest
-Remotes.SetTitle.OnServerInvoke = Profile.SetTitle
-Remotes.SetStyle.OnServerInvoke = Profile.SetStyle
-Remotes.SetCharacter.OnServerInvoke = Profile.SetCharacter
+end)
+Remotes.BuyPart.OnServerInvoke = stringArg(Profile.BuyPart)
+Remotes.BuyPaint.OnServerInvoke = stringArg(Profile.BuyPaint)
+Remotes.SetPaint.OnServerInvoke = stringArg(Profile.SetPaint)
+Remotes.ClaimDaily.OnServerInvoke = guarded(Profile.ClaimDaily)
+Remotes.ClaimQuest.OnServerInvoke = guarded(Profile.ClaimQuest)
+Remotes.SetTitle.OnServerInvoke = guarded(Profile.SetTitle)
+Remotes.SetStyle.OnServerInvoke = guarded(Profile.SetStyle)
+Remotes.SetCharacter.OnServerInvoke = guarded(Profile.SetCharacter)
 -- The client asks for its state once its UI is ready (the join-time push can arrive too early).
 Remotes.RequestState.OnServerEvent:Connect(function(player, what)
+	if not Guard.Allow(player, "RequestState") then
+		return
+	end
 	if what == "HelpSeen" then
 		Profile.MarkHelpSeen(player)
 	end
@@ -184,6 +199,7 @@ local function onPlayerAdded(player)
 		return
 	end
 	Profile.SetupPlayer(player)
+	Analytics.Onboarding(player, Analytics.Steps.Joined)
 	Profile.LoadPasses(player) -- yields (one web call per pass)
 	if not player.Parent then
 		DataService.Release(player)

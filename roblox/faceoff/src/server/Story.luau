@@ -309,7 +309,13 @@ function Story.ClearPlayer(player)
 end
 
 function Story.Init()
-	Remotes.StartStory.OnServerInvoke = Story.Start
+	local Guard = require(script.Parent.Guard)
+	Remotes.StartStory.OnServerInvoke = function(player, ...)
+		if not Guard.Allow(player, "Shop") then
+			return false
+		end
+		return Story.Start(player, ...)
+	end
 	Remotes.RequestState.OnServerEvent:Connect(function(player, what)
 		local run = runs[player]
 		if run and what == "DeclineRevive" then

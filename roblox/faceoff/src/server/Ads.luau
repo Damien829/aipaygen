@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Profile = require(script.Parent.Profile)
 local Visuals = require(script.Parent.Visuals)
+local Guard = require(script.Parent.Guard)
 
 local Ads = {}
 
@@ -81,7 +82,11 @@ end
 local busy = {}
 Remotes.WatchAd.OnServerEvent:Connect(function(player)
 	local info = Config.Products[Config.Ads.RewardProduct]
-	if busy[player] or not info or info.Id == 0 then
+	if busy[player] or not info or info.Id == 0 or not Guard.Allow(player, "WatchAd") then
+		return
+	end
+	if Config.Ads.RewardedVideo == false then -- switched off live (LiveConfig "rewardedVideoEnabled")
+		Profile.Toast(player, "Videos are taking a break right now. Try again later!")
 		return
 	end
 	if Profile.GetActivity(player) then

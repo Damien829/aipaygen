@@ -125,3 +125,28 @@ Design, retention and loops: https://www.youtube.com/watch?v=HFcegpPPvpI · http
 UI, monetization and fun: https://create.roblox.com/docs/ui/cross-platform-design · https://create.roblox.com/docs/en-us/production/monetization · https://create.roblox.com/docs/production/monetization/paid-random-items · https://create.roblox.com/docs/creator-rewards · https://devforum.roblox.com/t/3074034 · https://users.cs.northwestern.edu/%7Ehunicke/MDA.pdf · https://archive.org/details/game-feel · https://gamedeveloper.com/marketing/postcard-from-the-gdc-2004-masahiro-sakurai-on-risk-and-reward
 
 Tools: https://www.firecrawl.dev/blog/best-youtube-transcript-extractors · https://pypi.org/project/yt-transcripts · https://github.com/dparedesi/YTScribe
+
+## Dev tools study (what pro Roblox teams use, and what SMASH adopted)
+Sources: Roblox's official Studio guides (analytics, configs, unit tests); create.roblox.com docs (Configs, Experiments,
+AnalyticsService event types); DevForum threads on ProfileStore, Knit, Wally, Blink and Zap; and StyLua, rbxcloud and
+Jest-Lua docs.
+
+**Adopted this round**
+| Practice | Why top teams use it | In SMASH |
+|---|---|---|
+| ConfigService live configs and Experiments | Tune balance, run events and kill switches without republishing; A/B test changes | `src/server/LiveConfig.luau`: 14 keys (Super, stamina, weapons, coin multiplier, video ads). Defaults come from Config.luau |
+| AnalyticsService funnels, economy and custom events | See where players drop off, and where coins come from and go; it also feeds Experiments | `src/server/Analytics.luau`: Coins economy, a 6-step onboarding funnel, a MatchFlow funnel and 3 custom events |
+| Per-player remote rate limits | The standard anti-exploit practice: spam is ignored, not processed | `src/server/Guard.luau`: a token bucket per remote. Every RemoteEvent and RemoteFunction is guarded |
+| Unit tests | Catch data typos and logic bugs before players do | `tests/`: Roblox's built-in harness. 28 tests: Guard, LiveConfig, Format and Config integrity |
+| CI on every push | Lint and build can't silently break | `.github/workflows/smash-ci.yml`: selene plus rojo build, with versions pinned in aftman.toml |
+
+**Considered, not adopted (yet)**
+- **Wally with Trove or Janitor:** worth it once we need outside packages. Today there's no dependency to manage.
+- **ProfileStore:** the community standard for saving. Our session-locked DataService already does the same job, so we won't rewrite it.
+- **Knit:** considered outdated by the community. Plain modules (what we use) are the current advice.
+- **Zap or Blink (typed buffer networking):** for very high remote traffic. Our remotes are small and now rate limited.
+- **StyLua:** a formatter. Adding it would reformat every file in one huge diff, so it can come later.
+- **rbxcloud:** publishes the place from CI. Useful once the game is published and you're comfortable storing an Open Cloud API key as a GitHub secret.
+- **Cmdr:** an admin console. Useful for QA, but it must be locked to your UserId.
+- **MicroProfiler habit:** profile on a real old iPad before each release, not on a PC.
+

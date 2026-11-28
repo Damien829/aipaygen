@@ -10,6 +10,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Npc = require(script.Parent.Npc)
 local Visuals = require(script.Parent.Visuals)
+local Analytics = require(script.Parent.Analytics)
 
 local Profile = {}
 
@@ -132,22 +133,31 @@ function Profile.AddCoins(player, amount)
 	if not data or amount == 0 then
 		return
 	end
+	local before = data.Coins
 	data.Coins = math.max(0, data.Coins + math.floor(amount))
+	if data.Coins > before then
+		Analytics.CoinsEarned(player, data.Coins - before, data.Coins, "Gameplay", "Bonus")
+	elseif data.Coins < before then
+		Analytics.CoinsSpent(player, before - data.Coins, data.Coins, "Gameplay", "Adjust")
+	end
 	Profile.Push(player)
 end
 
-function Profile.Spend(player, amount)
+function Profile.Spend(player, amount, sku)
 	local data = DataService.Get(player)
 	if not data or data.Coins < amount then
 		return false
 	end
 	data.Coins -= amount
+	Analytics.CoinsSpent(player, amount, data.Coins, "Shop", sku or "Shop")
+	Analytics.Onboarding(player, Analytics.Steps.FirstPurchase)
 	Profile.Push(player)
 	return true
 end
 
 function Profile.CoinMult(player)
-	return Profile.HasPass(player, "VIP") and Config.Rewards.VIPCoins or 1
+	-- VIP bonus x the live-ops multiplier (LiveConfig "coinMultiplier", 1 unless an event is on).
+	return (Profile.HasPass(player, "VIP") and Config.Rewards.VIPCoins or 1) * (Config.Rewards.LiveMultiplier or 1)
 end
 
 function Profile.XPMult(player)
@@ -189,6 +199,7 @@ function Profile.GrantPart(player, key, quiet)
 	if DataService.Owns(data, key) then
 		local refund = part.Price or 500
 		data.Coins += refund
+		Analytics.CoinsEarned(player, refund, data.Coins, "Gameplay", "DuplicateRefund")
 		if not quiet then
 			toast(player, "You already had " .. part.Name .. ", so you got " .. Format.Number(refund) .. " coins instead!")
 		end
@@ -298,7 +309,7 @@ function Profile.BuyPart(player, key)
 		toast(player, part.Name .. " can't be bought. Get it from: " .. part.Source)
 		return false
 	end
-	if not Profile.Spend(player, part.Price) then
+	if not Profile.Spend(player, part.Price, "Part_" .. key) then
 		toast(player, "You need " .. Format.Number(part.Price - data.Coins) .. " more coins. Win matches to earn more!")
 		Profile.Offer(player, "Product", "CoinsS", "Short on coins? A Pile of Coins gives 600.")
 		return false
@@ -333,7 +344,7 @@ function Profile.BuyPaint(player, key)
 		toast(player, paint.Name .. " comes from: " .. paint.Source)
 		return false
 	end
-	if not Profile.Spend(player, paint.Price) then
+	if not Profile.Spend(player, paint.Price, "Paint_" .. key) then
 		toast(player, "You need " .. Format.Number(paint.Price - data.Coins) .. " more coins.")
 		return false
 	end
@@ -361,7 +372,7 @@ function Profile.SetStyle(player, key)
 		return false
 	end
 	if price > 0 and not data.Styles[key] then
-		if not Profile.Spend(player, price) then
+		if not Profile.Spend(player, price, "Style_" .. key) then
 			toast(player, "You need " .. Format.Number(price - data.Coins) .. " more coins for that style.")
 			return false
 		end
@@ -403,7 +414,7 @@ function Profile.SetCharacter(player, key)
 	end
 	if not Profile.HasCharacter(data, key) then
 		if def.Unlock == "Coins" then
-			if not Profile.Spend(player, def.Price) then
+			if not Profile.Spend(player, def.Price, "Character_" .. key) then
 				toast(player, "You need " .. Format.Number(def.Price - data.Coins) .. " more coins for " .. def.Name .. ".")
 				return false
 			end
@@ -460,6 +471,7 @@ local function grantStarReward(player, tier)
 	local data = DataService.Get(player)
 	if reward.Coins then
 		data.Coins += reward.Coins
+		Analytics.CoinsEarned(player, reward.Coins, data.Coins, "Gameplay", "StarRoad")
 	end
 	if reward.Part then
 		Profile.GrantPart(player, reward.Part)
@@ -487,6 +499,7 @@ function Profile.AddXP(player, amount)
 		while data.StarOverflow >= Config.StarOverflowXP do
 			data.StarOverflow -= Config.StarOverflowXP
 			data.Coins += Config.StarOverflowCoins
+			Analytics.CoinsEarned(player, Config.StarOverflowCoins, data.Coins, "Gameplay", "StarRoadBonus")
 			toast(player, "Star Road bonus: +" .. Config.StarOverflowCoins .. " coins!", GOLD)
 		end
 		Profile.Push(player)
@@ -534,6 +547,7 @@ function Profile.ClaimDaily(player)
 	local reward = Config.Daily[index]
 	local coins = math.floor(reward.Coins * Profile.CoinMult(player))
 	data.Coins += coins
+	Analytics.CoinsEarned(player, coins, data.Coins, "TimedReward", "DailyChest")
 	if reward.XP then
 		Profile.AddXP(player, reward.XP)
 	end
@@ -603,6 +617,7 @@ function Profile.ClaimQuest(player, index)
 	q.Claimed = true
 	local coins = math.floor(def.Coins * Profile.CoinMult(player))
 	data.Coins += coins
+	Analytics.CoinsEarned(player, coins, data.Coins, "Gameplay", "Quest")
 	Profile.AddXP(player, def.XP)
 	toast(player, "+" .. coins .. " coins and Star XP!", GOLD)
 	Profile.Push(player)
@@ -645,6 +660,7 @@ function Profile.MatchResult(player, r)
 	data.KOs += r.KOs
 	coins = math.floor(coins * (1 + streakBonus) * Profile.CoinMult(player))
 	data.Coins += coins
+	Analytics.CoinsEarned(player, coins, data.Coins, "Gameplay", "Match")
 
 	local trophyDelta = 0
 	local oldRank = Config.RankFor(data.Trophies)
@@ -697,6 +713,7 @@ function Profile.StoryResult(player, chapterIndex)
 	local xp = first and chapter.XP or Config.StoryReplayXP
 	coins = math.floor(coins * Profile.CoinMult(player))
 	data.Coins += coins
+	Analytics.CoinsEarned(player, coins, data.Coins, "Gameplay", "Story")
 	if first then
 		data.StoryCleared = chapterIndex
 		Profile.GrantPart(player, chapter.Reward)
