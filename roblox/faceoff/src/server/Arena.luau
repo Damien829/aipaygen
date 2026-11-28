@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Movers = require(ReplicatedStorage.Shared.Movers)
 local Ads = require(script.Parent.Ads)
 local Stages = require(script.Parent.Stages)
 local Visuals = require(script.Parent.Visuals)
@@ -128,8 +129,9 @@ function Arena.Build(slot, themeKey)
 
 	-- Soft platforms (jump up through them, hold S to drop)
 	local soft = {}
-	for _, spec in theme.Platforms do
+	for index, spec in theme.Platforms do
 		local x, h, w = spec[1], spec[2], spec[3]
+		local trim = {} -- beams / glow strip that travel with the platform
 		local plat = P({
 			Name = "SoftPlatform",
 			Size = Vector3.new(w, 1.2, 10),
@@ -141,10 +143,22 @@ function Arena.Build(slot, themeKey)
 		if real then
 			-- Support beams under the platform instead of a glowing strip.
 			for _, side in { -1, 1 } do
-				P({ Size = Vector3.new(0.6, 0.6, 9.6), CFrame = CFrame.new(origin + Vector3.new(x + side * (w / 2 - 0.8), h - 1.5, 0)), Color = Color3.fromRGB(50, 50, 55), Material = Enum.Material.Metal, CanCollide = false, Parent = model })
+				table.insert(trim, P({ Size = Vector3.new(0.6, 0.6, 9.6), CFrame = CFrame.new(origin + Vector3.new(x + side * (w / 2 - 0.8), h - 1.5, 0)), Color = Color3.fromRGB(50, 50, 55), Material = Enum.Material.Metal, CanCollide = false, Parent = model }))
 			end
 		else
-			P({ Size = Vector3.new(w, 0.3, 10.2), CFrame = CFrame.new(origin + Vector3.new(x, h - 1.2, 0)), Color = theme.Accent, Material = Enum.Material.Neon, CanCollide = false, Parent = model })
+			table.insert(trim, P({ Size = Vector3.new(w, 0.3, 10.2), CFrame = CFrame.new(origin + Vector3.new(x, h - 1.2, 0)), Color = theme.Accent, Material = Enum.Material.Neon, CanCollide = false, Parent = model }))
+		end
+		-- Every platform moves: the middle/top one glides side to side, the side ones bob up and down
+		-- (out of step with each other), so the stage keeps changing like a real platform fighter.
+		local axis, amplitude, period, phase
+		if math.abs(x) < 4 then
+			axis, amplitude, period, phase = Vector3.new(1, 0, 0), 9, 8, 0
+		else
+			axis, amplitude, period, phase = Vector3.new(0, 1, 0), 3.5, 5.5, (x > 0 and math.pi or 0) + index * 0.3
+		end
+		Movers.Setup(plat, axis, amplitude, period, phase)
+		for _, part in trim do
+			Movers.Setup(part, axis, amplitude, period, phase)
 		end
 		CollectionService:AddTag(plat, "SoftPlatform")
 		plat.CollisionGroup = "SoftPlatform"

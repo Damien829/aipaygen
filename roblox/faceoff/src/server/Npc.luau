@@ -386,8 +386,9 @@ function Npc.StartAI(rec)
 			if grounded then
 				airJumps = Combat.LegStats(rec).AirJumps
 			end
-			-- One-way platforms for bots: pass through while rising or dropping, solid when landing.
-			setGhost(root.AssemblyLinearVelocity.Y > 1 or t < dropUntil)
+			-- One-way platforms for bots: pass through while jumping up or dropping, solid when landing.
+			-- (Standing on a rising moving platform also moves you up, so only count rising in the air.)
+			setGhost((not grounded and root.AssemblyLinearVelocity.Y > 1) or t < dropUntil)
 
 			-- Off the stage: head back and jump.
 			local offX = pos.X - ctx.Origin.X

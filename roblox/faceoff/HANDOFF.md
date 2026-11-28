@@ -202,6 +202,19 @@ Rojo syncs the change while it's connected. Anything left at `Id = 0` shows "Not
     its last use, and you drop it when you're KO'd. Bots grab weapons too.
   - Try them on the **weapon rack** in the Training Grounds (each weapon comes back 4 seconds after it's taken).
 
+## Getting back to the stage, moving platforms, camera
+- **Double jump and recovery (like Smash):**
+  - Press jump again in the air to double jump.
+  - Getting hit gives your air jumps back.
+  - Off the side of the stage, jumps are stronger and steer you home by themselves.
+  - Once you're out of air jumps, you still get one big **recovery leap**.
+  - Reaching just under the stage edge grabs the ledge and pops you up onto the stage.
+  - A yellow "⬆ JUMP to get back!" hint shows while you're off the stage.
+- **Moving platforms:** on every map, the middle/top platform glides side to side and the side platforms bob up and
+  down. You ride them, and bots stand on them too. They're timed by the server clock, so everyone sees the same thing.
+- **Calmer camera:** smaller angle changes every 14 seconds. It zooms only when the fight really spreads out, pushes
+  in only on huge hits (at most every 1.5 seconds), and shakes about half as much.
+
 ## Pro tools (live tuning, analytics, tests, CI)
 - **Live configs:** Creator Hub > your experience > **Configs**. Add a key with the exact name, use the same type
   (number or true/false), then click **Publish**. Running servers pick it up within about 5 minutes, with no

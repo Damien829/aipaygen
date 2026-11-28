@@ -59,6 +59,35 @@ local wasGrounded = true
 local pendingAttack = nil -- { Kind, At } buffered input
 local controllingJumps = false
 local touchJumpHeld = false -- our on-screen Jump button is being held (full hop)
+local recoveryUsed = false -- the one off-stage recovery leap (refreshed on landing or when hit)
+
+-- Off the side of the stage and not above it: the moment to recover (Smash-style).
+local function offStage(root)
+	if not match or not match.Origin then
+		return false
+	end
+	local o = match.Origin
+	local half = match.StageHalf or 30
+	return math.abs(root.Position.X - o.X) > half - 0.5 and root.Position.Y < o.Y + 8
+end
+
+-- "JUMP to get back!" hint while you're off the stage and still have a jump left.
+local hintGui = Instance.new("ScreenGui")
+hintGui.Name = "MixRecoveryHint"
+hintGui.ResetOnSpawn = false
+hintGui.Parent = player:WaitForChild("PlayerGui")
+local recoveryHint = Instance.new("TextLabel")
+recoveryHint.AnchorPoint = Vector2.new(0.5, 0.5)
+recoveryHint.Position = UDim2.fromScale(0.5, 0.62)
+recoveryHint.Size = UDim2.fromOffset(420, 54)
+recoveryHint.BackgroundTransparency = 1
+recoveryHint.Font = Enum.Font.GothamBlack
+recoveryHint.TextScaled = true
+recoveryHint.Text = "⬆ JUMP to get back!"
+recoveryHint.TextColor3 = Color3.fromRGB(255, 230, 90)
+recoveryHint.TextStrokeTransparency = 0
+recoveryHint.Visible = false
+recoveryHint.Parent = hintGui
 
 -- Local animation cues for our own character (jump squat, skid, flip) go to Animate.client.
 local localAnim = Instance.new("BindableEvent")
@@ -171,6 +200,7 @@ Remotes.Match.OnClientEvent:Connect(function(state)
 		arenaLight(match.Light)
 		if director then
 			director.Focus = nil
+			director.DistTarget = nil
 			director.AngleIndex = 1
 			director.NextAngle = os.clock() + 6.5
 		end
@@ -197,6 +227,10 @@ Remotes.Knockback.OnClientEvent:Connect(function(velocity, stun, flinch)
 	local token = {}
 	stunToken = token
 	stunUntil = os.clock() + stun
+	-- Getting hit gives your air jumps and recovery back (like Smash), so you can always try to get home.
+	local character = player.Character
+	airJumpsLeft = character and character:GetAttribute("AirJumps") or 1
+	recoveryUsed = false
 	if flinch then
 		-- Small hit: stay on your feet and slide back a little.
 		flinchVelocity = Vector3.new(velocity.X, 0, velocity.Z)
@@ -216,7 +250,7 @@ Remotes.Knockback.OnClientEvent:Connect(function(velocity, stun, flinch)
 	dashUntil = 0
 	humanoid.PlatformStand = true
 	root.AssemblyLinearVelocity = velocity
-	shake = math.max(shake, math.clamp(velocity.Magnitude / 120, 0.2, 1.2))
+	shake = math.max(shake, math.clamp(velocity.Magnitude / 160, 0.15, 0.6))
 	task.delay(stun, function()
 		if stunToken == token and humanoid.Parent then
 			humanoid.PlatformStand = false
@@ -249,10 +283,10 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 	elseif msg.Type == "Hit" then
 		local character = player.Character
 		if character and (msg.Attacker == character or msg.Victim == character) then
-			shake = math.max(shake, math.clamp(msg.Power / 160, 0.15, 0.8))
+			shake = math.max(shake, math.clamp(msg.Power / 220, 0.1, 0.45))
 		end
 	elseif msg.Type == "KO" then
-		shake = math.max(shake, 1)
+		shake = math.max(shake, 0.5)
 	elseif msg.Type == "LookAt" and not match then
 		-- Point the camera where we were sent (Roblox keeps the old camera direction after a teleport).
 		local camera = Workspace.CurrentCamera
@@ -379,10 +413,21 @@ local function onJump()
 		return
 	end
 	freshJumpPress = false
-	if now - lastGroundJump < 0.18 or now - lastAirJump < 0.2 or airJumpsLeft <= 0 then
+	if now - lastGroundJump < 0.18 or now - lastAirJump < 0.2 then
 		return
 	end
-	airJumpsLeft -= 1
+	local recovering = offStage(root)
+	local leap = false
+	if airJumpsLeft <= 0 then
+		-- Out of air jumps but off the stage: one big recovery leap back toward home.
+		if not recovering or recoveryUsed then
+			return
+		end
+		recoveryUsed = true
+		leap = true
+	else
+		airJumpsLeft -= 1
+	end
 	lastAirJump = now
 	fastFalling = false
 	local move = humanoid.MoveDirection
@@ -397,7 +442,19 @@ local function onJump()
 	-- Each extra jump is a bit lower than the last (like Smash), always from a clean start.
 	local used = (character:GetAttribute("AirJumps") or 1) - airJumpsLeft
 	local power = jumpPower * math.max(0.75, 1 - (used - 1) * 0.08)
-	if character:GetAttribute("AirDash") then
+	if recovering then
+		-- Off the stage: jumps are stronger and, with no stick input, steer you back toward the stage.
+		power *= leap and 1.45 or 1.25
+		local home = match.Origin.X - root.Position.X >= 0 and 1 or -1
+		if math.abs(move.X) < 0.2 or (move.X > 0) ~= (home > 0) and leap then
+			move = Vector3.new(home, 0, 0)
+		end
+	end
+	if leap then
+		local newVx = move.X * runSpeed * 1.2
+		root.AssemblyLinearVelocity = Vector3.new(newVx, power, 0)
+		vx = newVx
+	elseif character:GetAttribute("AirDash") then
 		local dir = move.Magnitude > 0.1 and move.Unit or Vector3.new(root.CFrame.LookVector.X, 0, match and 0 or root.CFrame.LookVector.Z)
 		if dir.Magnitude > 0.01 then
 			dir = dir.Unit
@@ -428,6 +485,7 @@ local function hookCharacter(character)
 	humanoid.StateChanged:Connect(function(_, new)
 		if new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running then
 			airJumpsLeft = character:GetAttribute("AirJumps") or 1
+			recoveryUsed = false
 		elseif new == Enum.HumanoidStateType.Jumping then
 			lastGroundJump = os.clock()
 		end
@@ -441,13 +499,24 @@ if player.Character then
 	task.spawn(hookCharacter, player.Character)
 end
 
+-- Moving platforms: this client moves them itself every frame, before physics, timed by the server clock
+-- (smooth on screen, and your character rides them; the server runs the same math for bots).
+local Movers = require(ReplicatedStorage.Shared.Movers)
+RunService.PreSimulation:Connect(function()
+	if match then
+		Movers.Step(Workspace:GetServerTimeNow())
+	end
+end)
+
 -- Per-frame movement (runs right after Roblox's own controls so it can override them) ---------------------------
 local function softPlatforms(root, humanoid, dropping)
 	local feet = root.Position.Y - humanoid.HipHeight - root.Size.Y / 2
-	local rising = root.AssemblyLinearVelocity.Y > 2 -- jumping up through it
+	local vy = root.AssemblyLinearVelocity.Y
 	for _, plat in CollectionService:GetTagged("SoftPlatform") do
 		local top = plat.Position.Y + plat.Size.Y / 2
-		plat.CanCollide = not dropping and not rising and feet >= top - 0.7
+		-- Jumping up through it = rising faster than the platform itself (a rising platform carries you).
+		local rising = vy > plat.AssemblyLinearVelocity.Y + 2
+		plat.CanCollide = not dropping and not rising and feet >= top - 0.9
 	end
 end
 
@@ -598,6 +667,26 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 			root.AssemblyLinearVelocity = Vector3.new(v.X, v.Y, 0)
 		end
 		softPlatforms(root, humanoid, mv.Z > 0.6)
+		-- Ledge grab: rising (or barely falling) just under the stage corner pops you up onto the edge,
+		-- so a recovery that's a little short still makes it home.
+		if not stunned and not grounded and match.Origin then
+			local o = match.Origin
+			local half = match.StageHalf or 30
+			local side = root.Position.X >= o.X and 1 or -1
+			local outside = math.abs(root.Position.X - o.X) - half
+			local feet = root.Position.Y - humanoid.HipHeight - root.Size.Y / 2
+			if outside > -1 and outside < 3.5 and feet < o.Y and feet > o.Y - 5 and root.AssemblyLinearVelocity.Y > -25 then
+				root.CFrame = CFrame.new(o.X + side * (half - 1.5), o.Y + humanoid.HipHeight + root.Size.Y / 2 + 0.3, root.Position.Z) * (root.CFrame - root.CFrame.Position)
+				root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+				vx = 0
+				airJumpsLeft = character:GetAttribute("AirJumps") or 1
+				recoveryUsed = false
+				localAnim:Fire(character, "Land")
+			end
+		end
+		recoveryHint.Visible = (not stunned) and offStage(root) and (airJumpsLeft > 0 or not recoveryUsed)
+	else
+		recoveryHint.Visible = false
 	end
 	if now < dashUntil and not stunned and not parked then
 		local v = root.AssemblyLinearVelocity
@@ -615,8 +704,8 @@ end)
 -- Director camera (Street Fighter x Smash): frames every fighter with margins, slowly swaps between a
 -- flat side view and 3/4 angles, punches in on big hits, holds a close-up on KOs, focuses the attacker
 -- during a Super, and sweeps in from a wide shot during the countdown. ------------------------------------
-local ANGLES = { 0, 9, 0, -9 } -- degrees of yaw around the stage; 0 = pure side view (kept small so the fight stays readable)
-local ANGLE_HOLD = 6.5 -- seconds on each angle
+local ANGLES = { 0, 6, 0, -6 } -- degrees of yaw around the stage; 0 = pure side view (kept small so the fight stays readable)
+local ANGLE_HOLD = 14 -- seconds on each angle (slow, so the view never feels jumpy)
 local cam = {
 	Focus = nil,
 	Dist = 50,
@@ -634,16 +723,10 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		return
 	end
 	local now = os.clock()
-	if msg.Type == "Hit" and (msg.Power or 0) >= 85 and msg.Position then
-		-- Big launch: a quick punch-in toward the hit.
-		cam.Punch = { Until = now + 0.32, Start = now, Point = msg.Position, Strength = math.clamp((msg.Power - 70) / 120, 0.15, 0.4) }
-	elseif msg.Type == "KO" and msg.Position then
-		-- KO: hold a close-up on where they flew out, drifting slowly (a slow-motion feel).
-		-- A KO jolts the camera toward the side they flew out, but keeps the fighters framed.
-		local o = match.Origin
-		local half = match.StageHalf or 30
-		local p = Vector3.new(math.clamp(msg.Position.X, o.X - half, o.X + half), o.Y + 6, match.PlaneZ)
-		cam.Punch = { Until = now + 0.5, Start = now, Point = p, Strength = 0.22 }
+	if msg.Type == "Hit" and (msg.Power or 0) >= 120 and msg.Position and now - (cam.LastPunch or 0) > 1.5 then
+		-- Only the really big launches get a gentle push-in (at most one every 1.5s, so it never feels jumpy).
+		cam.LastPunch = now
+		cam.Punch = { Until = now + 0.6, Start = now, Point = msg.Position, Strength = math.clamp((msg.Power - 100) / 300, 0.06, 0.14) }
 	elseif msg.Type == "Super" and msg.Model then
 		local root = msg.Model:FindFirstChild("HumanoidRootPart")
 		if root then
@@ -694,6 +777,12 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 	local halfH = (maxY - minY) / 2 + 6
 	local fit = math.max(halfW / math.tan(hfov / 2), halfH / math.tan(vfov / 2))
 	local dist = math.clamp(fit, 26, 70)
+	-- Zoom only when the framing really needs it (small changes are ignored), so the camera doesn't breathe in
+	-- and out with every step.
+	if not cam.DistTarget or dist > cam.DistTarget + 1 or dist < cam.DistTarget - 6 then
+		cam.DistTarget = dist
+	end
+	dist = cam.DistTarget
 	-- The focus never leaves the stage area, even when someone is flying toward a blast zone.
 	local half = (match.StageHalf or 30) + 14
 	local focus = Vector3.new(
@@ -708,7 +797,7 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 		cam.NextAngle = now + ANGLE_HOLD
 	end
 	local yaw = ANGLES[cam.AngleIndex]
-	local blend = 1 - math.exp(-dt * 4)
+	local blend = 1 - math.exp(-dt * 2.2) -- calm follow
 
 	-- Countdown: start wide and high, sweep in to the fight framing.
 	if match.Phase == "Countdown" then
@@ -735,7 +824,7 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 				c.Point = c.Follow.Position + Vector3.new(0, 1.5, 0)
 			end
 			focus, dist, yaw = c.Point, c.Dist, c.Yaw
-			blend = 1 - math.exp(-dt * 9)
+			blend = 1 - math.exp(-dt * 5)
 		else
 			cam.Close = nil
 		end
@@ -745,7 +834,7 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 			local k = math.sin(math.clamp((now - p.Start) / (p.Until - p.Start), 0, 1) * math.pi)
 			dist *= 1 - p.Strength * k
 			focus = focus:Lerp(Vector3.new(p.Point.X, p.Point.Y, match.PlaneZ), 0.4 * k)
-			blend = 1 - math.exp(-dt * 14)
+			blend = 1 - math.exp(-dt * 4)
 		else
 			cam.Punch = nil
 		end
@@ -755,8 +844,10 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 		cam.Focus, cam.Dist, cam.Yaw = focus, dist, yaw
 	end
 	cam.Focus = cam.Focus:Lerp(focus, blend)
-	cam.Dist += (dist - cam.Dist) * blend
-	cam.Yaw += (yaw - cam.Yaw) * (1 - math.exp(-dt * 1.6)) -- angle glides slowly, like a crane
+	-- Zoom out a bit faster than in (so nobody leaves the screen), both smooth.
+	local zoomRate = dist > cam.Dist and 2.4 or 1.1
+	cam.Dist += (dist - cam.Dist) * (cam.Close and blend or (1 - math.exp(-dt * zoomRate)))
+	cam.Yaw += (yaw - cam.Yaw) * (1 - math.exp(-dt * 0.5)) -- angle glides very slowly, like a crane
 	if cam.Close or match.Phase == "Countdown" then
 		cam.Yaw += (yaw - cam.Yaw) * blend
 	end
@@ -765,7 +856,7 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 	local cf = CFrame.lookAt(position, cam.Focus)
 	if shake > 0 then
 		shake = math.max(0, shake - dt * 3)
-		local s = shake * 0.6
+		local s = shake * 0.3
 		cf = cf * CFrame.new((math.random() - 0.5) * s, (math.random() - 0.5) * s, 0)
 	end
 	camera.CFrame = cf
