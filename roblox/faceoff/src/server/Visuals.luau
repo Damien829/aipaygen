@@ -57,6 +57,12 @@ local function makePiece(spec, paintKey, scale)
 	piece.Name = "MixPiece"
 	piece.Shape = SHAPES[spec.Shape] or Enum.PartType.Block
 	piece.Size = spec.Size * scale
+	if spec.Shape == "Egg" then
+		-- A smooth rounded shape of any proportions (ellipsoid): padded gloves, pincers, nose cones.
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = piece
+	end
 	piece.CanCollide = false
 	piece.CanQuery = false
 	piece.CanTouch = false

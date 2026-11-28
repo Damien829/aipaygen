@@ -88,6 +88,7 @@ function Match.Broadcast(ctx)
 		Mode = ctx.Mode,
 		Ranked = ctx.Ranked,
 		Arena = ctx.Name,
+		Light = ctx.Light,
 		Origin = ctx.Origin,
 		PlaneZ = ctx.PlaneZ,
 		StageHalf = ctx.StageHalf,

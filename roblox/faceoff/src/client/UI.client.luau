@@ -678,7 +678,7 @@ do
 	local lines = {
 		"<b>1. MIX YOUR FIGHTER</b>\nYour <font color='#FFD23C'>HEAD</font> gives your special (Q). Your <font color='#FF6A6A'>ARMS</font> give your heavy attack (E). Your <font color='#6AD2FF'>LEGS</font> set your speed, jumps and weight. Every part works with every other part!",
 		"<b>2. SMASH THEM OFF THE STAGE</b>\nHits add damage %. The higher someone's %, the farther they fly. Knock them past the glowing blast walls to take one of their 3 lives.",
-		"<b>3. CONTROLS</b>\nA / D or the thumbstick: move · Space: jump (and air jumps) · Hold S: drop through platforms\nClick: Jab · E: Heavy · Q: Special · F: Dodge (you can't be hit while dodging) · R: use things in the lobby",
+		"<b>3. CONTROLS</b>\nA / D or the thumbstick: move · Space: jump (and air jumps) · Hold S: drop through platforms\nClick: Jab · E: Heavy · Q: Special · F: Dodge (you can't be hit while dodging) · R: SUPER when your orange meter is full (it fills as you hit and get hit). Attacks and dodges use your green STAMINA bar: run it dry and you're winded for a second · R: use things in the lobby",
 		"<b>4. BATTLE</b>\nStand on the red pad for 1v1 Ranked, or the blue pad for Free-for-All (up to 4). Waiting alone? A bot joins after a few seconds (bot matches give less and no trophies).",
 		"<b>5. GET NEW PARTS</b>\nBuy them with coins at the Part Forge, win them from Story bosses, or reach them on the free Star Road.",
 		"<b>6. COME BACK DAILY</b>\nDaily chest streak (7-day cycle), 3 new quests each day, and win streaks give up to +50% coins.",
@@ -1248,8 +1248,39 @@ local splash = label({ Size = UDim2.fromOffset(700, 120), AnchorPoint = Vector2.
 local cardsRow = new("Frame", { Size = UDim2.new(1, -20, 0, 96), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), BackgroundTransparency = 1, Parent = hud }, {
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
 })
-local hint = label({ Size = UDim2.fromOffset(700, 20), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -112), Text = "Click jab · E heavy · Q special · F dodge · Space jump · S drop", TextSize = 14, TextColor3 = Color3.fromRGB(220, 220, 240), TextStrokeTransparency = 0.4, Parent = hud })
+local hint = label({ Size = UDim2.fromOffset(700, 20), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -112), Text = "Click jab · E heavy · Q special · R super · F dodge · Space jump · S drop", TextSize = 14, TextColor3 = Color3.fromRGB(220, 220, 240), TextStrokeTransparency = 0.4, Parent = hud })
 local cards = {} -- { Model, Percent, Stocks, Frame }
+
+-- 1v1 versus bars (Street Fighter style): you on the left, the opponent on the right, with a
+-- damage bar that fills red as their % climbs, stocks and the Super meter under each bar.
+local versus = new("Frame", { Size = UDim2.new(1, 0, 0, 110), BackgroundTransparency = 1, Visible = false, Parent = hud })
+local roundLabel = label({ Size = UDim2.fromOffset(500, 50), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.26), Text = "", TextSize = 46, TextColor3 = WHITE, TextStrokeTransparency = 0, Parent = hud })
+local flashFrame = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, ZIndex = 50, Parent = hud })
+local function versusSide(right)
+	local anchor = right and Vector2.new(1, 0) or Vector2.new(0, 0)
+	local pos = right and UDim2.new(1, -16, 0, 12) or UDim2.fromOffset(16, 12)
+	local align = right and Enum.TextXAlignment.Right or Enum.TextXAlignment.Left
+	local root = new("Frame", { Size = UDim2.new(0.38, 0, 0, 112), AnchorPoint = anchor, Position = pos, BackgroundTransparency = 1, Parent = versus })
+	local name = label({ Size = UDim2.new(1, 0, 0, 22), Text = "", TextSize = 20, TextXAlignment = align, TextStrokeTransparency = 0.3, Parent = root })
+	local track = new("Frame", { Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, 24), BackgroundColor3 = Color3.fromRGB(20, 22, 30), BackgroundTransparency = 0.1, Parent = root }, {
+		corner(6),
+		stroke(Color3.new(1, 1, 1), 2),
+	})
+	local fill = new("Frame", { Size = UDim2.fromScale(0, 1), AnchorPoint = anchor, Position = right and UDim2.fromScale(1, 0) or UDim2.fromScale(0, 0), BackgroundColor3 = GOLD, BorderSizePixel = 0, Parent = track }, {
+		corner(6),
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)) }),
+	})
+	local staminaTrack = new("Frame", { Size = UDim2.new(0.7, 0, 0, 7), AnchorPoint = anchor, Position = UDim2.new(right and 1 or 0, 0, 0, 53), BackgroundColor3 = Color3.fromRGB(25, 30, 40), Parent = root }, { corner(3) })
+	local stamina = new("Frame", { Size = UDim2.fromScale(1, 1), AnchorPoint = anchor, Position = right and UDim2.fromScale(1, 0) or UDim2.fromScale(0, 0), BackgroundColor3 = Color3.fromRGB(80, 220, 140), BorderSizePixel = 0, Parent = staminaTrack }, { corner(3) })
+	local percent = label({ Size = UDim2.fromOffset(120, 40), AnchorPoint = anchor, Position = UDim2.new(right and 1 or 0, 0, 0, 60), Text = "0%", TextSize = 36, TextXAlignment = align, TextStrokeTransparency = 0.2, Parent = root })
+	local stocks = label({ Size = UDim2.fromOffset(120, 22), AnchorPoint = anchor, Position = UDim2.new(right and 1 or 0, right and -124 or 124, 0, 68), Text = "", TextSize = 20, TextColor3 = GOLD, TextXAlignment = align, Parent = root })
+	local superTrack = new("Frame", { Size = UDim2.new(0.55, 0, 0, 10), AnchorPoint = anchor, Position = UDim2.new(right and 1 or 0, 0, 0, 100), BackgroundColor3 = Color3.fromRGB(30, 30, 40), Parent = root }, { corner(5) })
+	local superFill = new("Frame", { Size = UDim2.fromScale(0, 1), AnchorPoint = anchor, Position = right and UDim2.fromScale(1, 0) or UDim2.fromScale(0, 0), BackgroundColor3 = Color3.fromRGB(255, 150, 30), BorderSizePixel = 0, Parent = superTrack }, { corner(5) })
+	local superText = label({ Size = UDim2.fromOffset(110, 14), AnchorPoint = anchor, Position = UDim2.new(right and 0.45 or 0.55, right and -6 or 6, 0, 98), Text = "SUPER", TextSize = 12, TextColor3 = Color3.fromRGB(255, 180, 80), TextXAlignment = align, Parent = root })
+	return { Name = name, Fill = fill, Percent = percent, Stocks = stocks, Super = superFill, SuperText = superText, Stamina = stamina }
+end
+local vsLeft, vsRight = versusSide(false), versusSide(true)
+local vsModels = {}
 
 local splashToken = 0
 local function showSplash(text, color)
@@ -1271,7 +1302,25 @@ end
 local function rebuildCards()
 	clear(cardsRow)
 	cards = {}
+	versus.Visible = false
 	if not match then
+		return
+	end
+	if #match.Fighters == 2 then
+		-- 1v1: versus bars along the top instead of cards along the bottom.
+		local a, b = match.Fighters[1], match.Fighters[2]
+		if b.Model ~= nil and b.Model == player.Character then
+			a, b = b, a
+		end
+		versus.Visible = true
+		vsModels = { { Side = vsLeft, F = a }, { Side = vsRight, F = b } }
+		for _, v in vsModels do
+			local f = v.F
+			local isMe = f.Model ~= nil and f.Model == player.Character
+			v.Side.Name.Text = (isMe and "YOU \u{00B7} " or "") .. string.upper(f.Name)
+			v.Side.Name.TextColor3 = isMe and GREEN:Lerp(WHITE, 0.3) or (f.Boss and RED:Lerp(WHITE, 0.3) or WHITE)
+			v.Side.Stocks.Text = f.Out and "OUT" or (string.rep("\u{25CF}", math.max(0, f.Stocks)) .. string.rep("\u{25CB}", math.max(0, (f.MaxStocks or 3) - f.Stocks)))
+		end
 		return
 	end
 	for i, f in match.Fighters do
@@ -1280,12 +1329,19 @@ local function rebuildCards()
 		end
 		local isMe = f.Model ~= nil and f.Model == player.Character
 		local color = isMe and GREEN or (f.Boss and RED or (f.Hero and ACCENT or GRAY))
-		local frame = new("Frame", { Size = UDim2.fromOffset(f.Boss and 200 or 150, 90), BackgroundColor3 = BG, BackgroundTransparency = f.Out and 0.6 or 0.1, LayoutOrder = i, Parent = cardsRow }, { corner(12), stroke(color, isMe and 3 or 2) })
+		local frame = new("Frame", { Size = UDim2.fromOffset(f.Boss and 200 or 150, 96), BackgroundColor3 = BG, BackgroundTransparency = f.Out and 0.6 or 0.1, LayoutOrder = i, Parent = cardsRow }, { corner(12), stroke(color, isMe and 3 or 2) })
 		label({ Size = UDim2.new(1, -10, 0, 20), Position = UDim2.fromOffset(5, 4), Text = (isMe and "YOU" or f.Name), TextSize = 15, TextColor3 = color:Lerp(WHITE, 0.4), TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame })
 		local percent = label({ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 22), Text = "0%", TextSize = 40, TextStrokeTransparency = 0.3, Parent = frame })
 		local stocks = string.rep("●", math.max(0, f.Stocks)) .. string.rep("○", math.max(0, (f.MaxStocks or 3) - f.Stocks))
 		label({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -24), Text = f.Out and "OUT" or stocks, TextSize = 18, TextColor3 = f.Out and RED or GOLD, Parent = frame })
-		table.insert(cards, { Model = f.Model, Percent = percent, Out = f.Out })
+		local meter, stam = nil, nil
+		if isMe then
+			local track = new("Frame", { Size = UDim2.new(1, -16, 0, 5), Position = UDim2.new(0, 8, 1, -6), BackgroundColor3 = Color3.fromRGB(40, 40, 50), BorderSizePixel = 0, Parent = frame }, { corner(3) })
+			meter = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(255, 150, 30), BorderSizePixel = 0, Parent = track }, { corner(3) })
+			local stamTrack = new("Frame", { Size = UDim2.new(1, -16, 0, 4), Position = UDim2.new(0, 8, 1, -12), BackgroundColor3 = Color3.fromRGB(40, 40, 50), BorderSizePixel = 0, Parent = frame }, { corner(2) })
+			stam = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(80, 220, 140), BorderSizePixel = 0, Parent = stamTrack }, { corner(2) })
+		end
+		table.insert(cards, { Model = f.Model, Percent = percent, Out = f.Out, Meter = meter, Stam = stam })
 	end
 end
 
@@ -1304,13 +1360,45 @@ RunService.RenderStepped:Connect(function()
 				local damage = c.Model:GetAttribute("Damage") or 0
 				c.Percent.Text = math.floor(damage) .. "%"
 				c.Percent.TextColor3 = percentColor(damage)
+				if c.Meter then
+					c.Meter.Size = UDim2.fromScale(math.clamp((c.Model:GetAttribute("Super") or 0) / Config.Fight.SuperMax, 0, 1), 1)
+					local stam = math.clamp((c.Model:GetAttribute("Stamina") or Config.Fight.StaminaMax) / Config.Fight.StaminaMax, 0, 1)
+					c.Stam.Size = UDim2.fromScale(stam, 1)
+					c.Stam.BackgroundColor3 = c.Model:GetAttribute("Winded") and RED or Color3.fromRGB(80, 220, 140)
+				end
+			end
+		end
+		if versus.Visible then
+			for _, v in vsModels do
+				local model = v.F.Model
+				if model and model.Parent then
+					local damage = model:GetAttribute("Damage") or 0
+					local meter = (model:GetAttribute("Super") or 0) / Config.Fight.SuperMax
+					local side = v.Side
+					side.Percent.Text = math.floor(damage) .. "%"
+					side.Percent.TextColor3 = percentColor(damage)
+					-- The bar fills as damage climbs toward KO range (150%).
+					local target = math.clamp(damage / 150, 0, 1)
+					local current = side.Fill.Size.X.Scale
+					side.Fill.Size = UDim2.fromScale(current + (target - current) * 0.15, 1)
+					side.Fill.BackgroundColor3 = percentColor(damage)
+					side.Super.Size = UDim2.fromScale(math.clamp(meter, 0, 1), 1)
+					local stam = math.clamp((model:GetAttribute("Stamina") or Config.Fight.StaminaMax) / Config.Fight.StaminaMax, 0, 1)
+					side.Stamina.Size = UDim2.fromScale(stam, 1)
+					side.Stamina.BackgroundColor3 = model:GetAttribute("Winded") and RED or (stam < 0.3 and GOLD or Color3.fromRGB(80, 220, 140))
+					local ready = meter >= 1
+					side.SuperText.Text = ready and "SUPER READY! (R)" or "SUPER"
+					side.SuperText.TextTransparency = ready and (0.5 + math.sin(os.clock() * 10) * 0.5) or 0
+				end
 			end
 		end
 		local left = (match.EndsAt or 0) - serverNow()
 		if match.Phase == "Countdown" then
 			bigLabel.Text = left > 0 and tostring(math.ceil(left)) or ""
+			roundLabel.Text = left > 0 and (match.Kind == "Story" and "BOSS BATTLE" or "ROUND 1") or ""
 			timerLabel.Text = ""
 		elseif match.Phase == "Fight" then
+			roundLabel.Text = ""
 			timerLabel.Text = match.Kind == "Match" and Format.Time(left) or ""
 		else
 			timerLabel.Text = ""
@@ -1401,6 +1489,7 @@ Remotes.Match.OnClientEvent:Connect(function(payload)
 	savingOff.Visible = (state and state.SavingOff and not match) or false
 	if not match then
 		bigLabel.Text = ""
+		roundLabel.Text = ""
 		revive.Visible = false
 		if dialogueLines then
 			finishDialogue()
@@ -1443,6 +1532,13 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		feedLine("💥 " .. msg.Name .. " got KO'd!" .. ((msg.Left or 0) > 0 and (" (" .. msg.Left .. " lives left)") or " OUT!"), Color3.fromRGB(255, 170, 90))
 	elseif t == "Winner" then
 		showSplash("GAME!", GOLD)
+	elseif t == "Super" and match then
+		-- Super cinematic: white flash, the move's name slams in.
+		flashFrame.BackgroundTransparency = 0.25
+		TweenService:Create(flashFrame, TweenInfo.new(0.45), { BackgroundTransparency = 1 }):Play()
+		local me = msg.Model == player.Character
+		showSplash((me and "SUPER! " or "\u{26A0} SUPER! ") .. string.upper(msg.Move or ""), Color3.fromRGB(255, 160, 40))
+		sound(0.7, 0.6)
 	elseif t == "Results" then
 		task.delay(msg.Story and 0.3 or 1.2, function()
 			showResults(msg)

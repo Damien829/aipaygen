@@ -13,6 +13,21 @@ Config.Fight = {
 	RespawnDelay = 1.6,
 	RespawnInvuln = 2.2,
 	MaxDamage = 999,
+	-- Super meter: fills from damage dealt and taken; full = one boosted Super (R key / SUPER button).
+	SuperMax = 100,
+	SuperGainDeal = 1.1, -- meter per 1% damage you deal
+	SuperGainTake = 0.7, -- meter per 1% damage you take (comeback help)
+	SuperDamage = 1.7, -- the Super version of your head special hits this much harder
+	SuperKnockback = 1.35,
+	SuperPause = 0.55, -- seconds of cinematic before the Super lands
+	-- Stamina: every attack and dodge costs some; it refills when you stop for a moment.
+	-- Run dry and you're WINDED: slower for a second and you take extra knockback.
+	StaminaMax = 100,
+	StaminaCost = { Light = 7, Heavy = 18, Special = 22, Dodge = 24, Super = 0 },
+	StaminaRegen = 34, -- per second
+	StaminaDelay = 0.55, -- seconds after spending before it refills
+	WindedSeconds = 1.2,
+	WindedKnockback = 1.15,
 	DodgeTime = 0.35, -- invulnerable for this long
 	DodgeCooldown = 1.0,
 	DodgeSpeed = 65,
@@ -169,7 +184,13 @@ Config.Parts = {
 		Desc = "Big Punch: a strong hit straight ahead.",
 		Move = { Name = "Big Punch", Type = "Melee", Damage = 13, Base = 38, Growth = 0.85, Angle = 35, Range = 5, Radius = 4, Windup = 0.28, Cooldown = 1.1, Color = c(255, 70, 70) },
 		Look = {
-			{ Shape = "Ball", Size = Vector3.new(1.3, 1.3, 1.3), Offset = CFrame.new(0, -0.25, 0), Color = c(230, 40, 40), Material = "SmoothPlastic" },
+			-- Padded fist, thumb, wrist cuff with a lace strap: a real boxing glove sized to the hand.
+			{ Shape = "Egg", Size = Vector3.new(0.95, 1.05, 1.08), Offset = CFrame.new(0, -0.22, -0.06), Color = c(205, 25, 35), Material = "SmoothPlastic" },
+			{ Shape = "Egg", Size = Vector3.new(0.86, 0.5, 0.9), Offset = CFrame.new(0, -0.62, -0.1), Color = c(205, 25, 35), Material = "SmoothPlastic" },
+			{ Shape = "Egg", Size = Vector3.new(0.34, 0.62, 0.4), Offset = CFrame.new(-0.42, -0.08, -0.26) * CFrame.Angles(0, 0, math.rad(-14)), Color = c(185, 20, 30), Material = "SmoothPlastic" },
+			{ Shape = "Cylinder", Size = Vector3.new(0.62, 0.86, 0.86), Offset = CFrame.new(0, 0.42, 0) * CFrame.Angles(0, 0, R90), Color = c(245, 245, 245), Material = "SmoothPlastic", Keep = true },
+			{ Shape = "Cylinder", Size = Vector3.new(0.12, 0.9, 0.9), Offset = CFrame.new(0, 0.62, 0) * CFrame.Angles(0, 0, R90), Color = c(25, 25, 30), Material = "SmoothPlastic", Keep = true },
+			{ Shape = "Block", Size = Vector3.new(0.1, 0.5, 0.06), Offset = CFrame.new(0, 0.42, 0.43), Color = c(25, 25, 30), Material = "SmoothPlastic", Keep = true },
 		},
 	},
 	Spring = {
@@ -182,8 +203,12 @@ Config.Parts = {
 		Desc = "Boing Punch: hits from really far away.",
 		Move = { Name = "Boing Punch", Type = "Melee", Damage = 11, Base = 30, Growth = 0.72, Angle = 30, Range = 10, Radius = 3.6, Windup = 0.3, Cooldown = 1.1, Color = c(90, 255, 120) },
 		Look = {
-			{ Shape = "Cylinder", Size = Vector3.new(1.2, 0.5, 0.5), Offset = CFrame.new(0, -0.45, 0) * CFrame.Angles(0, 0, R90), Color = c(170, 170, 180), Material = "Metal" },
-			{ Shape = "Ball", Size = Vector3.new(0.95, 0.95, 0.95), Offset = CFrame.new(0, -1.15, 0), Color = c(60, 220, 100), Material = "SmoothPlastic" },
+			-- Steel coil (rings) ending in a padded green fist.
+			{ Shape = "Cylinder", Size = Vector3.new(0.1, 0.62, 0.62), Offset = CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, R90), Color = c(190, 195, 205), Material = "Metal", Keep = true },
+			{ Shape = "Cylinder", Size = Vector3.new(0.1, 0.62, 0.62), Offset = CFrame.new(0, -0.33, 0) * CFrame.Angles(0, 0, R90), Color = c(150, 155, 165), Material = "Metal", Keep = true },
+			{ Shape = "Cylinder", Size = Vector3.new(0.1, 0.62, 0.62), Offset = CFrame.new(0, -0.51, 0) * CFrame.Angles(0, 0, R90), Color = c(190, 195, 205), Material = "Metal", Keep = true },
+			{ Shape = "Cylinder", Size = Vector3.new(0.7, 0.3, 0.3), Offset = CFrame.new(0, -0.35, 0) * CFrame.Angles(0, 0, R90), Color = c(90, 95, 105), Material = "Metal", Keep = true },
+			{ Shape = "Egg", Size = Vector3.new(0.9, 0.95, 1.0), Offset = CFrame.new(0, -1.05, -0.05), Color = c(50, 200, 95), Material = "SmoothPlastic" },
 		},
 	},
 	Drill = {
@@ -196,8 +221,12 @@ Config.Parts = {
 		Desc = "Drill Rush: three fast hits, then a launch.",
 		Move = { Name = "Drill Rush", Type = "Multi", Damage = 4, Hits = 3, Interval = 0.12, Base = 30, Growth = 0.7, Angle = 40, Range = 5, Radius = 4, Windup = 0.15, Cooldown = 1.4, Color = c(255, 160, 40) },
 		Look = {
-			{ Shape = "Cylinder", Size = Vector3.new(1.6, 0.75, 0.75), Offset = CFrame.new(0, -0.7, 0) * CFrame.Angles(0, 0, R90), Color = c(255, 150, 30), Material = "Metal" },
-			{ Shape = "Ball", Size = Vector3.new(0.4, 0.4, 0.4), Offset = CFrame.new(0, -1.55, 0), Color = c(255, 230, 120), Material = "Neon", Keep = true },
+			-- A tapered drill: three stepped tiers and a glowing tip, on a metal collar.
+			{ Shape = "Cylinder", Size = Vector3.new(0.4, 0.9, 0.9), Offset = CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, R90), Color = c(70, 70, 80), Material = "Metal", Keep = true },
+			{ Shape = "Cylinder", Size = Vector3.new(0.45, 0.78, 0.78), Offset = CFrame.new(0, -0.55, 0) * CFrame.Angles(0, 0, R90), Color = c(255, 150, 30), Material = "Metal" },
+			{ Shape = "Cylinder", Size = Vector3.new(0.45, 0.56, 0.56), Offset = CFrame.new(0, -0.98, 0) * CFrame.Angles(0, 0, R90), Color = c(255, 150, 30), Material = "Metal" },
+			{ Shape = "Cylinder", Size = Vector3.new(0.4, 0.34, 0.34), Offset = CFrame.new(0, -1.38, 0) * CFrame.Angles(0, 0, R90), Color = c(255, 150, 30), Material = "Metal" },
+			{ Shape = "Egg", Size = Vector3.new(0.2, 0.36, 0.2), Offset = CFrame.new(0, -1.68, 0), Color = c(255, 230, 120), Material = "Neon", Keep = true },
 		},
 	},
 	Hammer = {
@@ -209,8 +238,11 @@ Config.Parts = {
 		Desc = "Ground Pound: slow, wide and launches enemies up high.",
 		Move = { Name = "Ground Pound", Type = "Melee", Damage = 16, Base = 40, Growth = 0.95, Angle = 70, Range = 4, Radius = 6.5, Windup = 0.42, Cooldown = 1.6, Color = c(150, 150, 170) },
 		Look = {
-			{ Shape = "Block", Size = Vector3.new(1.5, 0.95, 0.95), Offset = CFrame.new(0, -0.75, 0), Color = c(80, 80, 95), Material = "Metal" },
-			{ Shape = "Block", Size = Vector3.new(0.35, 0.6, 0.35), Offset = CFrame.new(0, -0.1, 0), Color = c(150, 95, 50), Material = "Wood" },
+			-- A sledge head on a short wooden grip, with steel bands.
+			{ Shape = "Cylinder", Size = Vector3.new(0.6, 0.32, 0.32), Offset = CFrame.new(0, -0.2, 0) * CFrame.Angles(0, 0, R90), Color = c(150, 95, 50), Material = "Wood", Keep = true },
+			{ Shape = "Cylinder", Size = Vector3.new(1.55, 0.95, 0.95), Offset = CFrame.new(0, -0.75, 0), Color = c(85, 85, 100), Material = "Metal" },
+			{ Shape = "Cylinder", Size = Vector3.new(0.14, 1.02, 1.02), Offset = CFrame.new(0.62, -0.75, 0), Color = c(40, 40, 48), Material = "Metal", Keep = true },
+			{ Shape = "Cylinder", Size = Vector3.new(0.14, 1.02, 1.02), Offset = CFrame.new(-0.62, -0.75, 0), Color = c(40, 40, 48), Material = "Metal", Keep = true },
 		},
 	},
 	Claw = {
@@ -223,8 +255,11 @@ Config.Parts = {
 		Desc = "Grab and Toss: grab the enemy and throw them behind you.",
 		Move = { Name = "Grab and Toss", Type = "Throw", Damage = 10, Base = 44, Growth = 0.9, Angle = 40, Range = 4, Radius = 3.4, Windup = 0.2, Cooldown = 1.5, Color = c(255, 100, 60) },
 		Look = {
-			{ Shape = "Block", Size = Vector3.new(0.3, 1.0, 0.7), Offset = CFrame.new(-0.28, -0.6, 0) * CFrame.Angles(0, 0, math.rad(18)), Color = c(240, 90, 50), Material = "SmoothPlastic" },
-			{ Shape = "Block", Size = Vector3.new(0.3, 1.0, 0.7), Offset = CFrame.new(0.28, -0.6, 0) * CFrame.Angles(0, 0, math.rad(-18)), Color = c(240, 90, 50), Material = "SmoothPlastic" },
+			-- Two curved crab pincers on an armored wrist.
+			{ Shape = "Egg", Size = Vector3.new(0.8, 0.6, 0.8), Offset = CFrame.new(0, -0.1, 0), Color = c(220, 80, 45), Material = "SmoothPlastic" },
+			{ Shape = "Egg", Size = Vector3.new(0.34, 1.15, 0.62), Offset = CFrame.new(-0.26, -0.75, 0) * CFrame.Angles(0, 0, math.rad(16)), Color = c(240, 95, 55), Material = "SmoothPlastic" },
+			{ Shape = "Egg", Size = Vector3.new(0.34, 1.15, 0.62), Offset = CFrame.new(0.26, -0.75, 0) * CFrame.Angles(0, 0, math.rad(-16)), Color = c(240, 95, 55), Material = "SmoothPlastic" },
+			{ Shape = "Egg", Size = Vector3.new(0.14, 0.3, 0.3), Offset = CFrame.new(0, -0.6, 0), Color = c(255, 235, 210), Material = "SmoothPlastic", Keep = true },
 		},
 	},
 	Rocket = {
@@ -236,8 +271,12 @@ Config.Parts = {
 		Desc = "Rocket Fist: your fist flies across the whole stage.",
 		Move = { Name = "Rocket Fist", Type = "Projectile", Damage = 14, Base = 36, Growth = 0.8, Angle = 30, Speed = 85, Radius = 2.6, Life = 1.0, Windup = 0.22, Cooldown = 1.6, Color = c(255, 120, 40) },
 		Look = {
-			{ Shape = "Cylinder", Size = Vector3.new(1.3, 0.85, 0.85), Offset = CFrame.new(0, -0.4, 0) * CFrame.Angles(0, 0, R90), Color = c(210, 215, 225), Material = "Metal" },
-			{ Shape = "Ball", Size = Vector3.new(0.6, 0.6, 0.6), Offset = CFrame.new(0, 0.35, 0), Color = c(255, 130, 30), Material = "Neon", Keep = true },
+			-- A rocket gauntlet: steel barrel, rounded fist nose, fins and a glowing thruster.
+			{ Shape = "Cylinder", Size = Vector3.new(1.1, 0.8, 0.8), Offset = CFrame.new(0, -0.35, 0) * CFrame.Angles(0, 0, R90), Color = c(210, 215, 225), Material = "Metal" },
+			{ Shape = "Egg", Size = Vector3.new(0.8, 0.6, 0.8), Offset = CFrame.new(0, -0.95, 0), Color = c(230, 60, 40), Material = "SmoothPlastic", Keep = true },
+			{ Shape = "Wedge", Size = Vector3.new(0.08, 0.45, 0.35), Offset = CFrame.new(0.42, 0.05, 0), Color = c(230, 60, 40), Material = "SmoothPlastic", Keep = true },
+			{ Shape = "Wedge", Size = Vector3.new(0.08, 0.45, 0.35), Offset = CFrame.new(-0.42, 0.05, 0), Color = c(230, 60, 40), Material = "SmoothPlastic", Keep = true },
+			{ Shape = "Cylinder", Size = Vector3.new(0.12, 0.55, 0.55), Offset = CFrame.new(0, 0.25, 0) * CFrame.Angles(0, 0, R90), Color = c(255, 140, 40), Material = "Neon", Keep = true },
 		},
 	},
 
@@ -339,16 +378,18 @@ Config.StylePrices = { Boxer = 0, Kickboxer = 0, KungFu = 600, Brawler = 600, Ni
 -- Characters: playable fighters with their own body, look and signature style (or play as your
 -- own Roblox avatar). Looks only: every character can use every part and style.
 Config.CharacterOrder = { "Avatar", "Blaze", "Volt", "Frost", "Titan", "Shade", "Nova", "Rex", "Mecha" }
+-- Bundle = a Roblox-made body bundle (a full skin: body, head, clothes). Kit/Color are the
+-- fallback robot body used if the bundle can't load.
 Config.Characters = {
 	Avatar = { Name = "You", Icon = "🙂", Desc = "Fight as your own Roblox avatar.", Unlock = "Free" },
-	Blaze = { Name = "Blaze", Icon = "🔥", Desc = "Hot-headed street brawler. Throws haymakers first, asks later.", Kit = "Brawler", Style = "Brawler", Color = c(220, 70, 40), Second = c(60, 30, 30), Glow = c(255, 170, 40), Unlock = "Free" },
-	Volt = { Name = "Volt", Icon = "⚡", Desc = "Lightning-fast kickboxer who never stops bouncing.", Kit = "Speedster", Style = "Kickboxer", Color = c(255, 210, 40), Second = c(30, 30, 40), Glow = c(90, 220, 255), Unlock = "Free" },
-	Frost = { Name = "Frost", Icon = "❄️", Desc = "Calm Kung Fu master from the Frozen Factory.", Kit = "Scout", Style = "KungFu", Color = c(170, 225, 255), Second = c(240, 245, 255), Glow = c(120, 230, 255), Unlock = "Coins", Price = 800 },
-	Titan = { Name = "Titan", Icon = "🛡️", Desc = "A walking tank with a boxer's heart.", Kit = "Tank", Style = "Boxer", Color = c(130, 135, 150), Second = c(60, 62, 72), Glow = c(255, 120, 60), Unlock = "Coins", Price = 800 },
-	Shade = { Name = "Shade", Icon = "🌑", Desc = "A silent ninja made of shadows and sharp angles.", Kit = "Speedster", Style = "Ninja", Color = c(45, 40, 60), Second = c(20, 18, 28), Glow = c(170, 90, 255), Unlock = "Coins", Price = 1500 },
-	Nova = { Name = "Nova", Icon = "🌟", Desc = "Cosmic kickboxer who learned to fight among the stars.", Kit = "Scout", Style = "Kickboxer", Color = c(230, 80, 200), Second = c(40, 30, 80), Glow = c(90, 255, 220), Unlock = "Coins", Price = 1500 },
-	Rex = { Name = "Rex", Icon = "🦖", Desc = "A dino-bot brawler built from Scrap Alley junk.", Kit = "Gremlin", Style = "Brawler", Color = c(80, 170, 80), Second = c(40, 80, 40), Glow = c(255, 230, 60), Unlock = "Story", Chapter = 2 },
-	Mecha = { Name = "Mecha", Icon = "👑", Desc = "The golden champion. Only Gold-rank fighters can pilot it.", Kit = "Tank", Style = "Boxer", Color = c(255, 200, 60), Second = c(70, 55, 20), Glow = c(255, 255, 255), Unlock = "Rank", Rank = 400 },
+	Blaze = { Bundle = 582, Name = "Blaze", Icon = "🔥", Desc = "Hot-headed street brawler. Throws haymakers first, asks later.", Kit = "Brawler", Style = "Brawler", Color = c(220, 70, 40), Second = c(60, 30, 30), Glow = c(255, 170, 40), Unlock = "Free" },
+	Volt = { Bundle = 590, Name = "Volt", Icon = "⚡", Desc = "Lightning-fast kickboxer who never stops bouncing.", Kit = "Speedster", Style = "Kickboxer", Color = c(255, 210, 40), Second = c(30, 30, 40), Glow = c(90, 220, 255), Unlock = "Free" },
+	Frost = { Bundle = 587, Name = "Frost", Icon = "❄️", Desc = "Calm Kung Fu master from the Frozen Factory.", Kit = "Scout", Style = "KungFu", Color = c(170, 225, 255), Second = c(240, 245, 255), Glow = c(120, 230, 255), Unlock = "Coins", Price = 800 },
+	Titan = { Bundle = 237, Name = "Titan", Icon = "🛡️", Desc = "A walking tank with a boxer's heart.", Kit = "Tank", Style = "Boxer", Color = c(130, 135, 150), Second = c(60, 62, 72), Glow = c(255, 120, 60), Unlock = "Coins", Price = 800 },
+	Shade = { Bundle = 584, Name = "Shade", Icon = "🌑", Desc = "A silent ninja made of shadows and sharp angles.", Kit = "Speedster", Style = "Ninja", Color = c(45, 40, 60), Second = c(20, 18, 28), Glow = c(170, 90, 255), Unlock = "Coins", Price = 1500 },
+	Nova = { Bundle = 594, Name = "Nova", Icon = "🌟", Desc = "Cosmic kickboxer who learned to fight among the stars.", Kit = "Scout", Style = "Kickboxer", Color = c(230, 80, 200), Second = c(40, 30, 80), Glow = c(90, 255, 220), Unlock = "Coins", Price = 1500 },
+	Rex = { Bundle = 583, Name = "Rex", Icon = "🦖", Desc = "A dino-bot brawler built from Scrap Alley junk.", Kit = "Gremlin", Style = "Brawler", Color = c(80, 170, 80), Second = c(40, 80, 40), Glow = c(255, 230, 60), Unlock = "Story", Chapter = 2 },
+	Mecha = { Bundle = 581, Name = "Mecha", Icon = "👑", Desc = "The golden champion. Only Gold-rank fighters can pilot it.", Kit = "Tank", Style = "Boxer", Color = c(255, 200, 60), Second = c(70, 55, 20), Glow = c(255, 255, 255), Unlock = "Rank", Rank = 400 },
 }
 
 -- Paints (cosmetic only: they recolor your parts) -----------------------------------------
@@ -551,7 +592,80 @@ Config.Arenas = {
 		Deco = "Gears",
 	},
 }
-Config.PvPArenas = { "Junkyard", "Rooftop", "Clocktower", "SkyDocks" }
+-- Real-world locations (built by Stages.luau). Light = the mood each map sets on your screen.
+Config.Arenas.CityRooftop = {
+	Name = "City Rooftop",
+	Width = 66,
+	Floor = c(118, 116, 112),
+	FloorMaterial = "Concrete",
+	Accent = c(220, 220, 225),
+	PlatformColor = c(90, 92, 98),
+	PlatformMaterial = "DiamondPlate",
+	Platforms = { { -18, 12, 14 }, { 18, 12, 14 } },
+	Set = "Rooftop",
+	Light = { ClockTime = 17.2, Brightness = 3, Ambient = c(110, 100, 105), Outdoor = c(170, 145, 140), Haze = c(255, 170, 130), Density = 0.36, Tint = c(255, 236, 220) },
+}
+Config.Arenas.Dojo = {
+	Name = "Mountain Dojo",
+	Width = 70,
+	Floor = c(150, 112, 74),
+	FloorMaterial = "WoodPlanks",
+	Accent = c(160, 40, 30),
+	PlatformColor = c(120, 80, 50),
+	PlatformMaterial = "Wood",
+	Platforms = { { -20, 12, 14 }, { 20, 12, 14 }, { 0, 23, 14 } },
+	Set = "Dojo",
+	Light = { ClockTime = 8.6, Brightness = 2.8, Ambient = c(100, 104, 112), Outdoor = c(150, 156, 165), Haze = c(220, 230, 240), Density = 0.3, Tint = c(245, 248, 255) },
+}
+Config.Arenas.Harbor = {
+	Name = "Sunset Harbor",
+	Width = 78,
+	Floor = c(140, 108, 76),
+	FloorMaterial = "WoodPlanks",
+	Accent = c(200, 150, 60),
+	PlatformColor = c(170, 60, 40),
+	PlatformMaterial = "CorrodedMetal",
+	Platforms = { { -24, 13, 14 }, { 24, 13, 14 }, { 0, 24, 16 } },
+	Set = "Harbor",
+	Light = { ClockTime = 17.7, Brightness = 2.6, Ambient = c(100, 84, 84), Outdoor = c(170, 130, 110), Haze = c(255, 180, 130), Density = 0.32, Tint = c(255, 232, 210) },
+}
+Config.Arenas.Warehouse = {
+	Name = "Old Warehouse",
+	Width = 68,
+	Floor = c(84, 86, 90),
+	FloorMaterial = "DiamondPlate",
+	Accent = c(200, 160, 40),
+	PlatformColor = c(150, 112, 70),
+	PlatformMaterial = "WoodPlanks",
+	Platforms = { { -20, 12, 14 }, { 20, 12, 14 } },
+	Set = "Warehouse",
+	Light = { ClockTime = 6.6, Brightness = 1.6, Ambient = c(105, 105, 115), Outdoor = c(120, 125, 140), Haze = c(90, 100, 130), Density = 0.3, Tint = c(240, 240, 255) },
+}
+Config.Arenas.Street = {
+	Name = "Downtown Street",
+	Width = 74,
+	Floor = c(58, 58, 62),
+	FloorMaterial = "Asphalt",
+	Accent = c(230, 200, 80),
+	PlatformColor = c(70, 74, 80),
+	PlatformMaterial = "Metal",
+	Platforms = { { -22, 13, 14 }, { 22, 13, 14 } },
+	Set = "Street",
+	Light = { ClockTime = 18.6, Brightness = 1.8, Ambient = c(100, 100, 120), Outdoor = c(120, 125, 160), Haze = c(110, 120, 160), Density = 0.34, Tint = c(235, 238, 255) },
+}
+Config.Arenas.Canyon = {
+	Name = "Red Canyon",
+	Width = 72,
+	Floor = c(180, 110, 70),
+	FloorMaterial = "Sandstone",
+	Accent = c(150, 90, 60),
+	PlatformColor = c(150, 90, 60),
+	PlatformMaterial = "Rock",
+	Platforms = { { -20, 13, 14 }, { 20, 13, 14 }, { 0, 25, 14 } },
+	Set = "Canyon",
+	Light = { ClockTime = 16.8, Brightness = 3, Ambient = c(110, 90, 80), Outdoor = c(180, 150, 120), Haze = c(240, 190, 140), Density = 0.3, Tint = c(255, 240, 220) },
+}
+Config.PvPArenas = { "CityRooftop", "Dojo", "Harbor", "Warehouse", "Street", "Canyon" }
 
 -- Story mode: The Scrapyard Saga ------------------------------------------------------------
 Config.Speakers = {

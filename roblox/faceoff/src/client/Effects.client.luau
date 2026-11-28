@@ -13,6 +13,75 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local state = nil
+local localPlayer = game:GetService("Players").LocalPlayer
+
+-- Getting hit: a red flash around the screen edge, stronger for harder hits.
+local hurtGui = Instance.new("ScreenGui")
+hurtGui.Name = "MixHurt"
+hurtGui.IgnoreGuiInset = true
+hurtGui.ResetOnSpawn = false
+hurtGui.DisplayOrder = 5
+hurtGui.Parent = localPlayer:WaitForChild("PlayerGui")
+local vignette = Instance.new("ImageLabel")
+vignette.Size = UDim2.fromScale(1, 1)
+vignette.BackgroundTransparency = 1
+vignette.Image = "rbxasset://textures/ui/TopBar/WhiteOverlayAsset.png"
+vignette.ImageTransparency = 1
+vignette.ImageColor3 = Color3.fromRGB(255, 30, 40)
+vignette.Parent = hurtGui
+local edge = Instance.new("UIStroke")
+edge.Thickness = 0
+edge.Color = Color3.fromRGB(255, 20, 40)
+edge.Transparency = 1
+edge.Parent = vignette
+local function hurtFlash(power)
+	local k = math.clamp(power / 150, 0.2, 1)
+	edge.Thickness = 40 + 80 * k
+	edge.Transparency = 0.25
+	vignette.ImageTransparency = 1 - 0.18 * k
+	TweenService:Create(edge, TweenInfo.new(0.35 + 0.3 * k), { Transparency = 1 }):Play()
+	TweenService:Create(vignette, TweenInfo.new(0.35 + 0.3 * k), { ImageTransparency = 1 }):Play()
+end
+
+-- The struck fighter flashes white for a couple of frames (a classic fighting-game hit flash).
+local function hitFlash(model)
+	if not model or not model.Parent then
+		return
+	end
+	local h = Instance.new("Highlight")
+	h.FillColor = Color3.new(1, 1, 1)
+	h.FillTransparency = 0.15
+	h.OutlineTransparency = 1
+	h.DepthMode = Enum.HighlightDepthMode.Occluded
+	h.Parent = model
+	TweenService:Create(h, TweenInfo.new(0.16), { FillTransparency = 1 }):Play()
+	Debris:AddItem(h, 0.2)
+end
+
+local function floatText(model, text, color)
+	local head = model and model:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(160, 40)
+	bb.StudsOffset = Vector3.new(0, 3, 0)
+	bb.AlwaysOnTop = true
+	bb.Adornee = head
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.GothamBlack
+	t.TextScaled = true
+	t.Text = text
+	t.TextColor3 = color
+	t.TextStrokeTransparency = 0
+	t.Parent = bb
+	bb.Parent = hurtGui -- adorned to the head, shown in 3D
+	TweenService:Create(bb, TweenInfo.new(0.8), { StudsOffset = Vector3.new(0, 5, 0) }):Play()
+	TweenService:Create(t, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	Debris:AddItem(bb, 0.85)
+end
 
 local fxFolder = Instance.new("Folder")
 fxFolder.Name = "LocalFX"
@@ -109,6 +178,10 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 			damageNumber(msg.Position, msg.Amount, msg.Power or 30)
 		end
 		local power = msg.Power or 30
+		hitFlash(msg.Victim)
+		if msg.Victim and msg.Victim == localPlayer.Character then
+			hurtFlash(power)
+		end
 		burst(msg.Position, msg.Color or Color3.new(1, 1, 1), 0.6, math.clamp(math.floor(power / 15), 4, 14), math.clamp(power / 12, 3, 12))
 		sound("rbxasset://sounds/swordlunge.wav", math.clamp(power / 150, 0.3, 1), math.clamp(1.4 - power / 300, 0.7, 1.4))
 		if power > 110 then
@@ -133,6 +206,18 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		Debris:AddItem(beam, 0.55)
 		sound("rbxasset://sounds/collide.wav", 1, 0.6)
 		sound("rbxasset://sounds/electronicpingshort.wav", 0.6, 0.5)
+	elseif msg.Type == "Tired" then
+		floatText(localPlayer.Character, "TIRED!", Color3.fromRGB(120, 200, 255))
+		sound("rbxasset://sounds/electronicpingshort.wav", 0.4, 0.6)
+	elseif msg.Type == "Super" then
+		sound("rbxasset://sounds/electronicpingshort.wav", 0.9, 0.8)
+		if msg.Model then
+			local root = msg.Model:FindFirstChild("HumanoidRootPart")
+			if root then
+				ring(root.Position, msg.Color or Color3.fromRGB(255, 200, 60), 16)
+				burst(root.Position, Color3.fromRGB(255, 200, 60), 0.8, 20, 18)
+			end
+		end
 	elseif msg.Type == "StarTier" then
 		sound("rbxasset://sounds/electronicpingshort.wav", 0.8, 1.6)
 	end
@@ -316,6 +401,72 @@ task.spawn(function()
 		for gui in shown do
 			if not gui.Parent then
 				shown[gui] = nil
+			end
+		end
+	end
+end)
+
+-- Damage you can see: smoke from fighters at high %, sparks near KO range, sweat when winded.
+local function emitter(parent, name, props)
+	local e = parent:FindFirstChild(name)
+	if not e then
+		e = Instance.new("ParticleEmitter")
+		e.Name = name
+		for k, v in props do
+			e[k] = v
+		end
+		e.Parent = parent
+	end
+	return e
+end
+task.spawn(function()
+	while true do
+		task.wait(0.4)
+		for _, model in CollectionService:GetTagged("Fighter") do
+			local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")
+			if torso and model:GetAttribute("Fighting") then
+				local damage = model:GetAttribute("Damage") or 0
+				local smoke = emitter(torso, "MixSmoke", {
+					Texture = "rbxasset://textures/particles/smoke_main.dds",
+					Color = ColorSequence.new(Color3.fromRGB(70, 70, 75)),
+					Size = NumberSequence.new(0.6, 2.2),
+					Transparency = NumberSequence.new(0.55, 1),
+					Lifetime = NumberRange.new(0.8, 1.3),
+					Speed = NumberRange.new(2, 4),
+					SpreadAngle = Vector2.new(25, 25),
+					Acceleration = Vector3.new(0, 4, 0),
+					Rate = 0,
+				})
+				smoke.Rate = damage >= 90 and math.clamp((damage - 80) / 6, 2, 14) or 0
+				local sparks = emitter(torso, "MixSparks", {
+					Texture = "rbxasset://textures/particles/sparkles_main.dds",
+					Color = ColorSequence.new(Color3.fromRGB(255, 170, 60)),
+					LightEmission = 1,
+					Size = NumberSequence.new(0.35, 0),
+					Lifetime = NumberRange.new(0.3, 0.6),
+					Speed = NumberRange.new(6, 10),
+					SpreadAngle = Vector2.new(180, 180),
+					Rate = 0,
+				})
+				sparks.Rate = damage >= 140 and 10 or 0
+				local sweat = emitter(model:FindFirstChild("Head") or torso, "MixSweat", {
+					Texture = "rbxasset://textures/particles/sparkles_main.dds",
+					Color = ColorSequence.new(Color3.fromRGB(150, 210, 255)),
+					Size = NumberSequence.new(0.25, 0.1),
+					Lifetime = NumberRange.new(0.4, 0.7),
+					Speed = NumberRange.new(3, 5),
+					SpreadAngle = Vector2.new(60, 60),
+					Acceleration = Vector3.new(0, -20, 0),
+					Rate = 0,
+				})
+				sweat.Rate = model:GetAttribute("Winded") and 14 or 0
+			elseif torso then
+				for _, name in { "MixSmoke", "MixSparks" } do
+					local e = torso:FindFirstChild(name)
+					if e then
+						e.Rate = 0
+					end
+				end
 			end
 		end
 	end
