@@ -18,6 +18,12 @@ local Guard = require(script.Parent.Guard)
 require(script.Parent.Weapons) -- weapon pickups (hooks into Combat)
 
 Workspace.Gravity = Config.Gravity
+
+-- Moving platforms on the server (bots stand on these); every client moves its own copy in step.
+local Movers = require(ReplicatedStorage.Shared.Movers)
+RunService.Heartbeat:Connect(function()
+	Movers.Step(Workspace:GetServerTimeNow())
+end)
 Players.CharacterAutoLoads = true
 
 Monetization.Init()
