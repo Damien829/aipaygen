@@ -3,12 +3,28 @@
   "name": "io.github.Damien829/aipaygen",
   "title": "AIPayGen",
   "description": "Read x402-priced pages with paid_fetch from credit you top up (USDC today); AI Terms; 100+ tools",
-  "version": "2.6.1",
+  "version": "2.6.2",
   "repository": {
     "url": "https://github.com/Damien829/aipaygen",
     "source": "github"
   },
   "websiteUrl": "https://aipaygen.com",
+  "icons": [
+    {
+      "src": "https://aipaygen.com/logo.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    },
+    {
+      "src": "https://aipaygen.com/logo.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
   "remotes": [
     {
       "type": "streamable-http",
