@@ -507,6 +507,16 @@ Config.QuestPool = {
 	{ Id = "Dmg600", Text = "Deal 600% damage", Stat = "Damage", Goal = 600, Coins = 200, XP = 110 },
 }
 Config.QuestsPerDay = 3
+-- Weekly challenges: 3 bigger goals that change every Monday (UTC). A reason to come back all week.
+Config.WeeklyPool = {
+	{ Id = "W_Win10", Text = "Win 10 matches", Stat = "Win", Goal = 10, Coins = 600, XP = 300 },
+	{ Id = "W_KO25", Text = "Get 25 KOs", Stat = "KO", Goal = 25, Coins = 500, XP = 260 },
+	{ Id = "W_Play20", Text = "Play 20 matches", Stat = "Play", Goal = 20, Coins = 450, XP = 240 },
+	{ Id = "W_Dmg3000", Text = "Deal 3,000% damage", Stat = "Damage", Goal = 3000, Coins = 550, XP = 280 },
+	{ Id = "W_Special40", Text = "Use your special 40 times", Stat = "Special", Goal = 40, Coins = 400, XP = 220 },
+	{ Id = "W_Story3", Text = "Clear 3 story fights", Stat = "Story", Goal = 3, Coins = 500, XP = 260 },
+}
+Config.WeeklyCount = 3
 
 -- Sounds ------------------------------------------------------------------------------------
 -- Every hit plays the sound that matches what landed: a jab pops, a hook thuds, a kick smacks, a
@@ -561,7 +571,7 @@ Config.Weapons = {
 		Uses = 8,
 		Anim = "WeaponSwing",
 		Swing = "Whoosh",
-		Move = { Name = "Home Run", Type = "Melee", Damage = 12, Base = 44, Growth = 0.95, Angle = 38, Range = 6, Radius = 4.6, Windup = 0.22, Cooldown = 0.6, Color = c(235, 205, 150), Sound = "Bat" },
+		Move = { Name = "Home Run", Type = "Melee", Damage = 12, Base = 42, Growth = 0.92, Angle = 38, Range = 6, Radius = 4.6, Windup = 0.22, Cooldown = 0.75, Color = c(235, 205, 150), Sound = "Bat" },
 	},
 	BeamSword = {
 		Name = "Beam Sword",

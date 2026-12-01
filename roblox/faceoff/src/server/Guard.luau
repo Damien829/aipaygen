@@ -11,6 +11,7 @@ Guard.Limits = {
 	RequestState = { Rate = 2, Burst = 5 },
 	DialogueDone = { Rate = 4, Burst = 6 },
 	WatchAd = { Rate = 0.2, Burst = 1 },
+	Challenge = { Rate = 1, Burst = 3 },
 	Shop = { Rate = 4, Burst = 8 }, -- every menu RemoteFunction (equip, buy, claim...)
 }
 

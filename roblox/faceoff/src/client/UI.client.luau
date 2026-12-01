@@ -295,7 +295,7 @@ local function makePanel(name, title, maxSize, color)
 		Parent = gui,
 	}, { corner(14), stroke((color or ACCENT):Lerp(Color3.new(1, 1, 1), 0.2), 1.5), new("UISizeConstraint", { MaxSize = maxSize }), new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 185)) }) })
 	label({ Size = UDim2.new(1, -70, 0, 48), Position = UDim2.fromOffset(18, 4), Text = title, TextSize = 28, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = color or WHITE, Parent = frame })
-	local close = button("✕", RED, UDim2.fromOffset(40, 40), frame, { Position = UDim2.new(1, -50, 0, 8), TextSize = 20 })
+	local close = button("X", RED, UDim2.fromOffset(44, 44), frame, { Position = UDim2.new(1, -52, 0, 6), TextSize = 24 })
 	close.Activated:Connect(closePanels)
 	local body = new("Frame", { Size = UDim2.new(1, -24, 1, -66), Position = UDim2.fromOffset(12, 56), BackgroundTransparency = 1, Parent = frame })
 	local p = { Frame = frame, Body = body }
@@ -594,28 +594,36 @@ starPanel.Refresh = function()
 end
 
 -- Quests panel ---------------------------------------------------------------------------------------------------------
-local questPanel = makePanel("Quests", "📜 DAILY QUESTS", Vector2.new(640, 420), GREEN)
-local questList = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = questPanel.Body }, {
-	new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
-})
+local questPanel = makePanel("Quests", "📜 QUESTS", Vector2.new(660, 640), GREEN)
+local questList = scroller(questPanel.Body)
+new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = questList })
+local function questCard(q, order, claimRemote, index, color)
+	local c = new("Frame", { Size = UDim2.new(1, -12, 0, 84), BackgroundColor3 = CARD, LayoutOrder = order, Parent = questList }, { corner(12), stroke(q.Claimed and GRAY or color, 2) })
+	label({ Size = UDim2.new(1, -170, 0, 26), Position = UDim2.fromOffset(12, 6), Text = q.Text, TextSize = 19, TextXAlignment = Enum.TextXAlignment.Left, Parent = c })
+	label({ Size = UDim2.new(1, -170, 0, 20), Position = UDim2.fromOffset(12, 32), Text = "Reward: 💰 " .. q.Coins .. " + ⭐ " .. q.XP .. " XP", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = GOLD, Parent = c })
+	local back = new("Frame", { Size = UDim2.new(1, -260, 0, 12), Position = UDim2.fromOffset(12, 60), BackgroundColor3 = BG, Parent = c }, { corner(6) })
+	new("Frame", { Size = UDim2.fromScale(math.clamp(q.Progress / q.Goal, 0, 1), 1), BackgroundColor3 = color, Parent = back }, { corner(6) })
+	label({ Size = UDim2.fromOffset(86, 18), Position = UDim2.new(1, -240, 0, 57), Text = math.floor(math.min(q.Progress, q.Goal)) .. " / " .. q.Goal, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Parent = c })
+	local ready = q.Progress >= q.Goal and not q.Claimed
+	local b = button(q.Claimed and "✅ DONE" or (ready and "CLAIM!" or "IN PROGRESS"), ready and GOLD or GRAY, UDim2.fromOffset(140, 46), c, { Position = UDim2.new(1, -150, 0.5, -23), TextSize = 16 })
+	b.Activated:Connect(function()
+		if ready then
+			invoke(claimRemote, index)
+			sound(1.5, 0.5)
+		end
+	end)
+end
 questPanel.Refresh = function()
 	clear(questList)
-	label({ Size = UDim2.new(1, 0, 0, 24), Text = "3 new quests every day. Finish them for coins and Star XP!", TextSize = 15, TextColor3 = Color3.fromRGB(200, 255, 210), LayoutOrder = 0, Parent = questList })
+	label({ Size = UDim2.new(1, -12, 0, 26), Text = "TODAY · 3 new quests every day", TextSize = 17, TextColor3 = Color3.fromRGB(200, 255, 210), LayoutOrder = 0, Parent = questList })
 	for i, q in state.Quests do
-		local c = new("Frame", { Size = UDim2.new(1, 0, 0, 84), BackgroundColor3 = CARD, LayoutOrder = i, Parent = questList }, { corner(12), stroke(q.Claimed and GRAY or GREEN, 2) })
-		label({ Size = UDim2.new(1, -170, 0, 26), Position = UDim2.fromOffset(12, 6), Text = q.Text, TextSize = 19, TextXAlignment = Enum.TextXAlignment.Left, Parent = c })
-		label({ Size = UDim2.new(1, -170, 0, 20), Position = UDim2.fromOffset(12, 32), Text = "Reward: 💰 " .. q.Coins .. " + ⭐ " .. q.XP .. " XP", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = GOLD, Parent = c })
-		local back = new("Frame", { Size = UDim2.new(1, -180, 0, 12), Position = UDim2.fromOffset(12, 60), BackgroundColor3 = BG, Parent = c }, { corner(6) })
-		new("Frame", { Size = UDim2.fromScale(math.clamp(q.Progress / q.Goal, 0, 1), 1), BackgroundColor3 = GREEN, Parent = back }, { corner(6) })
-		label({ Size = UDim2.fromOffset(80, 16), Position = UDim2.new(1, -164, 0, 58), Text = math.floor(q.Progress) .. "/" .. q.Goal, TextSize = 13, Parent = c })
-		local ready = q.Progress >= q.Goal and not q.Claimed
-		local b = button(q.Claimed and "✅ DONE" or (ready and "CLAIM!" or "IN PROGRESS"), ready and GOLD or GRAY, UDim2.fromOffset(140, 44), c, { Position = UDim2.new(1, -150, 0.5, -22), TextSize = 16 })
-		b.Activated:Connect(function()
-			if ready then
-				invoke(Remotes.ClaimQuest, i)
-				sound(1.5, 0.5)
-			end
-		end)
+		questCard(q, i, Remotes.ClaimQuest, i, GREEN)
+	end
+	-- Weekly challenges: bigger goals that change every Monday.
+	local days = math.max(1, math.ceil((state.WeekEndsIn or 0) / 86400))
+	label({ Size = UDim2.new(1, -12, 0, 30), Text = "THIS WEEK · new challenges in " .. days .. (days == 1 and " day" or " days"), TextSize = 17, TextColor3 = Color3.fromRGB(255, 220, 150), LayoutOrder = 10, Parent = questList })
+	for i, q in state.Weekly or {} do
+		questCard(q, 10 + i, Remotes.ClaimWeekly, i, Color3.fromRGB(255, 170, 60))
 	end
 end
 
@@ -628,6 +636,9 @@ shopPanel.Refresh = function()
 	clear(shopGrid)
 	local order = 0
 	local function shopCard(info, owned, onBuy, color)
+		if info.Id == 0 and not owned then
+			return -- not set up in the Creator Dashboard yet: hide it instead of showing a dead button
+		end
 		order += 1
 		local c = card(shopGrid, order, color)
 		label({ Size = UDim2.new(1, 0, 0, 50), Position = UDim2.fromOffset(0, 6), Text = info.Icon, TextSize = 40, Parent = c })
@@ -636,8 +647,6 @@ shopPanel.Refresh = function()
 		local text, bcolor
 		if owned then
 			text, bcolor = "✅ OWNED", GRAY
-		elseif info.Id == 0 then
-			text, bcolor = "Not for sale yet", Color3.fromRGB(70, 70, 90)
 		else
 			text, bcolor = "R$ " .. info.Price, GREEN
 		end
@@ -693,6 +702,12 @@ shopPanel.Refresh = function()
 		shopCard(desc, owned, function()
 			buyProduct(key)
 		end, key == "Starter" and GREEN or ACCENT)
+	end
+	if order == 0 then
+		local c = card(shopGrid, 1, ACCENT)
+		label({ Size = UDim2.new(1, 0, 0, 50), Position = UDim2.fromOffset(0, 6), Text = "🛒", TextSize = 40, Parent = c })
+		label({ Size = UDim2.new(1, -10, 0, 24), Position = UDim2.fromOffset(5, 56), Text = "Coming soon!", TextSize = 18, Parent = c })
+		label({ Size = UDim2.new(1, -14, 0, 110), Position = UDim2.fromOffset(7, 82), Text = "New items are on the way. Win fights to earn coins for parts in Build!", TextSize = 14, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = Color3.fromRGB(215, 215, 235), Parent = c })
 	end
 end
 
@@ -760,6 +775,52 @@ dailyPanel.Refresh = function()
 		claimButton.BackgroundColor3 = GRAY
 	end
 end
+
+-- Friends: invite friends to the game, or challenge anyone in this server to a private 1v1 ------------------------
+local SocialService = game:GetService("SocialService")
+local friendsPanel = makePanel("Friends", "👥 PLAY WITH FRIENDS", Vector2.new(620, 520), Color3.fromRGB(255, 160, 60))
+local inviteButton = button("📨 INVITE FRIENDS", GREEN, UDim2.new(1, -20, 0, 52), friendsPanel.Body, { Position = UDim2.fromOffset(10, 4), TextSize = 20 })
+inviteButton.Activated:Connect(function()
+	local ok, can = pcall(SocialService.CanSendGameInviteAsync, SocialService, player)
+	if ok and can then
+		pcall(SocialService.PromptGameInvite, SocialService, player)
+	else
+		toast("Invites aren't available right now.")
+	end
+end)
+label({ Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(10, 64), Text = "Challenge someone here to a private 1v1 (no bots, no trophies):", TextSize = 15, TextColor3 = Color3.fromRGB(255, 225, 180), Parent = friendsPanel.Body })
+local friendsList = scroller(friendsPanel.Body, UDim2.new(1, 0, 1, -94), UDim2.fromOffset(0, 92))
+new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = friendsList })
+friendsPanel.Refresh = function()
+	clear(friendsList)
+	local count = 0
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			count += 1
+			local row = new("Frame", { Size = UDim2.new(1, -14, 0, 58), BackgroundColor3 = CARD, LayoutOrder = count, Parent = friendsList }, { corner(10) })
+			label({ Size = UDim2.new(1, -180, 1, 0), Position = UDim2.fromOffset(14, 0), Text = other.DisplayName, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
+			local b = button("⚔ Challenge", RED, UDim2.fromOffset(150, 46), row, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), TextSize = 17 })
+			b.Activated:Connect(function()
+				Remotes.Challenge:FireServer("Send", other.UserId)
+				b.Text = "Sent ✓"
+				b.Active = false
+			end)
+		end
+	end
+	if count == 0 then
+		label({ Size = UDim2.new(1, -14, 0, 80), Text = "Nobody else is here yet. Invite a friend!", TextSize = 18, TextWrapped = true, Parent = friendsList })
+	end
+end
+Players.PlayerAdded:Connect(function()
+	if openName == "Friends" then
+		friendsPanel.Refresh()
+	end
+end)
+Players.PlayerRemoving:Connect(function()
+	if openName == "Friends" then
+		task.defer(friendsPanel.Refresh)
+	end
+end)
 
 -- Fighters (character select) ------------------------------------------------------------------------------
 local fightersPanel = makePanel("Fighters", "🧑 FIGHTERS", Vector2.new(900, 620), Color3.fromRGB(255, 120, 60))
@@ -936,7 +997,7 @@ end
 
 local fightButton = button("⚔️ FIGHT!", RED, UDim2.fromOffset(210, 62), gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), TextSize = 28 })
 -- PLAY screen: fighting-game style mode cards ---------------------------------------------------------------
-local playPanel = makePanel("Play", "▶ PLAY", Vector2.new(980, 470), Color3.fromRGB(255, 90, 120))
+local playPanel = makePanel("Play", "▶ PLAY", Vector2.new(1200, 470), Color3.fromRGB(255, 90, 120))
 local playRow = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = playPanel.Body }, {
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
 })
@@ -977,6 +1038,9 @@ end)
 modeInfo.Story = modeCard(3, "📖", "STORY", "Dr. Junk stole every part in Mix City. Beat his bosses.", Color3.fromRGB(160, 90, 255), Color3.fromRGB(50, 20, 100), function()
 	openPanel("Story")
 end)
+modeInfo.Friends = modeCard(5, "👥", "FRIENDS", "Invite friends, or challenge anyone here to a private 1v1.", Color3.fromRGB(255, 160, 60), Color3.fromRGB(110, 50, 10), function()
+	openPanel("Friends")
+end)
 modeInfo.Training = modeCard(4, "🎯", "TRAINING", "Practice combos on dummies and watch the live sparring ring.", Color3.fromRGB(60, 190, 150), Color3.fromRGB(15, 70, 60), function()
 	Remotes.Queue:FireServer("Training")
 end)
@@ -986,8 +1050,9 @@ playPanel.Refresh = function()
 	modeInfo.FFA.Text = "🔥 Win streak: " .. state.WinStreak
 	modeInfo.Story.Text = "Chapter " .. math.min(state.StoryCleared + 1, #Config.Chapters) .. " of " .. #Config.Chapters
 	modeInfo.Training.Text = "No pressure, no lives lost"
+	modeInfo.Friends.Text = #Players:GetPlayers() - 1 .. " other players here"
 	local vp = Workspace.CurrentCamera.ViewportSize
-	playRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 980) - 40) / 940, 0.45, 1)
+	playRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 1200) - 40) / 1160, 0.4, 1)
 end
 fightButton.Text = "▶ PLAY"
 fightButton.Activated:Connect(function()
@@ -1103,14 +1168,58 @@ reviveNo.Activated:Connect(function()
 	revive.Visible = false
 end)
 
+-- Incoming challenge: Accept / No thanks (it quietly expires if ignored).
+local challengePopup = popupFrame(Color3.fromRGB(255, 160, 60), 200)
+challengePopup.Size = UDim2.new(0.92, 0, 0, 200)
+local challengeText = label({ Size = UDim2.new(1, -30, 0, 90), Position = UDim2.fromOffset(15, 14), Text = "", TextSize = 22, TextWrapped = true, Parent = challengePopup })
+local challengeYes = button("⚔ ACCEPT", GREEN, UDim2.fromOffset(170, 50), challengePopup, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, -8, 1, -16), TextSize = 19 })
+local challengeNo = button("No thanks", GRAY, UDim2.fromOffset(150, 50), challengePopup, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 8, 1, -16), TextSize = 17 })
+local challengeFrom = nil
+local challengeToken = 0
+challengeYes.Activated:Connect(function()
+	challengePopup.Visible = false
+	if challengeFrom then
+		closePanels()
+		Remotes.Challenge:FireServer("Accept", challengeFrom)
+	end
+end)
+challengeNo.Activated:Connect(function()
+	challengePopup.Visible = false
+	if challengeFrom then
+		Remotes.Challenge:FireServer("Decline", challengeFrom)
+	end
+end)
+
 local results = popupFrame(GOLD, 330)
 results.Size = UDim2.new(0.92, 0, 0, 330)
 local resTitle = label({ Size = UDim2.new(1, -20, 0, 56), Position = UDim2.fromOffset(10, 10), Text = "", TextSize = 42, Parent = results })
 local resSub = label({ Size = UDim2.new(1, -20, 0, 24), Position = UDim2.fromOffset(10, 66), Text = "", TextSize = 17, TextColor3 = Color3.fromRGB(220, 220, 240), Parent = results })
 local resLines = label({ Size = UDim2.new(1, -40, 0, 170), Position = UDim2.fromOffset(20, 96), Text = "", TextSize = 19, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = results })
-local resOk = button("OK", GREEN, UDim2.fromOffset(160, 44), results, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), TextSize = 20 })
+local resOk = button("LOBBY", GRAY, UDim2.fromOffset(150, 48), results, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 8, 1, -14), TextSize = 20 })
+local resAgain = button("▶ PLAY AGAIN", GREEN, UDim2.fromOffset(200, 48), results, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, -8, 1, -14), TextSize = 20 })
+-- What PLAY AGAIN does for this result (re-queue the same mode, next/retry story chapter). It runs
+-- the moment you're back in the lobby, so one tap takes you straight into the next fight.
+local againAction = nil
+local pendingAgain = nil
 resOk.Activated:Connect(function()
 	results.Visible = false
+	pendingAgain = nil
+end)
+resAgain.Activated:Connect(function()
+	results.Visible = false
+	pendingAgain = againAction
+	if pendingAgain and not match then
+		local fn = pendingAgain
+		pendingAgain = nil
+		task.delay(0.6, fn) -- let the trip home (respawn) finish first
+	end
+	-- Still in the arena: it runs once we're home. Forget it if that takes too long (something else happened).
+	local token = pendingAgain
+	task.delay(8, function()
+		if pendingAgain == token then
+			pendingAgain = nil
+		end
+	end)
 end)
 local resToken = 0
 local function showResults(msg)
@@ -1143,9 +1252,13 @@ local function showResults(msg)
 			resTitle.Text = "DEFEAT"
 			resTitle.TextColor3 = RED
 		end
-		resSub.Text = (msg.Ranked and "1v1 Ranked" or "Casual") .. (msg.RankedBot and " · vs a ranked bot (half trophies)" or (msg.Bots and " · vs bots (60% rewards, no trophies)" or ""))
+		resSub.Text = msg.Private and "Friendly challenge · 60% rewards, no trophies"
+			or ((msg.Ranked and "1v1 Ranked" or "Casual") .. (msg.RankedBot and " · vs a ranked bot (half trophies)" or (msg.Bots and " · vs bots (60% rewards, no trophies)" or "")))
 		table.insert(lines, "💰 +" .. Format.Number(msg.Coins) .. " coins" .. ((msg.StreakBonus or 0) > 0 and (" (🔥 +" .. math.floor(msg.StreakBonus * 100 + 0.5) .. "% streak bonus)") or ""))
 		table.insert(lines, "⭐ +" .. msg.XP .. " Star XP")
+		if msg.FriendBonus then
+			table.insert(lines, "👥 +20% coins for playing with a friend!")
+		end
 		table.insert(lines, "💥 KOs: " .. msg.KOs)
 		if msg.Ranked then
 			local delta = msg.Trophies
@@ -1155,13 +1268,33 @@ local function showResults(msg)
 			table.insert(lines, "🔥 " .. msg.Streak .. " wins in a row!")
 		end
 	end
+	-- PLAY AGAIN: same queue for matches, next chapter (or a retry) for story. Private matches just close.
+	againAction = nil
+	if msg.Story then
+		local nextChapter = msg.Won and msg.Chapter + 1 or msg.Chapter
+		if Config.Chapters[nextChapter] then
+			resAgain.Text = msg.Won and "▶ NEXT CHAPTER" or "▶ TRY AGAIN"
+			againAction = function()
+				invoke(Remotes.StartStory, nextChapter)
+			end
+		end
+	elseif msg.Mode == "Ranked" or msg.Mode == "FFA" then
+		resAgain.Text = "▶ PLAY AGAIN"
+		local mode = msg.Mode
+		againAction = function()
+			Remotes.Queue:FireServer(mode)
+		end
+	end
+	resAgain.Visible = againAction ~= nil
+	resOk.AnchorPoint = againAction and Vector2.new(0, 1) or Vector2.new(0.5, 1)
+	resOk.Position = againAction and UDim2.new(0.5, 8, 1, -14) or UDim2.new(0.5, 0, 1, -14)
 	resLines.Text = table.concat(lines, "\n")
 	results.Visible = true
 	sound(msg.Won and 1.6 or 0.8, 0.6)
 	if msg.Won then
 		confetti()
 	end
-	task.delay(7, function()
+	task.delay(againAction and 14 or 8, function()
 		if resToken == token then
 			results.Visible = false
 		end
@@ -1328,6 +1461,48 @@ end
 local vsLeft, vsRight = versusSide(false), versusSide(true)
 local vsModels = {}
 
+-- Guided first fight: one big step card at the top (short words for kids) and a Skip button.
+local touchOnlyDevice = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local tutorialCard = new("Frame", {
+	Size = UDim2.fromOffset(600, 132),
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -18), -- bottom center: between the thumbstick and the move buttons, never over the fighters
+	BackgroundColor3 = BG,
+	BackgroundTransparency = 0.08,
+	Visible = false,
+	Parent = gui,
+}, { corner(16), stroke(GOLD, 3), new("UIScale", {}) })
+local tutStep = label({ Size = UDim2.new(1, -150, 0, 20), Position = UDim2.fromOffset(18, 10), Text = "", TextSize = 15, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = tutorialCard })
+local tutTitle = label({ Size = UDim2.new(1, -150, 0, 40), Position = UDim2.fromOffset(18, 30), Text = "", TextSize = 32, TextXAlignment = Enum.TextXAlignment.Left, Parent = tutorialCard })
+local tutHow = label({ Size = UDim2.new(1, -150, 0, 26), Position = UDim2.fromOffset(18, 72), Text = "", TextSize = 20, TextWrapped = true, TextColor3 = Color3.fromRGB(220, 225, 245), TextXAlignment = Enum.TextXAlignment.Left, Parent = tutorialCard })
+local tutBarBack = new("Frame", { Size = UDim2.new(1, -36, 0, 10), Position = UDim2.new(0, 18, 1, -20), BackgroundColor3 = Color3.fromRGB(40, 42, 56), Parent = tutorialCard }, { corner(5) })
+local tutBar = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = GREEN, Parent = tutBarBack }, { corner(5) })
+local tutSkip = button("Skip ⏭", GRAY, UDim2.fromOffset(116, 48), tutorialCard, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), TextSize = 18 })
+tutSkip.Activated:Connect(function()
+	tutorialCard.Visible = false
+	Remotes.RequestState:FireServer("SkipTutorial")
+end)
+local function fitTutorial()
+	local camera = Workspace.CurrentCamera
+	if camera then
+		tutorialCard.UIScale.Scale = math.clamp(camera.ViewportSize.X * 0.56 / 600, 0.5, 1)
+	end
+end
+fitTutorial()
+if Workspace.CurrentCamera then
+	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitTutorial)
+end
+local function showTutorialStep(msg)
+	tutorialCard.Visible = true
+	tutStep.Text = "STEP " .. msg.Step .. " OF " .. msg.Total
+	tutTitle.Text = msg.Title .. (msg.Goal and ("  " .. (msg.Count or 0) .. "/" .. msg.Goal) or "")
+	tutHow.Text = touchOnlyDevice and msg.Touch or msg.Pc
+	TweenService:Create(tutBar, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale((msg.Step - 1) / msg.Total, 1) }):Play()
+	tutorialCard.Size = UDim2.fromOffset(640, 140)
+	TweenService:Create(tutorialCard, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(600, 132) }):Play()
+	sound(1.6, 0.35)
+end
+
 local splashToken = 0
 local function showSplash(text, color)
 	splashToken += 1
@@ -1466,7 +1641,7 @@ local function refreshVisibility()
 	end
 	topBar.Visible = not inFight
 	-- Keyboard hints only make sense with a keyboard (touch players have labeled buttons).
-	hint.Visible = inFight and not touchMenu and (match.Kind == "Story" or (state ~= nil and state.Wins < 3))
+	hint.Visible = inFight and not touchMenu and match.Kind ~= "Tutorial" and (match.Kind == "Story" or (state ~= nil and state.Wins < 3))
 end
 
 -- Top bar + dots refresh -----------------------------------------------------------------------------------------------
@@ -1485,9 +1660,11 @@ local function refresh()
 	streakText.Text = "🔥 " .. state.WinStreak .. "  📅 " .. state.DailyStreak
 	savingOff.Visible = state.SavingOff and not match
 	local questReady = false
-	for _, q in state.Quests do
-		if q.Progress >= q.Goal and not q.Claimed then
-			questReady = true
+	for _, list in { state.Quests, state.Weekly or {} } do
+		for _, q in list do
+			if q.Progress >= q.Goal and not q.Claimed then
+				questReady = true
+			end
 		end
 	end
 	dots.Quests.Visible = questReady
@@ -1504,6 +1681,9 @@ local function refresh()
 			end
 			if match then
 				return
+			end
+			if not state.TutorialDone then
+				return -- the guided first fight teaches the game; no panel on top of it
 			end
 			if not state.SeenHelp then
 				openPanel("Help")
@@ -1534,9 +1714,15 @@ Remotes.Match.OnClientEvent:Connect(function(payload)
 		showSplash(match.Kind == "Story" and (match.Banner or "FIGHT!") or "FIGHT!", GOLD)
 	end
 	savingOff.Visible = (state and state.SavingOff and not match) or false
+	if not match and pendingAgain then
+		local fn = pendingAgain
+		pendingAgain = nil
+		task.delay(0.6, fn)
+	end
 	if not match then
 		bigLabel.Text = ""
 		roundLabel.Text = ""
+		tutorialCard.Visible = false
 		revive.Visible = false
 		if dialogueLines then
 			finishDialogue()
@@ -1585,6 +1771,28 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		feedLine("💥 " .. msg.Name .. " got KO'd!" .. ((msg.Left or 0) > 0 and (" (" .. msg.Left .. " lives left)") or " OUT!"), Color3.fromRGB(255, 170, 90))
 	elseif t == "Winner" then
 		showSplash("GAME!", GOLD)
+	elseif t == "Challenge" then
+		if match then
+			return
+		end
+		challengeFrom = msg.FromId
+		challengeText.Text = "⚔ " .. msg.FromName .. " challenges you to a 1v1!\nA friendly match: no bots, no trophies."
+		challengePopup.Visible = true
+		sound(1.2, 0.5)
+		challengeToken += 1
+		local token = challengeToken
+		task.delay(msg.Seconds or 20, function()
+			if challengeToken == token then
+				challengePopup.Visible = false
+			end
+		end)
+	elseif t == "Tutorial" then
+		showTutorialStep(msg)
+	elseif t == "TutorialDone" then
+		tutorialCard.Visible = false
+		if msg.Completed then
+			showSplash("GREAT JOB!", GREEN)
+		end
 	elseif t == "Super" and match then
 		-- Super cinematic: white flash, the move's name slams in.
 		flashFrame.BackgroundTransparency = 0.25

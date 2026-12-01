@@ -11,6 +11,7 @@ local DataService = require(script.Parent.DataService)
 local Npc = require(script.Parent.Npc)
 local Visuals = require(script.Parent.Visuals)
 local Analytics = require(script.Parent.Analytics)
+local Calendar = require(ReplicatedStorage.Shared.Calendar)
 
 local Profile = {}
 
@@ -528,7 +529,7 @@ local function dayNumber(t)
 end
 
 function Profile.CanClaimDaily(data)
-	return dayNumber(os.time()) > dayNumber(data.LastDaily)
+	return Calendar.CanClaimDaily(data.LastDaily, os.time())
 end
 
 function Profile.ClaimDaily(player)
@@ -536,12 +537,8 @@ function Profile.ClaimDaily(player)
 	if not data or not Profile.CanClaimDaily(data) then
 		return false
 	end
-	local today = dayNumber(os.time())
-	if today - dayNumber(data.LastDaily) == 1 then
-		data.DailyStreak += 1
-	else
-		data.DailyStreak = 1 -- missed a day (or first time): back to day 1
-	end
+	-- Forgiving streak: a missed day pauses it (never resets), so a skipped weekend doesn't hurt.
+	data.DailyStreak = Calendar.NextStreak(data.LastDaily, data.DailyStreak)
 	data.LastDaily = os.time()
 	local index = (data.DailyStreak - 1) % #Config.Daily + 1
 	local reward = Config.Daily[index]
@@ -581,13 +578,69 @@ local function ensureQuests(player, data)
 	data.Quests = { Day = today, List = list }
 end
 
+local function weeklyDef(id)
+	for _, q in Config.WeeklyPool do
+		if q.Id == id then
+			return q
+		end
+	end
+	return nil
+end
+
+local function ensureWeekly(player, data)
+	local week = Calendar.Week(os.time())
+	if type(data.Weekly) == "table" and data.Weekly.Week == week and type(data.Weekly.List) == "table" then
+		return
+	end
+	local rng = Random.new(week * 104729 + player.UserId % 100000)
+	local pool = table.clone(Config.WeeklyPool)
+	local list = {}
+	for _ = 1, Config.WeeklyCount do
+		local q = table.remove(pool, rng:NextInteger(1, #pool))
+		table.insert(list, { Id = q.Id, Progress = 0, Claimed = false })
+	end
+	data.Weekly = { Week = week, List = list }
+end
+
+function Profile.ClaimWeekly(player, index)
+	local data = DataService.Get(player)
+	if not data or type(index) ~= "number" then
+		return false
+	end
+	ensureWeekly(player, data)
+	local q = data.Weekly.List[index]
+	local def = q and weeklyDef(q.Id)
+	if not def or q.Claimed or q.Progress < def.Goal then
+		return false
+	end
+	q.Claimed = true
+	local coins = math.floor(def.Coins * Profile.CoinMult(player))
+	data.Coins += coins
+	Analytics.CoinsEarned(player, coins, data.Coins, "Gameplay", "WeeklyChallenge")
+	Profile.AddXP(player, def.XP)
+	Profile.Celebrate(player, "WEEKLY CHALLENGE!", def.Text .. "\n+" .. Format.Number(coins) .. " coins and +" .. def.XP .. " Star XP", "🏆")
+	Profile.Push(player)
+	return true
+end
+
 function Profile.Quest(player, stat, amount)
 	local data = DataService.Get(player)
 	if not data then
 		return
 	end
 	ensureQuests(player, data)
+	ensureWeekly(player, data)
 	local changed = false
+	for _, q in data.Weekly.List do
+		local def = weeklyDef(q.Id)
+		if def and def.Stat == stat and not q.Claimed and q.Progress < def.Goal then
+			q.Progress = math.min(def.Goal, q.Progress + amount)
+			changed = true
+			if q.Progress >= def.Goal then
+				toast(player, "Weekly challenge done: " .. def.Text .. "! Claim it in Quests.", GOLD)
+			end
+		end
+	end
 	for _, q in data.Quests.List do
 		local def = questDef(q.Id)
 		if def and def.Stat == stat and not q.Claimed and q.Progress < def.Goal then
@@ -647,8 +700,11 @@ function Profile.MatchResult(player, r)
 		xp = math.floor(xp * R.BotScale)
 	end
 
+	-- Private (challenge) matches don't count toward wins, streaks or quests, so two accounts can't farm them.
 	local streakBonus = 0
-	if r.Won then
+	if r.Private then
+		streakBonus = 0
+	elseif r.Won then
 		data.Wins += 1
 		data.WinStreak += 1
 		data.BestStreak = math.max(data.BestStreak, data.WinStreak)
@@ -658,7 +714,13 @@ function Profile.MatchResult(player, r)
 		data.WinStreak = 0
 	end
 	data.KOs += r.KOs
-	coins = math.floor(coins * (1 + streakBonus) * Profile.CoinMult(player))
+	-- Private (challenge) matches pay like bot matches so two accounts can't farm each other.
+	if r.Private then
+		coins = math.floor(coins * R.BotScale)
+		xp = math.floor(xp * R.BotScale)
+	end
+	local friendBonus = (r.Friend and not r.Private) and 0.2 or 0
+	coins = math.floor(coins * (1 + streakBonus + friendBonus) * Profile.CoinMult(player))
 	data.Coins += coins
 	Analytics.CoinsEarned(player, coins, data.Coins, "Gameplay", "Match")
 
@@ -676,12 +738,14 @@ function Profile.MatchResult(player, r)
 	local newRank = Config.RankFor(data.Trophies)
 	local xpGained = Profile.AddXP(player, xp)
 
-	Profile.Quest(player, "Play", 1)
-	if r.Won then
-		Profile.Quest(player, "Win", 1)
-	end
-	if r.KOs > 0 then
-		Profile.Quest(player, "KO", r.KOs)
+	if not r.Private then
+		Profile.Quest(player, "Play", 1)
+		if r.Won then
+			Profile.Quest(player, "Win", 1)
+		end
+		if r.KOs > 0 then
+			Profile.Quest(player, "KO", r.KOs)
+		end
 	end
 	if newRank.Min > oldRank.Min then
 		Profile.Celebrate(player, "RANK UP!", newRank.Icon .. " You reached " .. newRank.Name .. "!", newRank.Icon)
@@ -698,6 +762,7 @@ function Profile.MatchResult(player, r)
 		Trophies = trophyDelta,
 		Streak = data.WinStreak,
 		StreakBonus = streakBonus,
+		FriendBonus = friendBonus > 0,
 		Rank = newRank.Name,
 	}
 end
@@ -731,6 +796,14 @@ end
 -- State sync ------------------------------------------------------------------------------------------------
 local function snapshot(player, data)
 	ensureQuests(player, data)
+	ensureWeekly(player, data)
+	local weekly = {}
+	for _, q in data.Weekly.List do
+		local def = weeklyDef(q.Id)
+		if def then
+			table.insert(weekly, { Text = def.Text, Progress = q.Progress, Goal = def.Goal, Claimed = q.Claimed, Coins = def.Coins, XP = def.XP })
+		end
+	end
 	local quests = {}
 	for _, q in data.Quests.List do
 		local def = questDef(q.Id)
@@ -771,7 +844,7 @@ local function snapshot(player, data)
 		DailyStreak = data.DailyStreak,
 		CanClaimDaily = Profile.CanClaimDaily(data),
 		-- The streak day you'd get by claiming now (back to 1 if a day was missed).
-		DailyNext = Profile.CanClaimDaily(data) and (dayNumber(os.time()) - dayNumber(data.LastDaily) == 1 and data.DailyStreak + 1 or 1) or data.DailyStreak,
+		DailyNext = Profile.CanClaimDaily(data) and Calendar.NextStreak(data.LastDaily, data.DailyStreak) or data.DailyStreak,
 		Owned = owned,
 		Loadout = data.Loadout,
 		Paint = data.Paint,
@@ -791,6 +864,9 @@ local function snapshot(player, data)
 		StoryCleared = data.StoryCleared,
 		Revives = data.Revives,
 		Quests = quests,
+		Weekly = weekly,
+		WeekEndsIn = Calendar.SecondsToNextWeek(os.time()),
+		TutorialDone = data.TutorialDone == true,
 		StarterBought = data.StarterBought,
 		VIP = Profile.HasPass(player, "VIP"),
 		StarBoost = Profile.HasPass(player, "StarBoost"),

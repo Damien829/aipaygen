@@ -20,6 +20,16 @@ local F = Config.Fight
 local Match = {}
 
 local MODES = { Ranked = { Max = 2, Title = "1v1 RANKED" }, FFA = { Max = F.FFAMax, Title = "FREE-FOR-ALL" } }
+local CHALLENGE_SECONDS = 20 -- how long a challenge waits for an answer
+local challenges = {} -- [target Player] = { From = Player, At = os.clock() }
+local challengeWait = {} -- [sender Player] = { [target Player] = os.clock() before which they can't challenge again }
+local CHALLENGE_COOLDOWN = 15 -- per pair, so nobody can flood someone with popups
+local DECLINE_COOLDOWN = 90 -- after a "No thanks", that sender waits longer before asking the same player again
+
+local function bothReady(a, b)
+	local ra, rb = Combat.ForPlayer(a), Combat.ForPlayer(b)
+	return ra ~= nil and rb ~= nil and Combat.Alive(ra) and Combat.Alive(rb)
+end
 
 local queues = { Ranked = {}, FFA = {} }
 local joinedAt = {} -- [Player] = os.clock()
@@ -191,6 +201,8 @@ local function award(ctx, entry)
 		Ranked = ctx.Ranked,
 		RankedBot = ctx.RankedBot,
 		Bots = ctx.HasBots,
+		Private = ctx.Mode == "Private",
+		Friend = entry.WithFriend == true,
 	})
 	if summary then
 		Remotes.Notify:FireClient(player, {
@@ -208,6 +220,9 @@ local function award(ctx, entry)
 			Ranked = ctx.Ranked or ctx.RankedBot,
 			RankedBot = ctx.RankedBot,
 			Bots = ctx.HasBots,
+			Mode = ctx.Mode,
+			Private = ctx.Mode == "Private",
+			FriendBonus = summary.FriendBonus,
 		})
 	end
 	if entry.Rec then
@@ -338,8 +353,38 @@ local function runMatch(slot, mode, players, botCount, holder)
 		entryOf[player] = entry
 		Match.Place(entry, ctx, ctx.Spawns[i])
 	end
+	-- Playing with a Roblox friend gives a small coin bonus (co-play is what keeps games alive).
+	local friendEntries = {}
+	for _, entry in ctx.Entries do
+		if entry.Player then
+			table.insert(friendEntries, entry)
+		end
+	end
+	if #friendEntries > 1 then
+		for _, entry in friendEntries do
+			task.spawn(function()
+				for _, other in friendEntries do
+					if other ~= entry and not entry.WithFriend and entry.Player.Parent and other.Player.Parent then
+						local ok, friends = pcall(entry.Player.IsFriendsWith, entry.Player, other.Player.UserId)
+						entry.WithFriend = ok and friends == true
+					end
+				end
+			end)
+		end
+	end
+	-- Brand-new players (fewer than 3 wins) get gentler bots in casual matches.
+	local newcomers = true
+	for _, player in players do
+		local data = DataService.Get(player)
+		if data and data.Wins >= 3 then
+			newcomers = false
+		end
+	end
 	for b = 1, botCount do
 		local def = Npc.RandomBot(rng)
+		if newcomers and not ctx.RankedBot then
+			def.Skill = 0.32
+		end
 		if ctx.RankedBot then
 			local data = DataService.Get(players[1])
 			local trophies = data and data.Trophies or 0
@@ -515,6 +560,11 @@ end
 
 function Match.ClearPlayer(player)
 	leaveQueue(player, true)
+	challenges[player] = nil
+	challengeWait[player] = nil
+	for _, waits in challengeWait do
+		waits[player] = nil
+	end
 	busyToastAt[player] = nil
 	local entry = entryOf[player]
 	entryOf[player] = nil
@@ -551,6 +601,57 @@ function Match.Init(info)
 		elseif mode == nil and queueOf[player] then
 			local pad = pads[queueOf[player]].Part
 			character:PivotTo(CFrame.new(pad.Position + Vector3.new(0, 4, 16)))
+		end
+	end)
+	-- Challenges: pick anyone in the server for a private 1v1 (no bots, no trophies).
+	Remotes.Challenge.OnServerEvent:Connect(function(player, action, userId)
+		if not Guard.Allow(player, "Challenge") or type(action) ~= "string" or type(userId) ~= "number" then
+			return
+		end
+		local other = Players:GetPlayerByUserId(userId)
+		if not other or other == player then
+			return
+		end
+		if action == "Send" then
+			local waits = challengeWait[player]
+			if waits and waits[other] and os.clock() < waits[other] then
+				Profile.Toast(player, "You just asked " .. other.DisplayName .. ". Give them a moment!")
+				return
+			end
+			if Profile.GetActivity(player) or Profile.GetActivity(other) or entryOf[other] or not bothReady(player, other) then
+				Profile.Toast(player, other.DisplayName .. " is busy right now. Try again soon!")
+				return
+			end
+			waits = waits or {}
+			challengeWait[player] = waits
+			waits[other] = os.clock() + CHALLENGE_COOLDOWN
+			challenges[other] = { From = player, At = os.clock() }
+			Remotes.Notify:FireClient(other, { Type = "Challenge", FromName = player.DisplayName, FromId = player.UserId, Seconds = CHALLENGE_SECONDS })
+			Profile.Toast(player, "Challenge sent to " .. other.DisplayName .. "!")
+		elseif action == "Accept" or action == "Decline" then
+			local c = challenges[player]
+			if not c or c.From ~= other or os.clock() - c.At > CHALLENGE_SECONDS then
+				return
+			end
+			challenges[player] = nil
+			if action == "Decline" then
+				local waits = challengeWait[other]
+				if waits then
+					waits[player] = os.clock() + DECLINE_COOLDOWN
+				end
+				Profile.Toast(other, player.DisplayName .. " said no thanks this time.")
+				return
+			end
+			if Profile.GetActivity(player) or Profile.GetActivity(other) or not bothReady(player, other) then
+				Profile.Toast(player, "One of you is already in a fight.")
+				return
+			end
+			leaveQueue(player, true)
+			leaveQueue(other, true)
+			if not start("Private", { other, player }, 0) then
+				Profile.Toast(player, "All arenas are busy. Try again in a moment!")
+				Profile.Toast(other, "All arenas are busy. Try again in a moment!")
+			end
 		end
 	end)
 	task.spawn(function()
