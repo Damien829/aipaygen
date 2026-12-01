@@ -15,6 +15,7 @@ local Match = require(script.Parent.Match)
 local Story = require(script.Parent.Story)
 local Analytics = require(script.Parent.Analytics)
 local Guard = require(script.Parent.Guard)
+local Tutorial = require(script.Parent.Tutorial)
 require(script.Parent.Weapons) -- weapon pickups (hooks into Combat)
 
 Workspace.Gravity = Config.Gravity
@@ -57,6 +58,7 @@ Combat.Hooks.OnDamage = function(attacker, target, amount)
 			Analytics.MatchStep(attacker.Player, 3)
 			Analytics.Onboarding(attacker.Player, Analytics.Steps.FirstHit)
 		end
+		Tutorial.OnDamage(attacker, target)
 	end
 end
 Combat.Hooks.OnSuper = function(rec, moveName)
@@ -100,6 +102,7 @@ Remotes.BuyPaint.OnServerInvoke = stringArg(Profile.BuyPaint)
 Remotes.SetPaint.OnServerInvoke = stringArg(Profile.SetPaint)
 Remotes.ClaimDaily.OnServerInvoke = guarded(Profile.ClaimDaily)
 Remotes.ClaimQuest.OnServerInvoke = guarded(Profile.ClaimQuest)
+Remotes.ClaimWeekly.OnServerInvoke = guarded(Profile.ClaimWeekly)
 Remotes.SetTitle.OnServerInvoke = guarded(Profile.SetTitle)
 Remotes.SetStyle.OnServerInvoke = guarded(Profile.SetStyle)
 Remotes.SetCharacter.OnServerInvoke = guarded(Profile.SetCharacter)
@@ -110,6 +113,10 @@ Remotes.RequestState.OnServerEvent:Connect(function(player, what)
 	end
 	if what == "HelpSeen" then
 		Profile.MarkHelpSeen(player)
+	elseif what == "IntroDone" then
+		Tutorial.MaybeStart(player) -- brand-new players go straight into the guided first fight
+	elseif what == "SkipTutorial" then
+		Tutorial.Skip(player)
 	end
 	Profile.Push(player)
 end)
@@ -219,6 +226,13 @@ local function onPlayerAdded(player)
 	end
 	Profile.Push(player)
 
+	-- Safety net: if the intro never reports back, start the guided first fight anyway.
+	task.delay(25, function()
+		if player.Parent then
+			Tutorial.MaybeStart(player)
+		end
+	end)
+
 	-- One honest, skippable VIP suggestion for players who stay a while (never mid-fight).
 	task.delay(420, function()
 		if player.Parent and not Profile.GetActivity(player) then
@@ -228,6 +242,7 @@ local function onPlayerAdded(player)
 end
 
 local function onPlayerRemoving(player)
+	Tutorial.ClearPlayer(player)
 	Match.ClearPlayer(player)
 	Story.ClearPlayer(player)
 	DataService.Release(player)

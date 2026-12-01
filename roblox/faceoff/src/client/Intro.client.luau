@@ -129,6 +129,7 @@ local function finish()
 		actions.Enabled = true
 	end
 	player:SetAttribute("IntroPlaying", false)
+	Remotes.RequestState:FireServer("IntroDone") -- new players start the guided first fight now
 end
 skip.Activated:Connect(function()
 	skipped = true

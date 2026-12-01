@@ -18,7 +18,7 @@ local F = Config.Fight
 
 local Combat = {}
 Combat.LobbyCtx = { Lobby = true, Name = "Lobby" }
-Combat.Hooks = {} -- OnDamage(attacker, target, amount), OnSpecial(rec), DropWeapon(rec)
+Combat.Hooks = {} -- OnDamage(attacker, target, amount), OnSpecial(rec), OnAttack(rec, kind), DropWeapon(rec)
 
 local fighters = {} -- [Model] = rec
 
@@ -662,6 +662,9 @@ function Combat.Attack(rec, kind)
 	rec.BusyUntil = t + move.Windup + 0.08
 	if (kind == "Special" or super) and Combat.Hooks.OnSpecial then
 		Combat.Hooks.OnSpecial(rec)
+	end
+	if Combat.Hooks.OnAttack then
+		Combat.Hooks.OnAttack(rec, kind) -- the guided first fight watches which buttons new players press
 	end
 	if rec.Player and not super then
 		Remotes.Notify:FireClient(rec.Player, { Type = "Cooldown", Kind = kind, Seconds = move.Cooldown })

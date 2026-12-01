@@ -14,8 +14,9 @@ local EVENTS = {
 	"Queue", -- client -> server: "Ranked" | "FFA" | nil (leave)
 	"RequestState", -- client -> server
 	"WatchAd", -- client -> server: the player chose to watch a rewarded video; server -> client: result
+	"Challenge", -- client -> server: ("Send", userId) | ("Accept", userId) | ("Decline", userId)
 }
-local FUNCTIONS = { "Equip", "BuyPart", "BuyPaint", "SetPaint", "ClaimDaily", "StartStory", "ClaimQuest", "SetTitle", "SetStyle", "SetCharacter" }
+local FUNCTIONS = { "Equip", "BuyPart", "BuyPaint", "SetPaint", "ClaimDaily", "StartStory", "ClaimQuest", "ClaimWeekly", "SetTitle", "SetStyle", "SetCharacter" }
 
 local Remotes = {}
 

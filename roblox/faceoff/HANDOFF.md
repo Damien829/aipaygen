@@ -169,12 +169,14 @@ and press **Ctrl+C**.
 ## Things to create on the Creator Dashboard
 Open [create.roblox.com](https://create.roblox.com), go to your experience, then **Monetization**.
 Create each item, then paste its Id into `src/shared/Config.luau` (find the `Id = 0` next to the name).
-Rojo syncs the change while it's connected. Anything left at `Id = 0` shows "Not for sale yet" and never prompts.
+Rojo syncs the change while it's connected. Anything left at `Id = 0` is hidden from the shop, the lobby stall and
+every offer, so you can publish before creating any of them. With none created, the shop shows a "Coming soon!" card.
 
 | What | Type | Config name | Price (Robux) | What the player gets |
 |---|---|---|---|---|
 | VIP | Game Pass | `GamePasses.VIP` | 199 | +50% coins and Star XP forever, a gold 👑 name, and the Royal paint |
 | Star Boost | Game Pass | `GamePasses.StarBoost` | 149 | 2x Star XP forever |
+| Handful of Coins | Developer Product | `Products.CoinsXS` | 15 | 150 coins (also the rewarded-video reward, see Ads) |
 | Pile of Coins | Developer Product | `Products.CoinsS` | 49 | 600 coins |
 | Sack of Coins | Developer Product | `Products.CoinsM` | 129 | 1,800 coins |
 | Vault of Coins | Developer Product | `Products.CoinsL` | 349 | 5,500 coins |
@@ -238,7 +240,7 @@ Rojo syncs the change while it's connected. Anything left at `Id = 0` shows "Not
   - **Custom events:** MatchOutcome (mode, map, win or loss), WeaponPickup and SuperUsed.
 - **Rate limits:** every remote has a per-player limit (`src/server/Guard.luau`), far above what real play needs.
   Exploiters who spam remotes are simply ignored.
-- **Unit tests (28):** press Play in Studio, then in the Command Bar (server) run
+- **Unit tests (40):** press Play in Studio, then in the Command Bar (server) run
   `require(game.ServerStorage.UnitTest.RunUnitTest)()`. The results show in Output. The tests live in `tests/`.
 - **CI:** every push to GitHub runs selene and rojo build automatically. See the **Actions** tab in the repo.
 
@@ -275,10 +277,41 @@ Rojo syncs the change while it's connected. Anything left at `Id = 0` shows "Not
   - StreamingEnabled stays off on purpose: the fight HUD and camera need every fighter in an arena loaded.
 - **Test it yourself:** Test tab > Device > iPad 6th Generation (the oldest common kids' iPad), then Play.
 
-## Before you publish
-- **Server size:** set it to **12** in the Creator Dashboard (**Places > Configure Place > Server Size**). There are 12 arena slots, so everyone can be in a fight or story at once.
-- Add a game icon and thumbnails. Screenshots of a fight with the % cards and a boss make good thumbnails.
-- Turn off Studio API access only if you want. It's harmless to leave on.
+## New players, friends and weekly challenges
+- **Guided first fight:** a brand-new player lands in the Dojo with a friendly Training Robot about 10 seconds after
+  joining. A card at the bottom teaches one thing at a time: walk, jump, punch 3 times, Big Punch, Special, then knock
+  the robot off. Each step has PC and touch wording. **Skip** works at any time. Finishing gives 100 coins and
+  "YOU'RE READY TO SMASH!". Players who already have wins or story progress never see it.
+- **PLAY AGAIN:** the results screen has PLAY AGAIN (same queue right away), NEXT CHAPTER or TRY AGAIN for story, and LOBBY.
+- **Gentler first fights:** until a player has 3 wins, the bots in casual matches go easier on them (never in Ranked).
+- **Friends:** Play > FRIENDS has **INVITE FRIENDS** (Roblox's invite prompt) and a list of everyone in the server with a
+  **Challenge** button. The other player gets ACCEPT or "No thanks" (it expires after 20 seconds). A challenge is a private
+  1v1 with no bots and no trophies. It pays 60% like bot matches and doesn't count toward wins, streaks or quests, so two accounts can't farm each other. Each player can challenge the same person once every 15 seconds (90 seconds after a "No thanks").
+- **Friend bonus:** +20% coins in any match where a Roblox friend is fighting with you.
+- **Daily streak is forgiving:** missing a day no longer resets the streak to 1. It just continues.
+- **Weekly challenges:** 3 bigger goals every Monday (UTC), in the Quests panel under THIS WEEK.
+
+## Publish checklist
+Do these in order. Each one is a few minutes.
+1. **Save to Roblox:** in Studio, **File > Save to Roblox** (or Publish to Roblox). Name it **SMASH**.
+2. **API access (saving):** Home > **Game Settings > Security** > turn on **Enable Studio Access to API Services**.
+   Then press Play once and check Output has no "SAVING IS OFF" message.
+3. **Maturity & Compliance questionnaire:** Creator Hub > your experience > **Audience > Maturity & Compliance**.
+   Answer honestly: cartoon fighting with no blood, no realistic weapons, no player chat in the game's own UI.
+   It should come out **Mild** (cartoon violence). This is required before the game can be public, and for ads.
+4. **Server size:** **Places > Configure Place > Server Size = 12** (there are 12 arena slots).
+5. **Products:** create the passes and products in the table above (**Monetization**), paste each Id into
+   `src/shared/Config.luau`, rebuild, and publish again. You can skip this and publish first: unset items stay hidden.
+6. **Icon and thumbnails:** press Play in Studio. Ctrl+1 to Ctrl+4 set up camera shots (lobby, fight, close-up for the
+   icon, training grounds) and Ctrl+0 hides the UI. Take the screenshot (Windows: Win+Shift+S), then upload in
+   **Configure > Places > Thumbnails** (1920×1080) and the **icon** (512×512, square crop of the Ctrl+3 shot).
+   Ctrl+9 gives the camera back.
+7. **Store text:** copy the description, genre and tags from `LAUNCH.md` ("Store page text").
+8. **Make it public:** Creator Hub > your experience > **Settings > Public**. Start with a weekend so you can watch it.
+9. **Ads (later):** immersive ads and rewarded video need the game public, an ID-verified account with 2-step
+   verification, the questionnaire approved and 2,000 visitors a month. Ads only show to players aged 13 and over;
+   younger players see the SMASH posters instead. See **Ads** above.
+10. **After launch:** check **Analytics** after a day (onboarding funnel: how many finish the tutorial and first match).
 
 ## Files
 | File | What it does |

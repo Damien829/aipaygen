@@ -383,15 +383,26 @@ local function spawnExtras()
 		{ "Product", "CoinsM", rgb(255, 210, 60) },
 	}
 	local rot = CFrame.Angles(0, math.rad(-35), 0)
-	for i, stand in stands do
+	-- Only items set up in the Creator Dashboard get a stand (no dead "coming soon" buttons).
+	local live = {}
+	for _, stand in stands do
+		local info = stand[1] == "Pass" and Config.GamePasses[stand[2]] or Config.Products[stand[2]]
+		if info.Id ~= 0 then
+			table.insert(live, stand)
+		end
+	end
+	if #live == 0 then
+		Sign(anchor(stallCenter + Vector3.new(0, 5, 0)), "More coming soon!", rgb(255, 230, 150), UDim2.fromOffset(300, 40), Vector3.zero, 30)
+	end
+	for i, stand in live do
 		local kind, key, color = stand[1], stand[2], stand[3]
 		local info = kind == "Pass" and Config.GamePasses[key] or Config.Products[key]
 		local pos = (CFrame.new(stallCenter) * rot * CFrame.new(-10.5 + (i - 1) * 7, 0, 0)).Position
 		local top = pedestal(pos, color, root)
 		local icon = anchor(pos + Vector3.new(0, 6, 0))
 		Sign(icon, info.Icon, Color3.new(1, 1, 1), UDim2.fromOffset(70, 70), Vector3.zero, 14)
-		Sign(top, info.Name .. (info.Id ~= 0 and (' · R$ ' .. info.Price) or ' · coming soon') .. '\n<font color="#E6E6F5">' .. info.Desc .. "</font>", color, UDim2.fromOffset(230, 80), Vector3.new(0, 9, 0), 10)
-		prompt(top, info.Id ~= 0 and ("Buy (R$ " .. info.Price .. ")") or "Coming soon", info.Name, function(player)
+		Sign(top, info.Name .. " · R$ " .. info.Price .. '\n<font color="#E6E6F5">' .. info.Desc .. "</font>", color, UDim2.fromOffset(230, 80), Vector3.new(0, 9, 0), 10)
+		prompt(top, "Buy (R$ " .. info.Price .. ")", info.Name, function(player)
 			if kind == "Pass" then
 				Profile.PromptPass(player, key)
 			else

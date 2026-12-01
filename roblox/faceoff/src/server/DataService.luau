@@ -54,6 +54,8 @@ local DEFAULT = {
 	StoryCleared = 0, -- highest chapter cleared
 	Revives = 0, -- saved Second Winds
 	Quests = {}, -- { Day = n, List = { { Id, Progress, Claimed }, ... } }
+	Weekly = {}, -- { Week = n, List = { { Id, Progress, Claimed }, ... } } (resets every Monday)
+	TutorialDone = false, -- finished (or skipped) the guided first fight
 	LastSave = 0,
 	LastDaily = 0,
 	DailyStreak = 0,
@@ -110,6 +112,10 @@ local function sanitize(data)
 	data.StoryCleared = math.clamp(math.floor(tonumber(data.StoryCleared) or 0), 0, #Config.Chapters)
 	data.Trophies = math.max(0, math.floor(tonumber(data.Trophies) or 0))
 	data.Coins = math.max(0, math.floor(tonumber(data.Coins) or 0))
+	-- Players from before the tutorial existed have already played: never send them through it.
+	if not data.TutorialDone and ((tonumber(data.Wins) or 0) + (tonumber(data.Losses) or 0) > 0 or data.StoryCleared > 0) then
+		data.TutorialDone = true
+	end
 end
 
 function DataService.Load(player)
@@ -202,7 +208,7 @@ end
 function DataService._write(profile, release)
 	local snapshot = deepCopy(profile.Data)
 	snapshot.LastSave = os.time()
-	for _ = 1, 3 do
+	for attempt = 1, 3 do
 		local lost = false
 		local ok, err = pcall(function()
 			store:UpdateAsync(profile.Key, function(old)
@@ -223,7 +229,9 @@ function DataService._write(profile, release)
 			return true
 		end
 		warn("[DataService] Save failed for", profile.Key, err)
-		task.wait(1)
+		if attempt < 3 then
+			task.wait(2 ^ (attempt - 1)) -- back off: 1s, then 2s (gives a busy DataStore room to recover)
+		end
 	end
 	return false
 end

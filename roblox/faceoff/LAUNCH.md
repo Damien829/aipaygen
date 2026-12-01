@@ -1,0 +1,124 @@
+# SMASH launch-readiness plan
+
+This is the plan for the launch round, written before building it. Each item says what we found in the audit and what
+this round changes. Steps only you can do in the Creator Dashboard are at the end and in HANDOFF.md (Publish checklist).
+
+## 1. Publish blockers (code)
+| Area | Audit finding | This round |
+|---|---|---|
+| Product and game pass IDs | Every ID is `0`. Offers and the rewarded video already skip unset IDs, but the Shop shows "Not for sale yet" cards and the lobby stall shows "coming soon" | Items with an unset ID are **hidden** everywhere. If nothing is for sale, the Shop says "More coming soon!". The exact IDs to create are listed below |
+| Data safety | DataService already has a session lock with takeover after 90s, retries, never overwrites after a failed load, saves and releases on leave, autosaves every 60s, and waits up to 25s in BindToClose | Saves retry with **exponential backoff** (1s, 2s, 4s). A real DataStore test needs the place published with API access on, and that's one of your steps |
+| Server authority | Every RemoteEvent and RemoteFunction is rate limited (Guard) and type-checks its arguments. Damage, cooldowns, ownership and prices are all decided on the server | The new remotes (tutorial, challenge, weekly quests) follow the same rules |
+| Shop compliance | There are no paid random items, and every card states exactly what you get. Players can't type any text (no TextBoxes), and names shown are Roblox display names, which Roblox already filters | We keep it that way. Unset-ID cards are hidden so nothing looks broken |
+| Output errors | Every mode needs one full run | QA covers Tutorial, Ranked, Quick Match (FFA), Private match, Story chapter 1 and Training |
+
+### IDs you must create (Creator Dashboard > Monetization), then paste into `src/shared/Config.luau`
+| Name | Type | Config key | Price (R$) | Gives |
+|---|---|---|---|---|
+| VIP | Game Pass | `GamePasses.VIP` | 199 | +50% coins and Star XP, a gold name and the Royal paint |
+| Star Boost | Game Pass | `GamePasses.StarBoost` | 149 | 2x Star XP |
+| Handful of Coins | Developer Product | `Products.CoinsXS` | 15 | 150 coins (also the rewarded video reward) |
+| Pile of Coins | Developer Product | `Products.CoinsS` | 49 | 600 coins |
+| Sack of Coins | Developer Product | `Products.CoinsM` | 129 | 1,800 coins |
+| Vault of Coins | Developer Product | `Products.CoinsL` | 349 | 5,500 coins |
+| Starter Bundle | Developer Product | `Products.Starter` | 99 | Blaster Head, Turbo Wheels, Chrome paint and 1,000 coins (one per account) |
+| Second Wind | Developer Product | `Products.SecondWind` | 25 | Refills your 3 lives in a story fight |
+| 24K Gold Paint | Developer Product | `Products.PaintGold` | 79 | Gold paint |
+| Galaxy Paint | Developer Product | `Products.PaintGalaxy` | 79 | Galaxy paint |
+| Rainbow Paint | Developer Product | `Products.PaintRainbow` | 99 | Rainbow paint |
+
+## 2. First-time experience
+- **Audit:** a new player gets a fly-over intro, then a text "How to play" panel, and has to find the battle pads.
+  Nothing teaches by doing.
+- **This round:** a **guided first fight**. Right after the intro, a new player is in a Dojo arena with a friendly training
+  robot, one mechanic at a time, in short kid-friendly words:
+  1. Move
+  2. Jump, then double jump
+  3. Punch 3 times
+  4. Heavy hit
+  5. Special move
+  6. Knock it off the stage
+
+  A big step card shows what to do (keyboard keys or touch buttons) with a progress bar. Finishing gives +100 coins
+  and celebrates. A **Skip** button is always on screen. Returning players (anyone who has already played a match or
+  story fight) never see it. The help panel no longer pops up on top of it.
+
+## 3. Game feel and content
+- **End of match:** results now have **PLAY AGAIN**, which puts you back in the same queue right away, and **LOBBY**.
+  This is the biggest flow gap: today you're sent back to the lobby and have to walk to a pad again.
+- **New-player bots:** in casual matches, bots go easier on players with fewer than 3 wins (comeback-loop research).
+- **Balance pass:** review part, weapon and Super numbers, and fix outliers. Results are in "Balance notes" below.
+- **Polish audit:** while playtesting every mode, fix anything that looks broken or amateur, and record each fix in the PR.
+
+## 4. iPad and mobile
+- Profile a full match on the iPad emulator (instance and part counts, memory by category, frame time). Fix any hotspot
+  found.
+- Recheck touch targets (at least 44 pt) and safe areas on the new UI (tutorial card, challenge popup, results buttons).
+
+## 5. Social and retention
+- **Invite friends:** a button in the Play screen (Roblox's invite prompt).
+- **Challenge a player** (private 1v1): pick anyone in your server from the Play screen. They get an Accept/Decline
+  popup, and accepting starts a private match: no bots, no trophies, 60% rewards so it can't be farmed.
+- **Friend bonus:** +20% coins when you fight a match with a Roblox friend.
+- **Forgiving daily streak:** a missed day **pauses** the streak instead of resetting it.
+- **Weekly challenges:** 3 bigger goals that reset every Monday, shown in the Quests panel with their own rewards.
+- Not this round: party queue and 2v2 teams. Friends who stand on the same pad already play together.
+
+## 6. Store page
+- **Store shots:** while playing in Studio, Ctrl+1 to Ctrl+4 frame ready-made camera shots, and Ctrl+0 hides or shows
+  all the UI. Capture each one with Studio's screenshot tool:
+  1. Lobby hero shot
+  2. Fight action
+  3. Super moment
+  4. Character close-up, for the icon
+- **Description and tags** are in "Store page text" below.
+
+## 7. QA
+- selene shows 0 errors, rojo build passes, and all unit tests pass (new ones for the weekly week math and the streak).
+- Playtest every mode in Studio, with screenshots.
+- An independent review of the full diff by a separate reviewer agent. Fix real findings before merging.
+
+## 8. Your publish checklist
+See HANDOFF.md, "Publish checklist".
+
+## Store page text
+**Name:** SMASH
+
+**Description:**
+> Build your fighter and SMASH everyone off the stage!
+> Mix heads, arms and legs into your own combo (216 ways!), pick a fighting style, and battle in 1v1 Ranked,
+> Free-for-All or the Story Mode against giant bosses.
+> - Smash-style fighting: the more damage %, the farther they fly
+> - Supers, weapons, moving platforms and 6 real-world maps
+> - Play with friends: invite them or challenge anyone in your server
+> - Free Star Road, daily chest and weekly challenges
+> - Works great on phones and tablets
+>
+> No random boxes. Every item says exactly what you get.
+
+**Genre:** Fighting. **Suggested tags:** fighting, platform fighter, pvp, smash, battle, robots, story, ranked.
+
+## Balance notes
+- **Baseball Bat:** it out-damaged every other weapon per second (44 damage, a 0.6 s cooldown). Now 42 damage, a 0.75 s
+  cooldown and slightly less knockback growth (0.95 to 0.92). It's still the best melee pickup, but no longer a
+  must-grab.
+- **Everything else reviewed and kept:** the other 4 weapons, Supers (1.7x the head special) and the parts showed no
+  other outliers. The tutorial gives 100 coins (a third of a
+  cheap part), and weekly challenges give 400 to 600 coins each.
+- **Gentler bots for newcomers:** casual-match bots use skill 0.32 until a player has 3 wins (never in Ranked).
+- **Private matches** pay 60% like bot matches and don't count toward wins, streaks, quests or the friend bonus, so two accounts can't farm each other. The friend bonus is +20% coins.
+
+## QA results (Studio)
+- Tutorial: it starts about 10 s after joining, all 6 steps complete, and the reward is paid. Skip sends you home.
+- Ranked vs bot, Quick Match (FFA with bots), Story chapter 1 and Training: each played to the results screen with no
+  script errors in Output. PLAY AGAIN shows the right label for each mode.
+- Unit tests: 40/40 pass. selene shows 0 errors, and rojo build passes.
+- Performance during an FFA match: 60 fps, about 950 parts, about 700 UI instances.
+- Fixed while playtesting:
+  - The panel close button showed an empty box (the font has no "✕").
+  - Quest progress numbers were hidden behind the button.
+  - The empty shop showed a tiny label.
+  - The results screen vanished before kids could press PLAY AGAIN (now 14 s).
+  - The tutorial card covered the fighters (now at the bottom).
+- **Not testable in Studio:** real DataStore saving (needs publishing with API access), a challenge between 2 real
+  players, a real iPad, purchases (need product Ids), and the music by ear.
