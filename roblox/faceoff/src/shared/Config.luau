@@ -542,6 +542,14 @@ Config.ComboSound = {
 	Chop = "Chop", Stab = "Chop", Sweep = "Kick", FlyingKnee = "HeavyKick",
 }
 
+-- Music: tracks from Roblox's licensed music library (DistroKid official uploads), checked in Studio.
+Config.Music = {
+	Lobby = { 109790710345114, 131851738367101 }, -- "Glimmer", "Bed & Breakfast"
+	Fight = { 136180892991491, 88966515047324, 72408687157503 }, -- "Persistant", "Urban Utopia", "Danger Common"
+	LobbyVolume = 0.22,
+	FightVolume = 0.28,
+}
+
 -- Weapons ----------------------------------------------------------------------------------------
 -- Pick one up by walking over it (they drop onto the stage in Quick Match and Free-for-All, and sit
 -- on the weapon rack in the lobby's training grounds). While you hold one, your Jab button uses the
@@ -919,8 +927,8 @@ Config.GamePasses = {
 Config.Products = {
 	-- Also the reward for the optional "watch a short ad" button (Roblox requires the reward to be a
 	-- product you could also buy). Small on purpose so ads never flood the coin economy.
-	CoinsXS = { Id = 0, Name = "Handful of Coins", Price = 15, Icon = "🪙", Coins = 150, Desc = "150 coins." },
-	CoinsS = { Id = 0, Name = "Pile of Coins", Price = 49, Icon = "🪙", Coins = 600, Desc = "600 coins." },
+	CoinsXS = { Id = 0, Name = "Handful of Coins", Price = 15, Icon = "💰", Coins = 150, Desc = "150 coins." },
+	CoinsS = { Id = 0, Name = "Pile of Coins", Price = 49, Icon = "💰", Coins = 600, Desc = "600 coins." },
 	CoinsM = { Id = 0, Name = "Sack of Coins", Price = 129, Icon = "💰", Coins = 1800, Desc = "1,800 coins." },
 	CoinsL = { Id = 0, Name = "Vault of Coins", Price = 349, Icon = "🏦", Coins = 5500, Desc = "5,500 coins." },
 	Starter = {

@@ -684,7 +684,10 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 				localAnim:Fire(character, "Land")
 			end
 		end
-		recoveryHint.Visible = (not stunned) and offStage(root) and (airJumpsLeft > 0 or not recoveryUsed)
+		recoveryHint.Visible = (not stunned)
+			and offStage(root)
+			and root.Position.Y > match.Origin.Y - 30 -- not while falling out for a KO
+			and (airJumpsLeft > 0 or not recoveryUsed)
 	else
 		recoveryHint.Visible = false
 	end
@@ -730,7 +733,7 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 	elseif msg.Type == "Super" and msg.Model then
 		local root = msg.Model:FindFirstChild("HumanoidRootPart")
 		if root then
-			cam.Close = { Until = now + (msg.Pause or 0.55), Point = root.Position + Vector3.new(0, 1.5, 0), Dist = 15, Yaw = 8, Follow = root }
+			cam.Close = { Until = now + (msg.Pause or 0.55), Point = root.Position + Vector3.new(0, 1.5, 0), Dist = 24, Yaw = 6, Follow = root }
 		end
 	end
 end)
@@ -753,10 +756,15 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 	local b = match.Bounds
 	local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
 	local count = 0
+	-- Frame only the area around the stage: someone launched toward a blast zone (or dropping in on a
+	-- respawn) is followed a little, but can't drag the camera way out and then snap it back.
+	local stageO = match.Origin
+	local reachX = (match.StageHalf or 30) + 20
 	for _, fighter in match.Fighters do
 		local root = not fighter.Out and fighter.Model and fighter.Model:FindFirstChild("HumanoidRootPart")
 		if root then
 			local p = root.Position
+			p = Vector3.new(math.clamp(p.X, stageO.X - reachX, stageO.X + reachX), math.clamp(p.Y, stageO.Y - 8, stageO.Y + 26), p.Z)
 			if p.X > b.MinX and p.X < b.MaxX and p.Y > b.MinY and p.Y < b.MaxY then
 				minX, maxX = math.min(minX, p.X), math.max(maxX, p.X)
 				minY, maxY = math.min(minY, p.Y - 3), math.max(maxY, p.Y + 3)
@@ -797,7 +805,7 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 		cam.NextAngle = now + ANGLE_HOLD
 	end
 	local yaw = ANGLES[cam.AngleIndex]
-	local blend = 1 - math.exp(-dt * 2.2) -- calm follow
+	local blend = 1 - math.exp(-dt * 1.8) -- calm follow
 
 	-- Countdown: start wide and high, sweep in to the fight framing.
 	if match.Phase == "Countdown" then
@@ -824,7 +832,7 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 				c.Point = c.Follow.Position + Vector3.new(0, 1.5, 0)
 			end
 			focus, dist, yaw = c.Point, c.Dist, c.Yaw
-			blend = 1 - math.exp(-dt * 5)
+			blend = 1 - math.exp(-dt * 3) -- a gentle push toward the Super, not a lunge
 		else
 			cam.Close = nil
 		end
@@ -845,7 +853,7 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 	end
 	cam.Focus = cam.Focus:Lerp(focus, blend)
 	-- Zoom out a bit faster than in (so nobody leaves the screen), both smooth.
-	local zoomRate = dist > cam.Dist and 2.4 or 1.1
+	local zoomRate = dist > cam.Dist and 1.6 or 0.9
 	cam.Dist += (dist - cam.Dist) * (cam.Close and blend or (1 - math.exp(-dt * zoomRate)))
 	cam.Yaw += (yaw - cam.Yaw) * (1 - math.exp(-dt * 0.5)) -- angle glides very slowly, like a crane
 	if cam.Close or match.Phase == "Countdown" then
