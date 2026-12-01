@@ -54,12 +54,13 @@ function Ads.Billboard(name, position, facing, width, parent, video)
 	return model
 end
 
--- The lobby's ad spots: a big jumbotron over the battle zone, and a sign at each other zone.
+-- The lobby's ad spots: a big jumbotron high above the battle zone (clear of the Story portal), and a
+-- sign at each other zone, raised so no props cover their lower edge.
 function Ads.Lobby(parent)
-	Ads.Billboard("Ad_Lobby_Jumbotron", Vector3.new(0, 17, -114), Vector3.new(0, 0, 1), 32, parent, true)
-	Ads.Billboard("Ad_Lobby_Forge", Vector3.new(134, 9, 8), Vector3.new(-1, 0, 0), 16, parent)
-	Ads.Billboard("Ad_Lobby_StarRoad", Vector3.new(0, 9, 122), Vector3.new(0, 0, -1), 16, parent)
-	Ads.Billboard("Ad_Lobby_Training", Vector3.new(-126, 9, 0), Vector3.new(1, 0, 0), 16, parent)
+	Ads.Billboard("Ad_Lobby_Jumbotron", Vector3.new(0, 37, -114), Vector3.new(0, 0, 1), 32, parent, true)
+	Ads.Billboard("Ad_Lobby_Forge", Vector3.new(134, 12, 8), Vector3.new(-1, 0, 0), 16, parent)
+	Ads.Billboard("Ad_Lobby_StarRoad", Vector3.new(0, 12, 122), Vector3.new(0, 0, -1), 16, parent)
+	Ads.Billboard("Ad_Lobby_Training", Vector3.new(-126, 12, 0), Vector3.new(1, 0, 0), 16, parent)
 end
 
 -- One billboard behind each real-world fight stage, where the scenery never covers it.

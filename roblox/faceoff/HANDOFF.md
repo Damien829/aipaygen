@@ -212,8 +212,15 @@ Rojo syncs the change while it's connected. Anything left at `Id = 0` shows "Not
   - A yellow "⬆ JUMP to get back!" hint shows while you're off the stage.
 - **Moving platforms:** on every map, the middle/top platform glides side to side and the side platforms bob up and
   down. You ride them, and bots stand on them too. They're timed by the server clock, so everyone sees the same thing.
-- **Calmer camera:** smaller angle changes every 14 seconds. It zooms only when the fight really spreads out, pushes
+- **Calmer camera:** it frames only the area around the stage, so a fighter launched toward the edge (or
+  dropping in on a respawn) no longer drags it far out and back. Super close-ups ease in. Smaller angle changes every 14 seconds. It zooms only when the fight really spreads out, pushes
   in only on huge hits (at most every 1.5 seconds), and shakes about half as much.
+
+## Music
+- A calm playlist plays in the lobby and an energetic one in fights, crossfading between them. The tracks come from
+  Roblox's licensed music library (DistroKid official uploads), are listed in `Config.Music`, and are kept quiet so
+  hits stay clear.
+- The round 🔊 button (top right) mutes the music; sound effects stay on.
 
 ## Pro tools (live tuning, analytics, tests, CI)
 - **Live configs:** Creator Hub > your experience > **Configs**. Add a key with the exact name, use the same type

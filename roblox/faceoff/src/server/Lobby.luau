@@ -208,7 +208,7 @@ local function forge()
 			local top = pedestal(pos, Config.Rarities[part.Rarity], folder)
 			local display = Visuals.Display(key, "Default", CFrame.new(pos + Vector3.new(0, 6.2, 0)), 2)
 			display.Parent = folder
-			local cost = part.Price and ("🪙 " .. Format.Number(part.Price)) or ("🔒 " .. part.Source)
+			local cost = part.Price and ("💰 " .. Format.Number(part.Price)) or ("🔒 " .. part.Source)
 			Sign(top, part.Icon .. " " .. part.Name .. '\n<font color="#E6E6F5">' .. part.Rarity .. " · " .. cost .. "</font>", Config.Rarities[part.Rarity], UDim2.fromOffset(220, 64), Vector3.new(0, 7.5, 0), 11)
 			local pp = prompt(top, part.Price and "Buy" or "Locked", part.Name, function(player)
 				Profile.BuyPart(player, key)
@@ -236,7 +236,7 @@ local function forge()
 		end
 		local cost
 		if paint.Price then
-			cost = "🪙 " .. Format.Number(paint.Price)
+			cost = "💰 " .. Format.Number(paint.Price)
 		elseif paint.Product then
 			cost = "R$ " .. Config.Products[paint.Product].Price
 		elseif paint.Pass then
@@ -281,7 +281,7 @@ end
 local function rewardText(reward)
 	local bits = {}
 	if reward.Coins then
-		table.insert(bits, "🪙 " .. reward.Coins)
+		table.insert(bits, "💰 " .. reward.Coins)
 	end
 	if reward.Part then
 		table.insert(bits, Config.Parts[reward.Part].Icon .. " " .. Config.Parts[reward.Part].Name)

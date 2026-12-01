@@ -76,6 +76,14 @@ return function(t)
 		end
 	end)
 
+	-- Both music playlists have tracks and quiet, valid volumes.
+	t.test("music playlists are set up", function()
+		expect.truthy(#Config.Music.Lobby > 0)
+		expect.truthy(#Config.Music.Fight > 0)
+		expect.truthy(Config.Music.LobbyVolume > 0 and Config.Music.LobbyVolume <= 0.5)
+		expect.truthy(Config.Music.FightVolume > 0 and Config.Music.FightVolume <= 0.5)
+	end)
+
 	-- Weapon drop timing is a sane range.
 	t.test("weapon drop range is ordered", function()
 		local every = Config.WeaponDrops.Every

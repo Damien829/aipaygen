@@ -375,7 +375,7 @@ local function partCard(key, order)
 	elseif owned then
 		text, color = "EQUIP", GREEN
 	elseif part.Price then
-		text, color = "BUY 🪙" .. Format.Number(part.Price), state.Coins >= part.Price and GOLD:Lerp(Color3.new(0, 0, 0), 0.15) or Color3.fromRGB(150, 120, 60)
+		text, color = "BUY 💰" .. Format.Number(part.Price), state.Coins >= part.Price and GOLD:Lerp(Color3.new(0, 0, 0), 0.15) or Color3.fromRGB(150, 120, 60)
 	else
 		text, color = "🔒 " .. part.Source, Color3.fromRGB(70, 70, 90)
 	end
@@ -406,7 +406,7 @@ local function paintCard(key, order)
 	elseif state.Paints[key] then
 		text, bcolor = "USE", GREEN
 	elseif paint.Price then
-		text, bcolor = "BUY 🪙" .. Format.Number(paint.Price), GOLD:Lerp(Color3.new(0, 0, 0), 0.15)
+		text, bcolor = "BUY 💰" .. Format.Number(paint.Price), GOLD:Lerp(Color3.new(0, 0, 0), 0.15)
 	elseif paint.Product then
 		text, bcolor = "R$ " .. Config.Products[paint.Product].Price, GREEN:Lerp(Color3.new(0, 0, 0), 0.1)
 	elseif paint.Pass then
@@ -464,7 +464,7 @@ build.Refresh = function()
 			elseif learned then
 				text, color = "USE", GREEN
 			else
-				text, color = "LEARN 🪙" .. Format.Number(price), GOLD:Lerp(Color3.new(0, 0, 0), 0.15)
+				text, color = "LEARN 💰" .. Format.Number(price), GOLD:Lerp(Color3.new(0, 0, 0), 0.15)
 			end
 			local b = button(text, color, UDim2.new(1, -12, 0, 32), c, { Position = UDim2.new(0, 6, 1, -38), TextSize = 14 })
 			b.Activated:Connect(function()
@@ -551,7 +551,7 @@ new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = U
 local function rewardText(reward)
 	local bits = {}
 	if reward.Coins then
-		table.insert(bits, "🪙 " .. reward.Coins)
+		table.insert(bits, "💰 " .. reward.Coins)
 	end
 	if reward.Part then
 		table.insert(bits, Config.Parts[reward.Part].Icon .. " " .. Config.Parts[reward.Part].Name)
@@ -604,7 +604,7 @@ questPanel.Refresh = function()
 	for i, q in state.Quests do
 		local c = new("Frame", { Size = UDim2.new(1, 0, 0, 84), BackgroundColor3 = CARD, LayoutOrder = i, Parent = questList }, { corner(12), stroke(q.Claimed and GRAY or GREEN, 2) })
 		label({ Size = UDim2.new(1, -170, 0, 26), Position = UDim2.fromOffset(12, 6), Text = q.Text, TextSize = 19, TextXAlignment = Enum.TextXAlignment.Left, Parent = c })
-		label({ Size = UDim2.new(1, -170, 0, 20), Position = UDim2.fromOffset(12, 32), Text = "Reward: 🪙 " .. q.Coins .. " + ⭐ " .. q.XP .. " XP", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = GOLD, Parent = c })
+		label({ Size = UDim2.new(1, -170, 0, 20), Position = UDim2.fromOffset(12, 32), Text = "Reward: 💰 " .. q.Coins .. " + ⭐ " .. q.XP .. " XP", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = GOLD, Parent = c })
 		local back = new("Frame", { Size = UDim2.new(1, -180, 0, 12), Position = UDim2.fromOffset(12, 60), BackgroundColor3 = BG, Parent = c }, { corner(6) })
 		new("Frame", { Size = UDim2.fromScale(math.clamp(q.Progress / q.Goal, 0, 1), 1), BackgroundColor3 = GREEN, Parent = back }, { corner(6) })
 		label({ Size = UDim2.fromOffset(80, 16), Position = UDim2.new(1, -164, 0, 58), Text = math.floor(q.Progress) .. "/" .. q.Goal, TextSize = 13, Parent = c })
@@ -658,7 +658,7 @@ shopPanel.Refresh = function()
 		label({ Size = UDim2.new(1, 0, 0, 50), Position = UDim2.fromOffset(0, 6), Text = "🎬", TextSize = 40, Parent = c })
 		label({ Size = UDim2.new(1, -10, 0, 24), Position = UDim2.fromOffset(5, 56), Text = "Free Coins", TextSize = 18, Parent = c })
 		label({ Size = UDim2.new(1, -14, 0, 76), Position = UDim2.fromOffset(7, 82), Text = "Watch a short video ad to get " .. reward.Coins .. " coins. Totally optional.", TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = Color3.fromRGB(215, 215, 235), Parent = c })
-		local watch = button("Watch ad: +" .. reward.Coins .. " 🪙", GREEN, UDim2.new(1, -14, 0, 38), c, { Position = UDim2.new(0, 7, 1, -44), TextSize = 15 })
+		local watch = button("Watch ad: +" .. reward.Coins .. " 💰", GREEN, UDim2.new(1, -14, 0, 38), c, { Position = UDim2.new(0, 7, 1, -44), TextSize = 15 })
 		watch.Activated:Connect(function()
 			c.Visible = false
 			Remotes.WatchAd:FireServer()
@@ -747,7 +747,7 @@ dailyPanel.Refresh = function()
 		local isToday = i == index
 		local c = new("Frame", { Size = UDim2.fromOffset(92, 140), BackgroundColor3 = isToday and Color3.fromRGB(90, 70, 20) or CARD, LayoutOrder = i, Parent = dailyRow }, { corner(12), stroke(isToday and GOLD or GRAY, isToday and 3 or 2) })
 		label({ Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, 6), Text = "Day " .. i, TextSize = 18, Parent = c })
-		label({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 38), Text = i == 7 and "💰" or "🪙", TextSize = 32, Parent = c })
+		label({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 38), Text = i == 7 and "💰" or "💰", TextSize = 32, Parent = c })
 		label({ Size = UDim2.new(1, -6, 0, 50), Position = UDim2.fromOffset(3, 82), Text = reward.Coins .. " coins" .. (reward.XP and ("\n+" .. reward.XP .. " XP") or ""), TextSize = 14, TextWrapped = true, Parent = c })
 	end
 	if state.CanClaimDaily then
@@ -802,7 +802,7 @@ fightersPanel.Refresh = function()
 		elseif unlocked then
 			text, color = "SELECT", GREEN
 		elseif def.Unlock == "Coins" then
-			text, color = "UNLOCK 🪙" .. Format.Number(def.Price), GOLD:Lerp(Color3.new(0, 0, 0), 0.15)
+			text, color = "UNLOCK 💰" .. Format.Number(def.Price), GOLD:Lerp(Color3.new(0, 0, 0), 0.15)
 		elseif def.Unlock == "Story" then
 			text, color = "🔒 Story Ch. " .. def.Chapter, Color3.fromRGB(70, 70, 90)
 		else
@@ -1122,7 +1122,7 @@ local function showResults(msg)
 		resTitle.TextColor3 = msg.Won and GOLD or RED
 		resSub.Text = "Chapter " .. msg.Chapter .. ": " .. msg.ChapterName
 		if msg.Won then
-			table.insert(lines, "🪙 +" .. Format.Number(msg.Coins) .. " coins")
+			table.insert(lines, "💰 +" .. Format.Number(msg.Coins) .. " coins")
 			table.insert(lines, "⭐ +" .. msg.XP .. " Star XP")
 			if msg.Part then
 				local part = Config.Parts[msg.Part]
@@ -1144,7 +1144,7 @@ local function showResults(msg)
 			resTitle.TextColor3 = RED
 		end
 		resSub.Text = (msg.Ranked and "1v1 Ranked" or "Casual") .. (msg.RankedBot and " · vs a ranked bot (half trophies)" or (msg.Bots and " · vs bots (60% rewards, no trophies)" or ""))
-		table.insert(lines, "🪙 +" .. Format.Number(msg.Coins) .. " coins" .. ((msg.StreakBonus or 0) > 0 and (" (🔥 +" .. math.floor(msg.StreakBonus * 100 + 0.5) .. "% streak bonus)") or ""))
+		table.insert(lines, "💰 +" .. Format.Number(msg.Coins) .. " coins" .. ((msg.StreakBonus or 0) > 0 and (" (🔥 +" .. math.floor(msg.StreakBonus * 100 + 0.5) .. "% streak bonus)") or ""))
 		table.insert(lines, "⭐ +" .. msg.XP .. " Star XP")
 		table.insert(lines, "💥 KOs: " .. msg.KOs)
 		if msg.Ranked then
@@ -1475,7 +1475,7 @@ local function refresh()
 	if not state then
 		return
 	end
-	coinText.Text = "🪙 " .. Format.Number(state.Coins)
+	coinText.Text = "💰 " .. Format.Number(state.Coins)
 	local total = #Config.StarRoad
 	starText.Text = "⭐ Tier " .. state.StarTier .. (state.StarTier >= total and " MAX" or "")
 	starBar.Size = UDim2.new(state.StarTier >= total and 1 or math.clamp(state.StarXP / state.StarNeed, 0, 1), -28, 0, 4)
