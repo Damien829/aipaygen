@@ -52,6 +52,19 @@ Config.ButtonHelp = {
 	Elevator = "Hold the button to lift the elevator up!",
 }
 
+-- Picture hints: the same idea with no words (most players are too young to read).
+Config.ButtonPictures = {
+	Hold = "🧍🔴 ➡️ 🌉",
+	Timed = "👟🔴 ➡️ ⏱️🌉",
+	Duo = "🧍🧍🔴 ➡️ 🌉",
+	Moving = "🧍↔️🔴 ➡️ 🌉",
+	Elevator = "🧍🔴 ➡️ ⬆️",
+}
+-- The big icon floating over each kind of button.
+Config.ButtonIcons = { Hold = "⬇️", Timed = "⏱️", Duo = "👥", Moving = "↔️", Elevator = "⬆️" }
+-- An icon for every quest (so the quest list can be "read" by pictures).
+Config.StatIcons = { Help = "💖", Checkpoint = "✅", Win = "🏆", Press = "🔴", DuoWin = "👥", Emote = "👋" }
+
 local function stages(list)
 	local out = {}
 	for _, s in list do
@@ -79,6 +92,7 @@ Config.Towers = {
 			"Hold this button. The bridge stays a few seconds after you step off.",
 			"Watch out for holes. Jump!",
 		},
+		Pictures = { "👟🔴 ➡️ 🌉 ➡️ 🏃", "🧍🔴 ➡️ 🌉", "🕳️ ➡️ 🦘" },
 	},
 	Candy = {
 		Name = "Candy Tower",
@@ -191,7 +205,7 @@ Config.Emotes = {
 	{ Key = "Dance", Name = "Dance", Icon = "💃", Anim = 507771019 },
 	{ Key = "Point", Name = "Point", Icon = "👉", Anim = 507770453 },
 }
-Config.QuickChat = { "HOLD IT!", "GO GO GO!", "WAIT!", "THANKS!", "NICE!", "MY TURN!" }
+Config.QuickChat = { "✋ HOLD IT!", "🏃 GO GO GO!", "🛑 WAIT!", "💖 THANKS!", "👍 NICE!", "🙋 MY TURN!" }
 
 Config.PartyMax = 4
 

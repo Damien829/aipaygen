@@ -158,17 +158,21 @@ local runBack = new("Frame", { Size = UDim2.new(1, -28, 0, 14), Position = UDim2
 local runFill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = GREEN, BorderSizePixel = 0, Parent = runBack }, { corner(7) })
 
 -- Hint card (big, bottom middle) -------------------------------------------------------------------------------------
-local hint = label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -30), Size = UDim2.fromOffset(640, 70), BackgroundColor3 = Color3.fromRGB(255, 250, 230), BackgroundTransparency = 0.05, TextColor3 = Color3.fromRGB(60, 40, 90), TextSize = 26, TextWrapped = true, Visible = false, Parent = gui })
+local hint = label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -30), Size = UDim2.fromOffset(640, 130), BackgroundColor3 = Color3.fromRGB(255, 250, 230), BackgroundTransparency = 0.05, TextColor3 = Color3.fromRGB(60, 40, 90), TextSize = 18, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Bottom, Visible = false, Parent = gui })
+-- The picture is the main message (most players can't read yet); the small words are for grown-ups.
+local hintPicture = label({ Size = UDim2.new(1, 0, 0, 86), Position = UDim2.fromOffset(0, 4), Text = "", TextSize = 64, Parent = hint })
+new("UIPadding", { PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), Parent = hint })
 corner(18).Parent = hint
 stroke(GOLD, 4).Parent = hint
 local hintToken = 0
-local function showHint(text, seconds)
+local function showHint(text, seconds, picture)
 	hintToken += 1
 	local token = hintToken
-	hint.Text = "💡 " .. text
+	hint.Text = text
+	hintPicture.Text = picture or "💡"
 	hint.Visible = true
-	hint.Size = UDim2.fromOffset(600, 66)
-	TweenService:Create(hint, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(640, 70) }):Play()
+	hint.Size = UDim2.fromOffset(600, 120)
+	TweenService:Create(hint, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(640, 130) }):Play()
 	sound("rbxasset://sounds/electronicpingshort.wav", 1.6, 0.4)
 	task.delay(seconds or 7, function()
 		if hintToken == token then
@@ -349,10 +353,14 @@ do
 				order += 1
 				local row = card(p.Body, order, q.Progress >= q.Goal and GREEN or GRAY)
 				row.Size = UDim2.new(1, -14, 0, 74)
-				label({ Size = UDim2.new(1, -200, 0, 34), Position = UDim2.fromOffset(16, 6), Text = q.Text, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23, Parent = row })
-				label({ Size = UDim2.new(1, -200, 0, 26), Position = UDim2.fromOffset(16, 40), Text = q.Progress .. " / " .. q.Goal .. "   ·   ⭐ " .. q.Stars, TextSize = 18, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23, Parent = row })
+				-- A big picture for the quest, then progress as a bar and numbers (no reading needed).
+				label({ Size = UDim2.fromOffset(64, 64), Position = UDim2.fromOffset(6, 5), Text = q.Icon or "📜", TextSize = 46, ZIndex = 23, Parent = row })
+				label({ Size = UDim2.new(1, -270, 0, 26), Position = UDim2.fromOffset(78, 4), Text = q.Text, TextSize = 16, TextColor3 = Color3.fromRGB(200, 200, 225), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23, Parent = row })
+				local back = new("Frame", { Size = UDim2.new(1, -370, 0, 16), Position = UDim2.fromOffset(78, 36), BackgroundColor3 = Color3.fromRGB(70, 64, 110), BorderSizePixel = 0, ZIndex = 23, Parent = row }, { corner(8) })
+				new("Frame", { Size = UDim2.fromScale(math.clamp(q.Progress / math.max(q.Goal, 1), 0, 1), 1), BackgroundColor3 = GREEN, BorderSizePixel = 0, ZIndex = 24, Parent = back }, { corner(8) })
+				label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -180, 0, 26), Size = UDim2.fromOffset(110, 34), Text = q.Progress .. "/" .. q.Goal .. "  ⭐" .. q.Stars, TextSize = 20, TextColor3 = GOLD, ZIndex = 23, Parent = row })
 				local ready = q.Progress >= q.Goal and not q.Claimed
-				local b = button(q.Claimed and "✅ DONE" or (ready and "CLAIM!" or "..."), ready and GREEN or GRAY, UDim2.fromOffset(160, 56), row, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), ZIndex = 23 })
+				local b = button(q.Claimed and "✅" or (ready and "🎁 ⭐" or "⏳"), ready and GREEN or GRAY, UDim2.fromOffset(160, 56), row, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), TextSize = 30, ZIndex = 23 })
 				local remote = section[3]
 				b.Activated:Connect(function()
 					if ready then
@@ -621,7 +629,7 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 	elseif t == "Open" then
 		openPanel(msg.Panel)
 	elseif t == "Hint" then
-		showHint(msg.Text)
+		showHint(msg.Text, 9, msg.Picture)
 	elseif t == "Run" then
 		run = msg.Tower and msg or nil
 		if run then
@@ -642,23 +650,24 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		refresh()
 	elseif t == "Checkpoint" then
 		sound("rbxasset://sounds/electronicpingshort.wav", 1.3, 0.5)
-		toast("✅ Checkpoint! Stage " .. msg.Index .. " of " .. msg.Stages .. "  ·  +⭐ 1", Color3.fromRGB(150, 255, 170))
+		toast("✅  " .. msg.Index .. " / " .. msg.Stages .. "   ⭐ +1", Color3.fromRGB(150, 255, 170))
 	elseif t == "Thanks" then
-		toast("💖 " .. msg.Name .. " helped you cross! Say thanks!", PINK)
+		toast("💖 " .. msg.Name .. " 🌉 ➡️ 👍", PINK)
 	elseif t == "Splash" then
 		sound("rbxasset://sounds/swoosh.wav", 0.8, 0.5)
-		toast("💦 Splash! Back to your checkpoint.", Color3.fromRGB(150, 220, 255))
+		toast("💦 ➡️ ✅", Color3.fromRGB(150, 220, 255))
 	elseif t == "Finish" then
 		finTower = msg.Training and "Candy" or msg.TowerKey
 		finTitle.Text = msg.Training and "🎓 TRAINING DONE!" or "🏆 YOU MADE IT!"
+		-- Pictures first: a big trophy row, Stars and time as icons + numbers.
 		local lines = {
-			msg.Tower .. " in <font color='#FFD23C'>" .. Format.Time(msg.Seconds) .. "</font>",
-			"⭐ +" .. msg.Stars .. " Stars",
+			"<font size='56'>🏆 ⭐ +" .. msg.Stars .. "</font>",
+			"<font size='34'>⏱️ " .. Format.Time(msg.Seconds) .. "</font>",
 		}
 		if msg.Buddy then
-			table.insert(lines, "👥 Climbed with " .. msg.Buddy .. "! (+buddy bonus)")
+			table.insert(lines, "<font size='34'>👥 " .. msg.Buddy .. " 💖</font>")
 		elseif not msg.Training then
-			table.insert(lines, "Tip: climb with a buddy for bonus Stars!")
+			table.insert(lines, "<font size='30'>🧍 + 🧍 = ⭐⭐</font>")
 		end
 		finLines.Text = table.concat(lines, "\n")
 		finAgain.Text = msg.Training and "🍭 CANDY ▶" or "▶ AGAIN"
