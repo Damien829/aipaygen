@@ -8,12 +8,14 @@
 [![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=aipaygen&config=eyJ1cmwiOiAiaHR0cHM6Ly9tY3AuYWlwYXlnZW4uY29tL21jcCJ9)
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_AIPayGen-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=aipaygen&config=%7B%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//mcp.aipaygen.com/mcp%22%7D)
 [![Install in VS Code Insiders](https://img.shields.io/badge/VS_Code_Insiders-Install_AIPayGen-24bfa5?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=aipaygen&config=%7B%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//mcp.aipaygen.com/mcp%22%7D&quality=insiders)
+[![Add to Claude Desktop](https://img.shields.io/badge/Claude_Desktop-Add_AIPayGen-D97757?logo=anthropic&logoColor=white)](https://github.com/Damien829/aipaygen/releases/download/mcpb-v1.0.0/aipaygen.mcpb)
 [![Add to LM Studio](https://files.lmstudio.ai/deeplink/mcp-install-light.svg)](https://lmstudio.ai/install-mcp?name=aipaygen&config=eyJ1cmwiOiAiaHR0cHM6Ly9tY3AuYWlwYXlnZW4uY29tL21jcCJ9)
 
 | Client | One step |
 |---|---|
 | Claude Code | `claude mcp add --transport http aipaygen https://mcp.aipaygen.com/mcp` |
-| Claude.ai / Claude Desktop | Settings → Connectors → Add custom connector → `https://mcp.aipaygen.com/mcp` |
+| Claude Desktop | Download [aipaygen.mcpb](https://github.com/Damien829/aipaygen/releases/download/mcpb-v1.0.0/aipaygen.mcpb) and open it |
+| Claude.ai | Settings → Connectors → Add custom connector → `https://mcp.aipaygen.com/mcp` |
 | ChatGPT (developer mode) | Settings → Connectors → Create → `https://mcp.aipaygen.com/mcp` |
 | Any stdio client | `npx -y aipaygen-mcp` |
 | Coding agents (Cline and others) | Point the agent at [`llms-install.md`](llms-install.md) |
