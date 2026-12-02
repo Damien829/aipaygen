@@ -748,6 +748,29 @@ end
 
 -- Match and story results --------------------------------------------------------------------------------
 -- r = { Won, Placement, Players, KOs, Ranked, Bots }
+-- Party: +10% Star XP and the daily "play 2 matches with your party" bonus quest (paid automatically).
+local function partyProgress(player, data, partied)
+	if not partied then
+		return nil
+	end
+	local today = Calendar.Day(os.time())
+	local q = data.PartyQuest
+	if q.Day ~= today then
+		q.Day, q.Count, q.Paid = today, 0, false
+	end
+	local P = Config.Party
+	q.Count = math.min(q.Count + 1, P.QuestGoal)
+	if q.Count >= P.QuestGoal and not q.Paid then
+		q.Paid = true
+		local coins = math.floor(P.QuestCoins * Profile.CoinMult(player))
+		data.Coins += coins
+		Analytics.CoinsEarned(player, coins, data.Coins, "Gameplay", "PartyQuest")
+		Profile.AddXP(player, P.QuestXP)
+		Profile.Celebrate(player, "PARTY QUEST DONE!", "You played " .. P.QuestGoal .. " matches with your party.\n+" .. coins .. " coins and +" .. P.QuestXP .. " Star XP", "👥")
+	end
+	return { Count = q.Count, Goal = P.QuestGoal, Done = q.Paid }
+end
+
 -- First win ever (any mode): a free fighter, with a big reveal.
 local function firstWinGift(player, data)
 	local gift = Config.FirstWinFighter
@@ -787,6 +810,10 @@ function Profile.MatchResult(player, r)
 	local featured = r.Mode ~= nil and not r.Private and Config.FeaturedMode(Calendar.Week(os.time())) == r.Mode
 	if featured then
 		xp = math.floor(xp * (1 + Config.FeaturedXP))
+	end
+	local partied = r.Party == true and not r.Private
+	if partied then
+		xp = math.floor(xp * (1 + Config.Party.XP))
 	end
 
 	-- Private (challenge) matches don't count toward wins, streaks or quests, so two accounts can't farm them.
@@ -862,6 +889,8 @@ function Profile.MatchResult(player, r)
 	return {
 		Rookie = rookie and { Match = played + 1, Of = Config.RookieMatches } or nil,
 		Featured = featured,
+		PartyBonus = partied,
+		PartyQuest = partyProgress(player, data, partied),
 		Before = before,
 		After = { Tier = data.StarTier, XP = data.StarXP, Need = Config.StarXPFor(math.min(data.StarTier + 1, #Config.StarRoad)) },
 		Ticks = ticks,
@@ -892,6 +921,9 @@ function Profile.RaidResult(player, r)
 	local featured = Config.FeaturedMode(Calendar.Week(os.time())) == "Raid"
 	if featured then
 		xp = math.floor(xp * (1 + Config.FeaturedXP))
+	end
+	if r.Party then
+		xp = math.floor(xp * (1 + Config.Party.XP))
 	end
 	coins = math.floor(coins * Profile.CoinMult(player))
 	data.Coins += coins
@@ -941,6 +973,8 @@ function Profile.RaidResult(player, r)
 		BossWins = data.BossWins,
 		FirstClear = firstClear,
 		Featured = featured,
+		PartyBonus = r.Party == true,
+		PartyQuest = partyProgress(player, data, r.Party == true),
 		Rookie = rookie and { Match = played + 1, Of = Config.RookieMatches } or nil,
 		Before = before,
 		After = { Tier = data.StarTier, XP = data.StarXP, Need = Config.StarXPFor(math.min(data.StarTier + 1, #Config.StarRoad)) },

@@ -62,6 +62,7 @@ local DEFAULT = {
 	Trail = "None", -- equipped trail (Config.Trails; unlocked by Star Road level)
 	Trails = {}, -- ["Inferno"] = true: trails earned outside the Star Road (Boss Raid)
 	BossWins = 0, -- Boss Raids won
+	PartyQuest = { Day = 0, Count = 0, Paid = false }, -- daily "play 2 matches with your party" bonus
 	LastSave = 0,
 	LastDaily = 0,
 	DailyStreak = 0,

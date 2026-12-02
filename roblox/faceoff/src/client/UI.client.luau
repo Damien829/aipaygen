@@ -848,6 +848,7 @@ local function blockPlayer(other)
 	pcall(game:GetService("StarterGui").SetCore, game:GetService("StarterGui"), "PromptBlockPlayer", other)
 end
 local SocialService = game:GetService("SocialService")
+local partyMembers = {} -- names in your party (empty = no party)
 local friendsPanel = makePanel("Friends", "👥 PLAY WITH FRIENDS", Vector2.new(620, 520), Color3.fromRGB(255, 160, 60))
 local inviteButton = button("📨 INVITE FRIENDS", GREEN, UDim2.new(1, -20, 0, 52), friendsPanel.Body, { Position = UDim2.fromOffset(10, 4), TextSize = 20 })
 inviteButton.Activated:Connect(function()
@@ -858,7 +859,7 @@ inviteButton.Activated:Connect(function()
 		toast("Invites aren't available right now.")
 	end
 end)
-label({ Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(10, 64), Text = "Challenge someone here to a private 1v1 (no bots, no trophies):", TextSize = 15, TextColor3 = Color3.fromRGB(255, 225, 180), Parent = friendsPanel.Body })
+label({ Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(10, 64), Text = "👥 Party up (+10% Star XP together) or ⚔ challenge to a private 1v1:", TextSize = 15, TextColor3 = Color3.fromRGB(255, 225, 180), Parent = friendsPanel.Body })
 local friendsList = scroller(friendsPanel.Body, UDim2.new(1, 0, 1, -94), UDim2.fromOffset(0, 92))
 new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = friendsList })
 friendsPanel.Refresh = function()
@@ -868,8 +869,17 @@ friendsPanel.Refresh = function()
 		if other ~= player then
 			count += 1
 			local row = new("Frame", { Size = UDim2.new(1, -14, 0, 58), BackgroundColor3 = CARD, LayoutOrder = count, Parent = friendsList }, { corner(10) })
-			label({ Size = UDim2.new(1, -270, 1, 0), Position = UDim2.fromOffset(14, 0), Text = other.DisplayName, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
-			local blockButton = button(blockedHere[other.UserId] and "Blocked" or "🚫 Block", GRAY, UDim2.fromOffset(92, 46), row, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -166, 0.5, 0), TextSize = 15 })
+			label({ Size = UDim2.new(1, -390, 1, 0), Position = UDim2.fromOffset(14, 0), Text = other.DisplayName, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
+			local blockButton = button(blockedHere[other.UserId] and "Blocked" or "🚫 Block", GRAY, UDim2.fromOffset(92, 46), row, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -282, 0.5, 0), TextSize = 15 })
+			local inParty = table.find(partyMembers, other.DisplayName) ~= nil
+			local partyButton = button(inParty and "In party ✓" or "👥 Party", GREEN, UDim2.fromOffset(110, 46), row, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -166, 0.5, 0), TextSize = 16 })
+			partyButton.Activated:Connect(function()
+				if not inParty then
+					Remotes.Challenge:FireServer("Party", other.UserId)
+					partyButton.Text = "Sent ✓"
+					partyButton.Active = false
+				end
+			end)
 			blockButton.Activated:Connect(function()
 				if not blockedHere[other.UserId] then
 					blockPlayer(other)
@@ -1232,7 +1242,7 @@ playPanel.Refresh = function()
 	modeInfo.Story.Text = "Chapter " .. math.min(state.StoryCleared + 1, #Config.Chapters) .. " of " .. #Config.Chapters
 	modeInfo.Training.Text = "No pressure, no lives lost"
 	modeInfo.Friends.Text = #Players:GetPlayers() - 1 .. " other players here"
-	local modeNames = { Raid = "Boss Raid", Chaos = "Chaos FFA", KotH = "King of the Hill" }
+	local modeNames = { Raid = "Boss Raid", Chaos = "Chaos FFA", KotH = "King of the Hill", Duo = "2v2 Teams" }
 	modeInfo.Modes.Text = modeNames[state.Featured] and ("⭐ " .. modeNames[state.Featured] .. ": +25% XP") or "👹 Boss Raid · 🌪️ Chaos · 👑 Hill"
 	if state.Featured == "Ranked" or state.Featured == "FFA" then
 		modeInfo[state.Featured].Text = "⭐ FEATURED: +25% XP"
@@ -1241,9 +1251,10 @@ playPanel.Refresh = function()
 	playRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 1440) - 40) / 1400, 0.4, 1)
 end
 
+do -- (block keeps these names local to the Modes panel)
 -- Modes: the rotating modes, each a big card. One mode is "featured" each week (+25% Star XP),
 -- a real calendar rotation that is the same for everyone.
-local modesPanel = makePanel("Modes", "🎲 MODES", Vector2.new(900, 470), Color3.fromRGB(255, 120, 40)) -- 3 tiles x 260
+local modesPanel = makePanel("Modes", "🎲 MODES", Vector2.new(1180, 470), Color3.fromRGB(255, 120, 40)) -- 4 tiles x 260
 local modesHeader = label({ Size = UDim2.new(1, 0, 0, 26), Text = "", TextSize = 18, TextColor3 = GOLD, Parent = modesPanel.Body })
 local modesRow = new("Frame", { Size = UDim2.new(1, 0, 1, -34), Position = UDim2.fromOffset(0, 34), BackgroundTransparency = 1, Parent = modesPanel.Body }, {
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -1281,9 +1292,12 @@ end)
 modeTile("KotH", 3, "👑", "KING OF THE HILL", "Stand alone in the glowing zone to score. First to 30 seconds wins!", Color3.fromRGB(240, 180, 40), Color3.fromRGB(110, 70, 10), function()
 	Remotes.Queue:FireServer("KotH")
 end)
+modeTile("Duo", 4, "👥", "2v2 TEAMS", "Team up with a friend (or a bot). Party mates are always on the same team.", Color3.fromRGB(60, 200, 130), Color3.fromRGB(15, 80, 50), function()
+	Remotes.Queue:FireServer("Duo")
+end)
 modesPanel.Refresh = function()
 	local featured = state.Featured
-	local names = { Raid = "Boss Raid", FFA = "Quick Match", Ranked = "Ranked", Chaos = "Chaos FFA", KotH = "King of the Hill" }
+	local names = { Raid = "Boss Raid", FFA = "Quick Match", Ranked = "Ranked", Chaos = "Chaos FFA", KotH = "King of the Hill", Duo = "2v2 Teams" }
 	modesHeader.Text = "⭐ Featured this week: " .. (names[featured] or "?") .. " (+25% Star XP) · changes every Monday"
 	for key, badge in modeTiles do
 		badge.Text = key == featured and "⭐ FEATURED: +25% XP" or ""
@@ -1292,7 +1306,8 @@ modesPanel.Refresh = function()
 		modeTiles.Raid.Text = "🏆 Boss trophies: " .. (state.BossWins or 0)
 	end
 	local vp = Workspace.CurrentCamera.ViewportSize
-	modesRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 900) - 40) / 860, 0.4, 1)
+	modesRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 1180) - 40) / 1140, 0.4, 1)
+end
 end
 fightButton.Text = "▶ PLAY"
 fightButton.Activated:Connect(function()
@@ -1426,12 +1441,13 @@ local challengeYes = button("⚔ ACCEPT", GREEN, UDim2.fromOffset(170, 50), chal
 local challengeNo = button("No thanks", GRAY, UDim2.fromOffset(150, 50), challengePopup, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 8, 1, -16), TextSize = 17 })
 local challengeBlock = button("🚫 Block", GRAY, UDim2.fromOffset(96, 34), challengePopup, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), TextSize = 14 })
 local challengeFrom = nil
+local challengeKind = "Challenge" -- or "Party" (same safe pop-up, different question)
 local challengeToken = 0
 challengeBlock.Activated:Connect(function()
 	challengePopup.Visible = false
 	local other = challengeFrom and Players:GetPlayerByUserId(challengeFrom)
 	if other then
-		Remotes.Challenge:FireServer("Decline", challengeFrom)
+		Remotes.Challenge:FireServer(challengeKind == "Party" and "PartyDecline" or "Decline", challengeFrom)
 		blockPlayer(other)
 		toast(other.DisplayName .. " is blocked. You won't get their challenges.")
 	end
@@ -1440,38 +1456,57 @@ challengeYes.Activated:Connect(function()
 	challengePopup.Visible = false
 	if challengeFrom then
 		closePanels()
-		Remotes.Challenge:FireServer("Accept", challengeFrom)
+		Remotes.Challenge:FireServer(challengeKind == "Party" and "PartyAccept" or "Accept", challengeFrom)
 	end
 end)
 challengeNo.Activated:Connect(function()
 	challengePopup.Visible = false
 	if challengeFrom then
-		Remotes.Challenge:FireServer("Decline", challengeFrom)
+		Remotes.Challenge:FireServer(challengeKind == "Party" and "PartyDecline" or "Decline", challengeFrom)
 	end
 end)
+
+-- Party bar (under MENU): who is in your party, and a button to leave.
+local refreshPartyBar
+do
+local partyBar = new("Frame", { Size = UDim2.fromOffset(250, 46), Position = UDim2.fromOffset(10, 130), BackgroundColor3 = BG, BackgroundTransparency = 0.1, Visible = false, Parent = gui }, { corner(12), stroke(GREEN, 2) })
+local partyText = label({ Size = UDim2.new(1, -60, 1, 0), Position = UDim2.fromOffset(10, 0), Text = "", TextSize = 15, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Parent = partyBar })
+local partyLeave = button("Leave", RED, UDim2.fromOffset(52, 34), partyBar, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), TextSize = 13 })
+partyLeave.Activated:Connect(function()
+	Remotes.Challenge:FireServer("PartyLeave", 0)
+end)
+function refreshPartyBar()
+	partyBar.Visible = #partyMembers >= 2 and match == nil
+	partyText.Text = "👥 " .. table.concat(partyMembers, ", ") .. "\n<font color='#6CFF9A'>+10% Star XP together</font>"
+	partyText.RichText = true
+end
+end
 
 local RES_H = 410
 local results = popupFrame(GOLD, RES_H)
 results.Size = UDim2.new(0.92, 0, 0, RES_H)
-local resScale = new("UIScale", { Parent = results }) -- shrinks on short (phone) screens
-local function fitResults()
-	local h = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize.Y or 800
-	resScale.Scale = math.clamp((h - 70) / RES_H, 0.6, 1)
-end
-fitResults()
-if Workspace.CurrentCamera then
-	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitResults)
+do
+	local resScale = new("UIScale", { Parent = results }) -- shrinks on short (phone) screens
+	local function fitResults()
+		local h = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize.Y or 800
+		resScale.Scale = math.clamp((h - 70) / RES_H, 0.6, 1)
+	end
+	fitResults()
+	if Workspace.CurrentCamera then
+		Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitResults)
+	end
 end
 local resTitle = label({ Size = UDim2.new(1, -20, 0, 56), Position = UDim2.fromOffset(10, 10), Text = "", TextSize = 42, Parent = results })
 local resSub = label({ Size = UDim2.new(1, -20, 0, 24), Position = UDim2.fromOffset(10, 66), Text = "", TextSize = 17, TextColor3 = Color3.fromRGB(220, 220, 240), Parent = results })
+local resUI = {} -- the results screen's count-up row and level bar
 -- Big count-up row: coins and Star XP earned.
-local resCoins = label({ Size = UDim2.new(0.5, -20, 0, 36), Position = UDim2.fromOffset(20, 96), Text = "", TextSize = 28, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = results })
-local resXP = label({ Size = UDim2.new(0.5, -20, 0, 36), Position = UDim2.new(0.5, 0, 0, 96), Text = "", TextSize = 28, TextColor3 = Color3.fromRGB(255, 230, 110), TextXAlignment = Enum.TextXAlignment.Right, Parent = results })
+resUI.Coins = label({ Size = UDim2.new(0.5, -20, 0, 36), Position = UDim2.fromOffset(20, 96), Text = "", TextSize = 28, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = results })
+resUI.XP = label({ Size = UDim2.new(0.5, -20, 0, 36), Position = UDim2.new(0.5, 0, 0, 96), Text = "", TextSize = 28, TextColor3 = Color3.fromRGB(255, 230, 110), TextXAlignment = Enum.TextXAlignment.Right, Parent = results })
 -- Level bar that fills up (and flashes LEVEL UP when it tops out).
-local resLevel = label({ Size = UDim2.fromOffset(110, 24), Position = UDim2.fromOffset(20, 138), Text = "", TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, Parent = results })
-local resBarBack = new("Frame", { Size = UDim2.new(1, -150, 0, 18), Position = UDim2.fromOffset(130, 141), BackgroundColor3 = Color3.fromRGB(50, 52, 66), BorderSizePixel = 0, Parent = results }, { corner(9) })
-local resBar = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(255, 220, 80), BorderSizePixel = 0, Parent = resBarBack }, { corner(9) })
-local resLevelUp = label({ Size = UDim2.fromScale(1, 1), Text = "", TextSize = 16, Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.2, Parent = resBarBack })
+resUI.Level = label({ Size = UDim2.fromOffset(110, 24), Position = UDim2.fromOffset(20, 138), Text = "", TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, Parent = results })
+resUI.BarBack = new("Frame", { Size = UDim2.new(1, -150, 0, 18), Position = UDim2.fromOffset(130, 141), BackgroundColor3 = Color3.fromRGB(50, 52, 66), BorderSizePixel = 0, Parent = results }, { corner(9) })
+resUI.Bar = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(255, 220, 80), BorderSizePixel = 0, Parent = resUI.BarBack }, { corner(9) })
+resUI.LevelUp = label({ Size = UDim2.fromScale(1, 1), Text = "", TextSize = 16, Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.2, Parent = resUI.BarBack })
 local resLines = label({ Size = UDim2.new(1, -40, 0, 112), Position = UDim2.fromOffset(20, 170), Text = "", TextSize = 19, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left, Parent = results })
 celBlocked = function()
 	return results.Visible
@@ -1535,48 +1570,48 @@ end
 -- The level bar fills from where it was; on a level up it tops out, flashes, then fills the new level.
 local function animateLevel(before, after, token)
 	if not before or not after then
-		resLevel.Visible, resBarBack.Visible = false, false
+		resUI.Level.Visible, resUI.BarBack.Visible = false, false
 		return
 	end
-	resLevel.Visible, resBarBack.Visible = true, true
-	resLevelUp.Text = ""
-	resLevel.Text = "⭐ Level " .. before.Tier
-	resBar.Size = UDim2.fromScale(math.clamp(before.XP / math.max(before.Need, 1), 0, 1), 1)
+	resUI.Level.Visible, resUI.BarBack.Visible = true, true
+	resUI.LevelUp.Text = ""
+	resUI.Level.Text = "⭐ Level " .. before.Tier
+	resUI.Bar.Size = UDim2.fromScale(math.clamp(before.XP / math.max(before.Need, 1), 0, 1), 1)
 	task.spawn(function()
 		task.wait(0.4)
 		if after.Tier > before.Tier then
-			local t1 = TweenService:Create(resBar, TweenInfo.new(0.7, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(1, 1) })
+			local t1 = TweenService:Create(resUI.Bar, TweenInfo.new(0.7, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(1, 1) })
 			t1:Play()
 			t1.Completed:Wait()
 			if resToken ~= token then
 				return
 			end
-			resLevelUp.Text = "LEVEL UP!"
-			resLevel.Text = "⭐ Level " .. after.Tier
+			resUI.LevelUp.Text = "LEVEL UP!"
+			resUI.Level.Text = "⭐ Level " .. after.Tier
 			sound(2, 0.5)
 			task.wait(0.6)
-			resBar.Size = UDim2.fromScale(0, 1)
+			resUI.Bar.Size = UDim2.fromScale(0, 1)
 		end
 		if resToken ~= token then
 			return
 		end
 		local k = after.Need > 0 and math.clamp(after.XP / after.Need, 0, 1) or 1
-		TweenService:Create(resBar, TweenInfo.new(0.7, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(k, 1) }):Play()
+		TweenService:Create(resUI.Bar, TweenInfo.new(0.7, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(k, 1) }):Play()
 	end)
 end
 local function showResults(msg)
 	resToken += 1
 	local token = resToken
 	local lines = {}
-	resCoins.Text, resXP.Text = "", ""
+	resUI.Coins.Text, resUI.XP.Text = "", ""
 	if (msg.Coins or 0) > 0 then
 		countUp(msg.Coins, token, function(n)
-			resCoins.Text = "💰 +" .. Format.Number(n)
+			resUI.Coins.Text = "💰 +" .. Format.Number(n)
 		end)
 	end
 	if (msg.XP or 0) > 0 then
 		countUp(msg.XP, token, function(n)
-			resXP.Text = "+" .. n .. " ⭐ XP"
+			resUI.XP.Text = "+" .. n .. " ⭐ XP"
 		end)
 	end
 	animateLevel(msg.Before, msg.After, token)
@@ -1621,6 +1656,15 @@ local function showResults(msg)
 		if msg.Hill then
 			table.insert(lines, "👑 Time on the hill: " .. msg.Hill .. "s")
 		end
+		if msg.Team then
+			table.insert(lines, (msg.Team == "Red" and "🔴 RED team" or "🔵 BLUE team") .. (msg.Won and " wins!" or " lost this one."))
+		end
+		if msg.PartyBonus then
+			table.insert(lines, "<font color='#6CFF9A'>👥 Party bonus: +10% Star XP</font>")
+		end
+		if msg.PartyQuest then
+			table.insert(lines, "👥 Party quest: " .. msg.PartyQuest.Count .. "/" .. msg.PartyQuest.Goal .. " matches together" .. (msg.PartyQuest.Done and " ✅" or ""))
+		end
 		if msg.Rookie then
 			table.insert(lines, "<font color='#8CF0FF'>🐣 ROOKIE BONUS: 2x Star XP (match " .. msg.Rookie.Match .. " of " .. msg.Rookie.Of .. ")</font>")
 		end
@@ -1654,7 +1698,7 @@ local function showResults(msg)
 				invoke(Remotes.StartStory, nextChapter)
 			end
 		end
-	elseif msg.Mode == "Ranked" or msg.Mode == "FFA" or msg.Mode == "Raid" or msg.Mode == "Chaos" or msg.Mode == "KotH" then
+	elseif msg.Mode == "Ranked" or msg.Mode == "FFA" or msg.Mode == "Raid" or msg.Mode == "Chaos" or msg.Mode == "KotH" or msg.Mode == "Duo" then
 		resAgain.Text = "▶ PLAY AGAIN"
 		local mode = msg.Mode
 		againAction = function()
@@ -1927,7 +1971,8 @@ local function rebuildCards()
 			continue -- beaten bots/minions drop off the bar so it never runs off-screen
 		end
 		local isMe = f.Model ~= nil and f.Model == player.Character
-		local color = isMe and GREEN or (f.Boss and RED or (f.Hero and ACCENT or GRAY))
+		local teamColor = f.Team == "Red" and Color3.fromRGB(255, 80, 80) or (f.Team == "Blue" and Color3.fromRGB(80, 150, 255) or nil)
+		local color = teamColor or (isMe and GREEN or (f.Boss and RED or (f.Hero and ACCENT or GRAY)))
 		local frame = new("Frame", { Size = UDim2.fromOffset(f.Boss and 200 or 150, 96), BackgroundColor3 = BG, BackgroundTransparency = f.Out and 0.6 or 0.1, LayoutOrder = i, Parent = cardsRow }, { corner(12), stroke(color, isMe and 3 or 2) })
 		label({ Size = UDim2.new(1, -10, 0, 20), Position = UDim2.fromOffset(5, 4), Text = (isMe and "YOU" or f.Name), TextSize = 15, TextColor3 = color:Lerp(WHITE, 0.4), TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame })
 		local percent = label({ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 22), Text = "0%", TextSize = 40, TextStrokeTransparency = 0.3, Parent = frame })
@@ -2029,7 +2074,7 @@ RunService.RenderStepped:Connect(function()
 		end
 	end
 	if queueMode then
-		local modeNames = { Ranked = "1v1 Ranked", FFA = "Free-for-All", Raid = "Boss Raid", Chaos = "Chaos FFA", KotH = "King of the Hill" }
+		local modeNames = { Ranked = "1v1 Ranked", FFA = "Free-for-All", Raid = "Boss Raid", Chaos = "Chaos FFA", KotH = "King of the Hill", Duo = "2v2 Teams" }
 		queueText.Text = "In " .. (modeNames[queueMode] or "a") .. " queue · " .. Format.Time(serverNow() - queueSince)
 	end
 end)
@@ -2051,6 +2096,7 @@ celebrate:GetPropertyChangedSignal("Visible"):Connect(updateLobbyGoal)
 
 local function refreshVisibility()
 	updateLobbyGoal()
+	refreshPartyBar()
 	local inFight = match ~= nil
 	hud.Visible = inFight
 	menu.Visible = not inFight
@@ -2198,12 +2244,21 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		feedLine("💥 " .. msg.Name .. " got KO'd!" .. ((msg.Left or 0) > 0 and (" (" .. msg.Left .. " lives left)") or " OUT!"), Color3.fromRGB(255, 170, 90))
 	elseif t == "Winner" then
 		showSplash("GAME!", GOLD)
-	elseif t == "Challenge" then
+	elseif t == "Party" then
+		partyMembers = msg.Members or {}
+		refreshPartyBar()
+		if openName == "Friends" then
+			friendsPanel.Refresh()
+		end
+	elseif t == "Challenge" or t == "PartyInvite" then
 		if match or blockedHere[msg.FromId] then
 			return
 		end
 		challengeFrom = msg.FromId
-		challengeText.Text = "⚔ " .. msg.FromName .. " challenges you to a 1v1!\nA friendly match: no bots, no trophies."
+		challengeKind = t == "PartyInvite" and "Party" or "Challenge"
+		challengeYes.Text = t == "PartyInvite" and "👥 JOIN" or "⚔ ACCEPT"
+		challengeText.Text = t == "PartyInvite" and ("👥 " .. msg.FromName .. " invites you to their party!\nQueue together and get +10% Star XP.")
+			or ("⚔ " .. msg.FromName .. " challenges you to a 1v1!\nA friendly match: no bots, no trophies.")
 		challengePopup.Visible = true
 		sound(1.2, 0.5)
 		challengeToken += 1

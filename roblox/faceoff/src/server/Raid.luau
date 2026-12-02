@@ -215,7 +215,7 @@ local function finish(raid, won)
 		local player = entry.Player
 		if player and player.Parent and not entry.Left and Match.EntryOf(player) == entry then
 			Analytics.MatchOutcome(player, "Raid", ctx.Name, won, won and 1 or 2)
-			local summary = Profile.RaidResult(player, { Won = won, Players = heroes, KOs = entry.KOs, Damage = entry.BossDamage or 0 })
+			local summary = Profile.RaidResult(player, { Won = won, Players = heroes, KOs = entry.KOs, Damage = entry.BossDamage or 0, Party = Match.PartyMates(player, ctx) > 0 })
 			if summary then
 				Remotes.Notify:FireClient(player, {
 					Type = "Results",
@@ -235,6 +235,8 @@ local function finish(raid, won)
 					FirstClear = summary.FirstClear,
 					Featured = summary.Featured,
 					Rookie = summary.Rookie,
+					PartyBonus = summary.PartyBonus,
+					PartyQuest = summary.PartyQuest,
 					Before = summary.Before,
 					After = summary.After,
 					Ticks = summary.Ticks,
