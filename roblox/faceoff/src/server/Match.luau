@@ -949,6 +949,8 @@ function Match.Init(info)
 			table.insert(party.Members, player)
 			partyOf[player] = party
 			partySend(party)
+			Analytics.Onboarding(player, Analytics.Steps.PartyFormed)
+			Analytics.Onboarding(other, Analytics.Steps.PartyFormed)
 			for _, member in party.Members do
 				Profile.Toast(member, "👥 " .. player.DisplayName .. " joined the party! +10% Star XP when you play together.")
 			end

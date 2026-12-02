@@ -655,6 +655,10 @@ function Profile.AddXP(player, amount)
 		data.StarTier += 1
 		grantStarReward(player, data.StarTier)
 		Remotes.Notify:FireClient(player, { Type = "StarTier", Tier = data.StarTier })
+		local step = ({ [2] = Analytics.Steps.Level2, [5] = Analytics.Steps.Level5, [10] = Analytics.Steps.Level10 })[data.StarTier]
+		if step then
+			Analytics.Onboarding(player, step)
+		end
 		-- The first 10 levels each get a big reveal card (the first session should feel rewarding).
 		if data.StarTier <= 10 then
 			Profile.Celebrate(player, "LEVEL " .. data.StarTier .. "!", "You unlocked:\n" .. revealText(Config.StarRoad[data.StarTier]), "⭐")
@@ -854,6 +858,7 @@ local function firstWinGift(player, data)
 	local gift = Config.FirstWinFighter
 	if data.Wins == 1 and gift and Config.Characters[gift] and not data.Characters[gift] then
 		data.Characters[gift] = true
+		Analytics.Onboarding(player, Analytics.Steps.FirstUnlock)
 		local def = Config.Characters[gift]
 		Profile.Celebrate(player, "FIRST WIN!", def.Icon .. " " .. def.Name .. " joins your team, free!\nPick " .. def.Name .. " in MENU › Fighters.", "🏆")
 	end
@@ -909,6 +914,7 @@ function Profile.MatchResult(player, r)
 			data.FighterWins[char] = (data.FighterWins[char] or 0) + 1
 			for _, v in Config.SkinVariants do
 				if data.FighterWins[char] == v.Wins then
+					Analytics.Onboarding(player, Analytics.Steps.FirstUnlock)
 					Profile.Celebrate(player, "NEW SKIN!", v.Name .. " " .. def.Name .. " unlocked!\nWear it from MENU › Collection.", def.Icon or "🎨")
 				end
 			end
@@ -1238,6 +1244,13 @@ function Profile.SetupPlayer(player)
 			end)
 		end
 		data.LastWeekSeen = week
+		-- Retention milestone: came back the day after the first visit.
+		local today = Calendar.Day(os.time())
+		if data.FirstSeen == 0 then
+			data.FirstSeen = os.time()
+		elseif today == Calendar.Day(data.FirstSeen) + 1 then
+			Analytics.Onboarding(player, Analytics.Steps.CameBackNextDay)
+		end
 	else
 		player:SetAttribute("LogoIndex", math.random(1, 3))
 	end
