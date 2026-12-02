@@ -1,5 +1,5 @@
 -- Futuristic fight locations: the set dressing behind and around each PvP stage, plus the stage's own
--- futuristic body (beveled metal, neon trim, glowing undersides). Layouts (width, platforms) stay in
+-- futuristic body (light beveled metal, thin accent trim, a small glowing keel). Layouts (width, platforms) stay in
 -- Config.Arenas, so fights read exactly as before.
 --
 -- Animated bits (flying traffic, drones, spinning rings, sweeping lights, the hover train) are built here
@@ -91,54 +91,93 @@ local function dust(part, color, rate)
 	return e
 end
 
--- A sleek glass tower: dark glass body, a lit crown, vertical neon edge lines and a few lit floor bands.
-local function tower(parent, base, w, h, d, glass, accent, rng, bands)
-	box(parent, Vector3.new(w, h, d), CFrame.new(base + Vector3.new(0, h / 2, 0)), glass, M.Glass, { Reflectance = 0.25 })
-	for _, sx in { -1, 1 } do
-		neon(parent, Vector3.new(0.35, h, 0.35), CFrame.new(base + Vector3.new(sx * w / 2, h / 2, d / 2)), accent)
+-- Clean daylight palette: white panels, sky-reflecting glass, brushed silver. Glow is only a small accent.
+local WHITE = rgb(238, 240, 244)
+local SILVER = rgb(168, 176, 192)
+local GLASS = rgb(92, 148, 210)
+local LEAF = rgb(96, 172, 84)
+
+-- A modern tower: sky-blue reflective glass, white floor slabs and corner fins, a white crown.
+-- detail=false (far layers) keeps it to two parts. Some towers are round.
+local function tower(parent, base, w, h, d, accent, rng, detail)
+	local glass = GLASS:Lerp(rgb(52, 98, 172), rng:NextNumber(0, 0.7))
+	local round = rng:NextNumber() < 0.3
+	if round then
+		cyl(parent, h, w, CFrame.new(base + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, R90), glass, M.Glass, { Reflectance = 0.3 })
+	else
+		box(parent, Vector3.new(w, h, d), CFrame.new(base + Vector3.new(0, h / 2, 0)), glass, M.Glass, { Reflectance = 0.3 })
 	end
-	box(parent, Vector3.new(w * 0.8, 2, d * 0.8), CFrame.new(base + Vector3.new(0, h + 1, 0)), rgb(30, 32, 44), M.Metal)
-	neon(parent, Vector3.new(w * 0.82, 0.3, d * 0.82), CFrame.new(base + Vector3.new(0, h + 2.1, 0)), accent)
-	for _ = 1, bands or 3 do
-		local y = rng:NextNumber(0.15, 0.9) * h
-		neon(parent, Vector3.new(w + 0.1, 0.25, d + 0.1), CFrame.new(base + Vector3.new(0, y, 0)), accent:Lerp(rgb(255, 255, 255), 0.3), { Transparency = 0.25 })
+	if detail then
+		for k = 1, 4 do
+			local y = h * k / 5
+			if round then
+				cyl(parent, 0.9, w + 0.8, CFrame.new(base + Vector3.new(0, y, 0)) * CFrame.Angles(0, 0, R90), WHITE, M.SmoothPlastic)
+			else
+				box(parent, Vector3.new(w + 0.6, 0.9, d + 0.6), CFrame.new(base + Vector3.new(0, y, 0)), WHITE, M.SmoothPlastic)
+			end
+		end
+		if not round then
+			for _, sx in { -1, 1 } do
+				box(parent, Vector3.new(1.4, h, 1.4), CFrame.new(base + Vector3.new(sx * w / 2, h / 2, d / 2)), WHITE, M.SmoothPlastic)
+			end
+		end
+	end
+	local crownD = round and w or d
+	box(parent, Vector3.new(w + 1, 2.5, crownD + 1), CFrame.new(base + Vector3.new(0, h + 1.25, 0)), WHITE, M.SmoothPlastic)
+	if detail then
+		if rng:NextNumber() < 0.55 then
+			-- rooftop garden
+			ball(parent, Vector3.new(w * 0.7, w * 0.35, crownD * 0.7), CFrame.new(base + Vector3.new(0, h + 3.2, 0)), LEAF, M.Grass)
+		else
+			neon(parent, Vector3.new(w * 0.6, 0.35, 0.35), CFrame.new(base + Vector3.new(0, h + 1.25, crownD / 2 + 0.55)), accent)
+		end
 	end
 end
 
--- A holographic billboard: a frame with a glowing panel and big text.
+-- A holographic billboard: a white frame with a bright panel and big text facing the camera.
 local function holo(parent, cf, w, h, color, text)
-	box(parent, Vector3.new(w + 1, h + 1, 0.4), cf * CFrame.new(0, 0, -0.3), rgb(20, 22, 30), M.Metal)
-	local panel = neon(parent, Vector3.new(w, h, 0.2), cf, color, { Transparency = 0.35 })
+	box(parent, Vector3.new(w + 1, h + 1, 0.4), cf * CFrame.new(0, 0, -0.3), WHITE, M.SmoothPlastic)
+	local panel = box(parent, Vector3.new(w, h, 0.2), cf, color, M.SmoothPlastic)
 	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
+	gui.Face = Enum.NormalId.Back -- +Z: the side the fight camera sees
 	gui.LightInfluence = 0
 	gui.PixelsPerStud = 20
 	gui.Parent = panel
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
+	label.BackgroundColor3 = color
+	label.BackgroundTransparency = 0
 	label.Font = Enum.Font.GothamBlack
 	label.TextScaled = true
 	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.4
+	label.TextStrokeTransparency = 0.5
 	label.Text = text
 	label.Parent = gui
 	return panel
 end
 
--- A sleek hover car / drone that flies along a lane (client moves it).
+-- A sleek white hover car / drone with a small colored underglow, flying along a lane (client moves it).
 local function flyer(parent, pos, color, speed, from, to, phase, size)
 	size = size or 1
-	local body = box(parent, Vector3.new(4, 1.1, 1.8) * size, CFrame.new(pos), rgb(30, 32, 40), M.Metal)
-	-- (a single part keeps the moving count low: the glow is a neon strip welded visually via a second part)
-	local glow = neon(parent, Vector3.new(4.2, 0.25, 1.9) * size, CFrame.new(pos - Vector3.new(0, 0.55 * size, 0)), color)
+	local body = box(parent, Vector3.new(4, 1.1, 1.8) * size, CFrame.new(pos), WHITE, M.SmoothPlastic, { Reflectance = 0.1 })
+	local glow = neon(parent, Vector3.new(3, 0.2, 1.2) * size, CFrame.new(pos - Vector3.new(0, 0.6 * size, 0)), color)
 	for _, p in { body, glow } do
 		animate(p, "Lane", { From = from, To = to, Speed = speed, Phase = phase })
 	end
 end
 
+local function cloud(parent, p, s)
+	ball(parent, Vector3.new(s * 1.8, s * 0.55, s), CFrame.new(p), rgb(252, 253, 255), M.SmoothPlastic)
+	ball(parent, Vector3.new(s, s * 0.6, s * 0.7), CFrame.new(p + Vector3.new(s * 0.35, s * 0.2, 0)), rgb(250, 251, 255), M.SmoothPlastic)
+end
+
+local function tree(parent, base, s, leaf)
+	cyl(parent, s, s * 0.12, CFrame.new(base + Vector3.new(0, s / 2, 0)) * CFrame.Angles(0, 0, R90), rgb(110, 80, 60), M.Wood)
+	ball(parent, Vector3.new(s * 0.9, s * 0.7, s * 0.9), CFrame.new(base + Vector3.new(0, s * 1.05, 0)), leaf or LEAF, M.Grass)
+end
+
 -- Stage body ------------------------------------------------------------------------------------------
--- The stage's underside: a beveled hull that tapers down (wedges), with neon seams and a glowing keel.
+-- The stage's underside: a clean beveled hull in light metal, with one accent seam and a small glowing keel.
 local function techHull(model, origin, width, hullColor, accent)
 	local half = width / 2
 	box(model, Vector3.new(width * 0.78, 6, 14), CFrame.new(origin - Vector3.new(0, 11, 0)), hullColor, M.Metal)
@@ -146,59 +185,56 @@ local function techHull(model, origin, width, hullColor, accent)
 		-- tapering ends (wedge pointing down/outward)
 		box(model, Vector3.new(14, 6, width * 0.11 + 0.01), CFrame.new(origin + Vector3.new(side * (half * 0.78 + width * 0.055), -11, 0)) * CFrame.Angles(0, side * R90, math.rad(180)), hullColor, M.Metal, { Shape = Enum.PartType.Wedge })
 	end
-	box(model, Vector3.new(width * 0.45, 5, 10), CFrame.new(origin - Vector3.new(0, 16.5, 0)), hullColor:Lerp(rgb(0, 0, 0), 0.25), M.Metal)
-	neon(model, Vector3.new(width * 0.46, 0.5, 10.2), CFrame.new(origin - Vector3.new(0, 19, 0)), accent)
-	neon(model, Vector3.new(width * 0.78, 0.3, 14.2), CFrame.new(origin - Vector3.new(0, 8.2, 0)), accent, { Transparency = 0.2 })
-	local keel = neon(model, Vector3.new(3, 3, 3), CFrame.new(origin - Vector3.new(0, 21, 0)), accent, { Shape = Enum.PartType.Ball })
-	light(keel, accent, 26, 2)
+	box(model, Vector3.new(width * 0.45, 5, 10), CFrame.new(origin - Vector3.new(0, 16.5, 0)), hullColor:Lerp(rgb(90, 96, 110), 0.3), M.Metal)
+	neon(model, Vector3.new(width * 0.78, 0.25, 14.1), CFrame.new(origin - Vector3.new(0, 8.2, 0)), accent, { Transparency = 0.3 })
+	local keel = neon(model, Vector3.new(2, 2, 2), CFrame.new(origin - Vector3.new(0, 19.5, 0)), accent, { Shape = Enum.PartType.Ball })
+	light(keel, accent, 18, 1)
 end
 
--- Trims on the stage top: a bright front edge line, end caps and a subtle line along the back.
+-- Trims on the stage top: one thin bright front edge and small corner posts.
 local function stageTrim(model, origin, width, accent)
 	local half = width / 2
-	neon(model, Vector3.new(width + 0.2, 0.35, 0.35), CFrame.new(origin + Vector3.new(0, -0.18, 8.05)), accent)
-	neon(model, Vector3.new(width + 0.2, 0.25, 0.25), CFrame.new(origin + Vector3.new(0, -0.13, -8.05)), accent, { Transparency = 0.3 })
+	neon(model, Vector3.new(width + 0.2, 0.25, 0.25), CFrame.new(origin + Vector3.new(0, -0.15, 8.05)), accent)
 	for _, side in { -1, 1 } do
-		neon(model, Vector3.new(0.4, 7.6, 16.3), CFrame.new(origin + Vector3.new(side * (half + 0.05), -4, 0)), accent, { Transparency = 0.15 })
+		neon(model, Vector3.new(0.3, 6, 0.3), CFrame.new(origin + Vector3.new(side * (half + 0.05), -3.2, 8.05)), accent, { Transparency = 0.2 })
 	end
 end
 
 -- Sets --------------------------------------------------------------------------------------------------
-local function neonCity(model, origin, theme, rng)
-	local half = theme.Width / 2
-	techHull(model, origin, theme.Width, rgb(84, 88, 112), theme.Accent)
+-- Sky City: a bright daytime skyline of glass towers with rooftop gardens, hover traffic and clouds.
+local function skyCity(model, origin, theme, rng)
+	techHull(model, origin, theme.Width, SILVER, theme.Accent)
 	-- Helipad ring painted on the roof.
-	cyl(model, 0.06, 18, CFrame.new(origin + Vector3.new(0, 0.03, 0)) * CFrame.Angles(0, 0, R90), rgb(255, 60, 200), M.Neon, { Transparency = 0.55 })
-	-- Skyline: three depth layers of glass towers.
-	local accents = { rgb(255, 60, 200), rgb(60, 220, 255), rgb(150, 90, 255) }
+	cyl(model, 0.06, 18, CFrame.new(origin + Vector3.new(0, 0.03, 0)) * CFrame.Angles(0, 0, R90), WHITE, M.SmoothPlastic, { Transparency = 0.2 })
+	local accents = { theme.Accent, rgb(255, 170, 60), rgb(120, 220, 140) }
 	for layer = 1, 3 do
 		local z = origin.Z - 40 - layer * 40
 		local x = origin.X - 240
 		while x < origin.X + 240 do
 			local w = rng:NextNumber(14, 24)
 			local h = rng:NextNumber(60, 140) + layer * 25
-			local shade = 62 - layer * 10
-			tower(model, Vector3.new(x + w / 2, origin.Y - 110, z + rng:NextNumber(-6, 6)), w, h, 14, rgb(shade, shade + 6, shade + 22), accents[rng:NextInteger(1, 3)], rng, layer == 1 and 3 or 1)
-			x += w + rng:NextNumber(3, 9)
+			tower(model, Vector3.new(x + w / 2, origin.Y - 110, z + rng:NextNumber(-6, 6)), w, h, 14, accents[rng:NextInteger(1, 3)], rng, layer == 1)
+			x += w + rng:NextNumber(4, 10)
 		end
 	end
-	-- Holo billboards on the near towers.
-	holo(model, CFrame.new(origin + Vector3.new(-62, 22, -44)), 18, 9, rgb(255, 60, 200), "SMASH")
-	holo(model, CFrame.new(origin + Vector3.new(70, 30, -52)), 16, 8, rgb(60, 220, 255), "NEON CITY")
-	-- Flying traffic: three lanes at different depths and heights.
+	-- Parks and a river far below.
+	box(model, Vector3.new(600, 2, 360), CFrame.new(origin + Vector3.new(0, -112, -100)), rgb(110, 170, 90), M.Grass)
+	box(model, Vector3.new(600, 2.2, 22), CFrame.new(origin + Vector3.new(0, -112, -30)), rgb(90, 170, 220), M.Glass, { Reflectance = 0.4 })
+	-- A glass sky bridge between the near towers, and billboards.
+	box(model, Vector3.new(120, 3, 6), CFrame.new(origin + Vector3.new(0, 34, -70)), GLASS, M.Glass, { Reflectance = 0.3, Transparency = 0.2 })
+	box(model, Vector3.new(120, 0.8, 6.4), CFrame.new(origin + Vector3.new(0, 32.4, -70)), WHITE, M.SmoothPlastic)
+	holo(model, CFrame.new(origin + Vector3.new(-62, 22, -44)), 18, 9, theme.Accent, "SMASH")
+	holo(model, CFrame.new(origin + Vector3.new(70, 30, -52)), 16, 8, rgb(255, 150, 40), "SKY CITY")
+	-- Hover traffic: three lanes at different depths and heights.
 	local lanes = { { -30, 14, 20 }, { -46, 30, -26 }, { -62, 4, 34 } }
 	for li, lane in lanes do
 		for k = 1, 4 do
 			flyer(model, origin + Vector3.new(0, lane[2], lane[1]), accents[(li + k) % 3 + 1], lane[3], origin.X - 200, origin.X + 200, k * 100, 1.2)
 		end
 	end
-	-- Searchlights sweeping the sky.
-	for _, x in { -half - 14, half + 14 } do
-		local beam = box(model, Vector3.new(3, 70, 3), CFrame.new(origin + Vector3.new(x, 30, -20)), rgb(180, 220, 255), M.Neon, { Transparency = 0.86 })
-		animate(beam, "Sweep", { Amp = 25, Period = 7, Phase = x > 0 and 2 or 0, PivotY = -35 })
+	for _ = 1, 8 do
+		cloud(model, origin + Vector3.new(rng:NextNumber(-260, 260), rng:NextNumber(50, 110), rng:NextNumber(-260, -140)), rng:NextNumber(30, 60))
 	end
-	local d = box(model, Vector3.new(2, 2, 2), CFrame.new(origin), rgb(0, 0, 0), M.SmoothPlastic, { Transparency = 1 })
-	dust(d, rgb(255, 120, 230), 3)
 end
 
 local function orbital(model, origin, theme, _rng)
@@ -249,105 +285,120 @@ local function orbital(model, origin, theme, _rng)
 	end
 end
 
-local function cyberDojo(model, origin, theme, rng)
+-- Sunset Dojo: a white-and-wood temple hall with a curved slate roof, cherry trees and snowy mountains at golden hour.
+local function sunsetDojo(model, origin, theme, rng)
 	local half = theme.Width / 2
-	techHull(model, origin, theme.Width, rgb(118, 88, 124), theme.Accent)
-	-- A neon gate (torii shape) behind the stage, and the dojo hall in dark metal with glowing edges.
+	local WOOD = rgb(128, 84, 58)
+	local ROOF = rgb(66, 76, 98)
+	techHull(model, origin, theme.Width, rgb(226, 220, 210), theme.Accent)
+	-- A red gate behind the stage.
 	local gate = origin + Vector3.new(0, 0, -22)
 	for _, x in { -18, 18 } do
-		cyl(model, 26, 1.6, CFrame.new(gate + Vector3.new(x, 13, 0)) * CFrame.Angles(0, 0, R90), rgb(30, 24, 36), M.Metal)
-		neon(model, Vector3.new(0.3, 26, 1.7), CFrame.new(gate + Vector3.new(x, 13, 0.85)), theme.Accent)
+		cyl(model, 26, 1.8, CFrame.new(gate + Vector3.new(x, 13, 0)) * CFrame.Angles(0, 0, R90), rgb(205, 60, 48), M.SmoothPlastic)
 	end
-	box(model, Vector3.new(48, 2, 3), CFrame.new(gate + Vector3.new(0, 26, 0)), rgb(30, 24, 36), M.Metal)
-	neon(model, Vector3.new(48.2, 0.4, 3.1), CFrame.new(gate + Vector3.new(0, 25, 0)), theme.Accent)
-	box(model, Vector3.new(40, 1.4, 2.4), CFrame.new(gate + Vector3.new(0, 21, 0)), rgb(30, 24, 36), M.Metal)
+	box(model, Vector3.new(50, 2.2, 3.4), CFrame.new(gate + Vector3.new(0, 26, 0)), rgb(40, 36, 40), M.SmoothPlastic)
+	box(model, Vector3.new(44, 1.6, 2.6), CFrame.new(gate + Vector3.new(0, 22, 0)), rgb(205, 60, 48), M.SmoothPlastic)
+	-- The hall: white walls, wood posts, warm lit windows and a two-tier slate roof.
 	local hall = origin + Vector3.new(0, 0, -44)
-	box(model, Vector3.new(70, 18, 12), CFrame.new(hall + Vector3.new(0, 9, 0)), rgb(26, 22, 34), M.Metal)
+	box(model, Vector3.new(70, 18, 12), CFrame.new(hall + Vector3.new(0, 9, 0)), rgb(242, 238, 230), M.SmoothPlastic)
 	for i = -3, 3 do
-		neon(model, Vector3.new(0.4, 18, 0.4), CFrame.new(hall + Vector3.new(i * 10, 9, 6.1)), rgb(80, 220, 255), { Transparency = 0.2 })
+		box(model, Vector3.new(1.4, 18, 1), CFrame.new(hall + Vector3.new(i * 10, 9, 6.2)), WOOD, M.Wood)
+		if i < 3 then
+			neon(model, Vector3.new(6, 6, 0.3), CFrame.new(hall + Vector3.new(i * 10 + 5, 10, 6.1)), rgb(255, 205, 140), { Transparency = 0.25 })
+		end
 	end
+	box(model, Vector3.new(71, 1.2, 1.2), CFrame.new(hall + Vector3.new(0, 17.6, 6.2)), WOOD, M.Wood)
 	for tier = 0, 1 do
 		local y = 20 + tier * 9
 		local w = 84 - tier * 26
-		box(model, Vector3.new(w, 6, 9), CFrame.new(hall + Vector3.new(0, y, 4.5)) * CFrame.Angles(0, math.rad(180), 0), rgb(34, 30, 46), M.Metal, { Shape = Enum.PartType.Wedge })
-		box(model, Vector3.new(w, 6, 9), CFrame.new(hall + Vector3.new(0, y, -4.5)), rgb(34, 30, 46), M.Metal, { Shape = Enum.PartType.Wedge })
-		neon(model, Vector3.new(w + 0.2, 0.35, 0.35), CFrame.new(hall + Vector3.new(0, y - 3, 9)), theme.Accent)
+		box(model, Vector3.new(w, 6, 9), CFrame.new(hall + Vector3.new(0, y, 4.5)) * CFrame.Angles(0, math.rad(180), 0), ROOF, M.Slate, { Shape = Enum.PartType.Wedge })
+		box(model, Vector3.new(w, 6, 9), CFrame.new(hall + Vector3.new(0, y, -4.5)), ROOF, M.Slate, { Shape = Enum.PartType.Wedge })
+		box(model, Vector3.new(w + 0.2, 0.5, 0.5), CFrame.new(hall + Vector3.new(0, y - 3, 9)), rgb(230, 190, 90), M.Metal)
 	end
-	-- Holographic blossom trees (glowing translucent canopies) and floating lantern drones.
-	for _ = 1, 8 do
-		local x = rng:NextNumber(-110, 110)
+	-- Cherry trees, a lawn and lanterns.
+	box(model, Vector3.new(300, 2, 90), CFrame.new(origin + Vector3.new(0, -8, -40)), rgb(108, 168, 86), M.Grass)
+	for _ = 1, 10 do
+		local x = rng:NextNumber(-130, 130)
 		if math.abs(x) > half + 6 then
-			local base = origin + Vector3.new(x, -6, rng:NextNumber(-40, -14))
-			cyl(model, 12, 1, CFrame.new(base + Vector3.new(0, 6, 0)) * CFrame.Angles(0, 0, R90), rgb(40, 30, 40), M.Metal)
-			ball(model, Vector3.new(14, 9, 12), CFrame.new(base + Vector3.new(0, 14, 0)), rgb(255, 120, 200), M.Neon, { Transparency = 0.45 })
+			tree(model, origin + Vector3.new(x, -7, rng:NextNumber(-60, -14)), rng:NextNumber(10, 15), rgb(255, 176, 205))
 		end
 	end
 	for k = 1, 6 do
 		local p = origin + Vector3.new(-half - 10 + k * (theme.Width + 20) / 6, 24 + (k % 2) * 6, -12)
-		local lantern = neon(model, Vector3.new(1.4, 2, 1.4), CFrame.new(p), rgb(255, 170, 90), { Transparency = 0.1 })
+		local lantern = neon(model, Vector3.new(1.4, 2, 1.4), CFrame.new(p), rgb(255, 180, 100), { Transparency = 0.1 })
 		animate(lantern, "Bob", { Amp = 1.2, Period = 4 + k * 0.3, Phase = k })
 	end
-	-- Mountains with neon ridge lines far away, under a dusk sky.
+	-- Mountains with snow caps far away.
 	for i = 1, 6 do
 		local base = origin + Vector3.new(-360 + i * 110, -60, -420 - rng:NextNumber(0, 120))
 		local h = rng:NextNumber(160, 240)
-		ball(model, Vector3.new(h * 1.5, h * 1.2, h), CFrame.new(base + Vector3.new(0, h * 0.2, 0)), rgb(40, 34, 60), M.Rock)
-		ball(model, Vector3.new(h * 0.5, h * 0.2, h * 0.4), CFrame.new(base + Vector3.new(0, h * 0.7, 0)), theme.Accent, M.Neon, { Transparency = 0.6 })
+		ball(model, Vector3.new(h * 1.5, h * 1.2, h), CFrame.new(base + Vector3.new(0, h * 0.2, 0)), rgb(112, 124, 120), M.Rock)
+		ball(model, Vector3.new(h * 0.55, h * 0.25, h * 0.45), CFrame.new(base + Vector3.new(0, h * 0.72, 0)), rgb(248, 248, 252), M.Snow)
+	end
+	for _ = 1, 6 do
+		cloud(model, origin + Vector3.new(rng:NextNumber(-260, 260), rng:NextNumber(60, 120), rng:NextNumber(-300, -200)), rng:NextNumber(30, 60))
 	end
 	local d = box(model, Vector3.new(2, 2, 2), CFrame.new(origin + Vector3.new(0, 10, 0)), rgb(0, 0, 0), M.SmoothPlastic, { Transparency = 1 })
-	dust(d, rgb(255, 150, 210), 4)
+	dust(d, rgb(255, 190, 215), 3) -- drifting petals
 end
 
-local function hoverTrain(model, origin, theme, rng)
+-- Maglev Line: a white bullet train zooming along an elevated line through a sunny glass city.
+local function maglev(model, origin, theme, rng)
 	local half = theme.Width / 2
-	techHull(model, origin, theme.Width, rgb(104, 110, 128), theme.Accent)
-	-- The maglev line behind: rails with neon guide strips on pylons.
+	techHull(model, origin, theme.Width, SILVER, theme.Accent)
 	local railY = origin.Y - 4
 	for _, z in { -20, -34 } do
-		box(model, Vector3.new(600, 1.6, 3), CFrame.new(Vector3.new(origin.X, railY, origin.Z + z)), rgb(70, 74, 86), M.Metal)
-		neon(model, Vector3.new(600, 0.3, 0.4), CFrame.new(Vector3.new(origin.X, railY + 0.95, origin.Z + z + 1.3)), theme.Accent)
+		box(model, Vector3.new(600, 1.6, 3), CFrame.new(Vector3.new(origin.X, railY, origin.Z + z)), WHITE, M.SmoothPlastic)
+		neon(model, Vector3.new(600, 0.25, 0.3), CFrame.new(Vector3.new(origin.X, railY + 0.9, origin.Z + z + 1.4)), theme.Accent, { Transparency = 0.2 })
 	end
 	for x = -150, 150, 30 do
-		box(model, Vector3.new(3, 60, 3), CFrame.new(origin + Vector3.new(x, -34, -27)), rgb(60, 64, 76), M.Metal)
+		box(model, Vector3.new(3, 60, 3), CFrame.new(origin + Vector3.new(x, -34, -27)), WHITE, M.SmoothPlastic)
 	end
-	-- The train: a long sleek body that zooms past now and then (one model, moved on screen).
+	-- The train (one model, moved on screen).
 	local train = Instance.new("Model")
 	train.Name = "Train"
 	local tz = origin.Z - 20
-	local nose = box(train, Vector3.new(16, 6, 5), CFrame.new(Vector3.new(origin.X, railY + 4, tz)), rgb(235, 238, 245), M.SmoothPlastic, { Reflectance = 0.1 })
+	local nose = box(train, Vector3.new(16, 6, 5), CFrame.new(Vector3.new(origin.X, railY + 4, tz)), WHITE, M.SmoothPlastic, { Reflectance = 0.15 })
 	for c = 1, 4 do
 		local cx = origin.X - c * 17
-		box(train, Vector3.new(16, 6, 5), CFrame.new(Vector3.new(cx, railY + 4, tz)), rgb(235, 238, 245), M.SmoothPlastic, { Reflectance = 0.1 })
-		neon(train, Vector3.new(14, 1.2, 5.1), CFrame.new(Vector3.new(cx, railY + 4.6, tz)), rgb(120, 220, 255), { Transparency = 0.2 })
-		neon(train, Vector3.new(16.1, 0.3, 5.1), CFrame.new(Vector3.new(cx, railY + 1.3, tz)), theme.Accent)
+		box(train, Vector3.new(16, 6, 5), CFrame.new(Vector3.new(cx, railY + 4, tz)), WHITE, M.SmoothPlastic, { Reflectance = 0.15 })
+		box(train, Vector3.new(14, 1.6, 5.1), CFrame.new(Vector3.new(cx, railY + 4.8, tz)), rgb(40, 70, 110), M.Glass, { Reflectance = 0.4 })
+		neon(train, Vector3.new(16.1, 0.3, 5.1), CFrame.new(Vector3.new(cx, railY + 1.6, tz)), theme.Accent)
 	end
-	neon(train, Vector3.new(0.4, 2, 5.1), CFrame.new(Vector3.new(origin.X + 8, railY + 4, tz)), rgb(255, 255, 255))
 	train.PrimaryPart = nose
 	train.Parent = model
 	animate(train, "Lane", { From = origin.X - 420, To = origin.X + 420, Speed = 130, Phase = 0, Gap = 6 })
-	-- City towers far behind and tunnel arches at the ends.
+	-- Glass city behind, a park below, tunnel portals at the ends.
 	for i = 1, 14 do
 		local x = origin.X - 220 + i * 30 + rng:NextNumber(-6, 6)
-		tower(model, Vector3.new(x, origin.Y - 80, origin.Z - 110 - rng:NextNumber(0, 60)), rng:NextNumber(16, 26), rng:NextNumber(70, 150), 16, rgb(62, 74, 104), i % 2 == 0 and theme.Accent or rgb(255, 120, 60), rng, 2)
+		tower(model, Vector3.new(x, origin.Y - 80, origin.Z - 110 - rng:NextNumber(0, 60)), rng:NextNumber(16, 26), rng:NextNumber(70, 150), 16, theme.Accent, rng, i % 2 == 0)
+	end
+	box(model, Vector3.new(600, 2, 300), CFrame.new(origin + Vector3.new(0, -82, -90)), rgb(110, 170, 90), M.Grass)
+	for _ = 1, 12 do
+		tree(model, origin + Vector3.new(rng:NextNumber(-200, 200), -81, rng:NextNumber(-90, -40)), rng:NextNumber(8, 14))
 	end
 	for _, side in { -1, 1 } do
 		local arch = origin + Vector3.new(side * (half + 40), -4, -27)
-		box(model, Vector3.new(4, 22, 20), CFrame.new(arch + Vector3.new(0, 11, 0)), rgb(50, 54, 66), M.Metal)
-		neon(model, Vector3.new(4.2, 0.5, 20.2), CFrame.new(arch + Vector3.new(0, 21, 0)), theme.Accent)
+		box(model, Vector3.new(4, 22, 20), CFrame.new(arch + Vector3.new(0, 11, 0)), WHITE, M.SmoothPlastic)
+		neon(model, Vector3.new(4.2, 0.4, 20.2), CFrame.new(arch + Vector3.new(0, 21, 0)), theme.Accent, { Transparency = 0.2 })
 	end
 	holo(model, CFrame.new(origin + Vector3.new(0, 24, -40)), 22, 6, theme.Accent, "MAGLEV LINE 7")
 	for k = 1, 3 do
-		flyer(model, origin + Vector3.new(0, 18 + k * 7, -50 - k * 10), rgb(255, 150, 60), 16 + k * 4, origin.X - 200, origin.X + 200, k * 90, 1.1)
+		flyer(model, origin + Vector3.new(0, 18 + k * 7, -50 - k * 10), theme.Accent, 16 + k * 4, origin.X - 200, origin.X + 200, k * 90, 1.1)
+	end
+	for _ = 1, 6 do
+		cloud(model, origin + Vector3.new(rng:NextNumber(-260, 260), rng:NextNumber(60, 110), rng:NextNumber(-280, -180)), rng:NextNumber(30, 60))
 	end
 end
 
-local function reactor(model, origin, theme, _rng)
+-- Solar Core: a clean-energy plant in daylight. A glowing core column with spinning rings, white cooling
+-- towers, a field of solar mirrors and catwalks.
+local function solarCore(model, origin, theme, rng)
 	local half = theme.Width / 2
-	techHull(model, origin, theme.Width, rgb(112, 112, 108), theme.Accent)
-	-- The reactor core: a tall glowing column behind the stage, with rings spinning around it.
+	techHull(model, origin, theme.Width, SILVER, theme.Accent)
 	local core = origin + Vector3.new(0, 0, -46)
-	cyl(model, 160, 14, CFrame.new(core + Vector3.new(0, 10, 0)) * CFrame.Angles(0, 0, R90), rgb(80, 255, 230), M.Neon, { Transparency = 0.15 })
-	cyl(model, 160, 18, CFrame.new(core + Vector3.new(0, 10, 0)) * CFrame.Angles(0, 0, R90), rgb(120, 255, 240), M.Glass, { Transparency = 0.75 })
+	cyl(model, 160, 12, CFrame.new(core + Vector3.new(0, 10, 0)) * CFrame.Angles(0, 0, R90), rgb(90, 255, 230), M.Neon, { Transparency = 0.2 })
+	cyl(model, 160, 17, CFrame.new(core + Vector3.new(0, 10, 0)) * CFrame.Angles(0, 0, R90), rgb(170, 235, 240), M.Glass, { Transparency = 0.6, Reflectance = 0.2 })
 	for k = 1, 3 do
 		local ringModel = Instance.new("Model")
 		ringModel.Name = "CoreRing"
@@ -356,35 +407,42 @@ local function reactor(model, origin, theme, _rng)
 		for i = 1, 12 do
 			local a = i / 12 * math.pi * 2
 			local p = Vector3.new(core.X + math.cos(a) * 15, y, core.Z + math.sin(a) * 15)
-			box(ringModel, Vector3.new(8.2, 1.6, 2), CFrame.lookAt(p, Vector3.new(core.X, y, core.Z)) * CFrame.Angles(0, R90, 0), rgb(70, 68, 66), M.Metal)
-			neon(ringModel, Vector3.new(8.3, 0.4, 2.1), CFrame.lookAt(p, Vector3.new(core.X, y, core.Z)) * CFrame.Angles(0, R90, 0) * CFrame.new(0, 0.9, 0), theme.Accent)
+			box(ringModel, Vector3.new(8.2, 1.6, 2), CFrame.lookAt(p, Vector3.new(core.X, y, core.Z)) * CFrame.Angles(0, R90, 0), WHITE, M.SmoothPlastic)
 		end
 		ringModel.PrimaryPart = hub
 		ringModel.Parent = model
 		animate(ringModel, "Spin", { Speed = (k % 2 == 0 and -1 or 1) * (0.4 + k * 0.15), Axis = "Y" })
 	end
-	-- Catwalks, big pipes and hazard stripes.
+	-- Catwalks, pipes and hazard stripes by the stage.
 	for _, side in { -1, 1 } do
-		box(model, Vector3.new(60, 1, 4), CFrame.new(origin + Vector3.new(side * (half + 26), -2, -14)), rgb(60, 60, 62), M.DiamondPlate)
-		neon(model, Vector3.new(60, 0.2, 0.2), CFrame.new(origin + Vector3.new(side * (half + 26), -1.4, -12)), theme.Accent)
-		cyl(model, 200, 4, CFrame.new(origin + Vector3.new(side * 60, 0, -30)), rgb(110, 105, 95), M.Metal)
+		box(model, Vector3.new(60, 1, 4), CFrame.new(origin + Vector3.new(side * (half + 26), -2, -14)), SILVER, M.DiamondPlate)
+		cyl(model, 200, 4, CFrame.new(origin + Vector3.new(side * 60, 0, -30)), rgb(220, 222, 226), M.Metal)
 		for k = 0, 4 do
-			box(model, Vector3.new(4, 0.6, 0.62), CFrame.new(origin + Vector3.new(side * (half + 6 + k * 3), -0.4, 8.2)) * CFrame.Angles(0, 0, math.rad(45)), k % 2 == 0 and rgb(255, 200, 40) or rgb(30, 30, 30), M.SmoothPlastic)
+			box(model, Vector3.new(4, 0.6, 0.62), CFrame.new(origin + Vector3.new(side * (half + 6 + k * 3), -0.4, 8.2)) * CFrame.Angles(0, 0, math.rad(45)), k % 2 == 0 and rgb(255, 200, 40) or rgb(40, 40, 44), M.SmoothPlastic)
 		end
 	end
-	-- A huge chamber wall with glowing vents, and scanning lasers sweeping across.
-	box(model, Vector3.new(400, 220, 4), CFrame.new(origin + Vector3.new(0, 20, -80)), rgb(38, 36, 36), M.Metal)
-	for i = -6, 6 do
-		neon(model, Vector3.new(6, 30, 0.5), CFrame.new(origin + Vector3.new(i * 26, 10, -77.8)), rgb(255, 120, 40), { Transparency = 0.4 })
+	-- Ground, cooling towers and solar mirrors.
+	box(model, Vector3.new(600, 2, 400), CFrame.new(origin + Vector3.new(0, -60, -140)), rgb(110, 165, 90), M.Grass)
+	for i = -2, 2 do
+		local p = origin + Vector3.new(i * 70 + rng:NextNumber(-10, 10), -60, -200 - math.abs(i) * 20)
+		local h = rng:NextNumber(90, 130)
+		cyl(model, h, 44, CFrame.new(p + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, R90), rgb(232, 232, 236), M.Concrete)
+		cyl(model, 3, 46, CFrame.new(p + Vector3.new(0, h * 0.8, 0)) * CFrame.Angles(0, 0, R90), theme.Accent, M.SmoothPlastic)
 	end
-	for _, x in { -half - 6, half + 6 } do
-		local laser = neon(model, Vector3.new(0.3, 90, 0.3), CFrame.new(origin + Vector3.new(x, 40, -10)), rgb(255, 40, 60), { Transparency = 0.2 })
-		animate(laser, "Sweep", { Amp = 30, Period = 5, Phase = x > 0 and 1.5 or 0, PivotY = 45 })
+	for row = 0, 2 do
+		for col = -5, 5 do
+			local p = origin + Vector3.new(col * 24, -56, -90 - row * 22)
+			box(model, Vector3.new(16, 0.4, 9), CFrame.new(p) * CFrame.Angles(math.rad(25), 0, 0), rgb(40, 70, 130), M.Glass, { Reflectance = 0.5 })
+		end
+	end
+	for _ = 1, 6 do
+		cloud(model, origin + Vector3.new(rng:NextNumber(-260, 260), rng:NextNumber(70, 120), rng:NextNumber(-300, -220)), rng:NextNumber(30, 60))
 	end
 	local glow = box(model, Vector3.new(2, 2, 2), CFrame.new(core + Vector3.new(0, 10, 10)), rgb(0, 0, 0), M.SmoothPlastic, { Transparency = 1 })
-	light(glow, rgb(80, 255, 230), 60, 2.5)
-	dust(glow, rgb(120, 255, 230), 5)
+	light(glow, rgb(80, 255, 230), 40, 1.5)
+	dust(glow, rgb(160, 255, 235), 4)
 end
+
 
 local function skyIsland(model, origin, theme, rng)
 	local half = theme.Width / 2
@@ -446,11 +504,11 @@ local function skyIsland(model, origin, theme, rng)
 end
 
 local SETS = {
-	NeonCity = neonCity,
+	SkyCity = skyCity,
 	Orbital = orbital,
-	CyberDojo = cyberDojo,
-	HoverTrain = hoverTrain,
-	Reactor = reactor,
+	SunsetDojo = sunsetDojo,
+	Maglev = maglev,
+	SolarCore = solarCore,
 	SkyIsland = skyIsland,
 }
 
@@ -471,9 +529,9 @@ end
 -- Futuristic platform look: glowing underside strip + thin neon edges (they ride the platform).
 function Future.PlatformTrim(model, theme, origin, x, h, w)
 	local parts = {}
-	table.insert(parts, neon(model, Vector3.new(w - 1, 0.25, 9), CFrame.new(origin + Vector3.new(x, h - 1.35, 0)), theme.Accent, { Transparency = 0.1 }))
+	table.insert(parts, neon(model, Vector3.new(w - 1, 0.25, 9), CFrame.new(origin + Vector3.new(x, h - 1.35, 0)), theme.Accent, { Transparency = 0.4 }))
 	table.insert(parts, neon(model, Vector3.new(w + 0.1, 0.2, 0.2), CFrame.new(origin + Vector3.new(x, h - 0.05, 5.05)), theme.Accent))
-	table.insert(parts, box(model, Vector3.new(w * 0.6, 0.8, 7), CFrame.new(origin + Vector3.new(x, h - 1.6, 0)), rgb(30, 32, 40), M.Metal))
+	table.insert(parts, box(model, Vector3.new(w * 0.6, 0.8, 7), CFrame.new(origin + Vector3.new(x, h - 1.6, 0)), rgb(214, 218, 228), M.Metal))
 	return parts
 end
 
