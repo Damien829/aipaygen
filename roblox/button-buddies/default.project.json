@@ -1,0 +1,45 @@
+{
+  "name": "ButtonBuddies",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$properties": { "StreamingEnabled": false, "Gravity": 196.2 }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "ShadowMap",
+        "ClockTime": 14,
+        "Brightness": 2.4,
+        "GlobalShadows": true,
+        "Ambient": [0.45, 0.45, 0.5],
+        "OutdoorAmbient": [0.6, 0.6, 0.65]
+      }
+    },
+    "TextChatService": {
+      "$properties": { "ChatVersion": "TextChatService" }
+    },
+    "ReplicatedFirst": {
+      "Loading": { "$path": "src/first/Loading.client.luau" },
+      "Logo": { "$path": "src/first/Logo.luau" }
+    },
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" }
+    },
+    "ServerStorage": {
+      "UnitTest": { "$path": "tests" }
+    },
+    "ServerScriptService": {
+      "Server": { "$path": "src/server" }
+    },
+    "StarterPlayer": {
+      "$properties": {
+        "DevTouchMovementMode": "DynamicThumbstick",
+        "CameraMaxZoomDistance": 45,
+        "CameraMinZoomDistance": 6
+      },
+      "StarterPlayerScripts": {
+        "Client": { "$path": "src/client" }
+      }
+    }
+  }
+}
