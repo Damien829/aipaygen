@@ -72,8 +72,11 @@ local ARENA_SPOT = {
 	Street = Vector3.new(0, 36, -18.6),
 	Canyon = Vector3.new(0, 40, -48),
 }
+-- Switched off: a board hanging in the sky over a fight read as a glitch (a black box) and pulled eyes off
+-- the action. Fights stay clean; ads live in the lobby. Set ARENA_ADS = true to bring them back.
+local ARENA_ADS = false
 function Ads.Arena(theme, origin, parent)
-	local offset = theme.Set and ARENA_SPOT[theme.Set]
+	local offset = ARENA_ADS and theme.Set and ARENA_SPOT[theme.Set]
 	if offset then
 		Ads.Billboard("Ad_Arena_" .. theme.Set, origin + offset, Vector3.new(0, 0, 1), 24, parent)
 	end

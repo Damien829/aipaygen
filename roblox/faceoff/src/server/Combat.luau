@@ -304,10 +304,21 @@ local function canHit(attacker, target)
 	return true
 end
 
+-- Lag allowance: the server sees a player's fighter a moment late, so a hit that clearly landed on their
+-- screen could miss here. Widen the reach a little by their ping (capped, so it can't be abused).
+local function pingSlack(rec)
+	if not rec.Player then
+		return 0
+	end
+	local ok, ping = pcall(rec.Player.GetNetworkPing, rec.Player)
+	return ok and math.clamp((ping or 0) * 18, 0, 2.5) or 0
+end
+
 local function targetsNear(attacker, point, radius)
 	local list = {}
+	local slack = pingSlack(attacker)
 	for _, target in fighters do
-		if canHit(attacker, target) and (target.Root.Position - point).Magnitude <= radius + target.HitRadius then
+		if canHit(attacker, target) and (target.Root.Position - point).Magnitude <= radius + target.HitRadius + slack + pingSlack(target) * 0.5 then
 			table.insert(list, target)
 		end
 	end
@@ -340,13 +351,25 @@ function Combat.Launch(rec, velocity, stun, flinch)
 	end
 	rec.Humanoid.PlatformStand = true
 	rec.Root.AssemblyLinearVelocity = velocity
-	if velocity.Magnitude > 65 then
-		-- Big hits send bots cartwheeling (spinning in the screen plane).
-		rec.Root.AssemblyAngularVelocity = Vector3.new(0, 0, (velocity.X >= 0 and -1 or 1) * math.clamp(velocity.Magnitude / 9, 8, 18))
-	end
-	task.delay(stun, function()
+	rec.Root.AssemblyAngularVelocity = Vector3.zero -- no physics cartwheel: it made bots roll and fling on landing
+	local started = now()
+	task.spawn(function()
+		-- Stay launched for the stun, but get up the moment we land (no sliding around on the floor).
+		while rec.StunToken == token and rec.Humanoid.Parent and now() - started < stun do
+			RunService.Heartbeat:Wait()
+			if now() - started > 0.2 and rec.Root.AssemblyLinearVelocity.Y < 1 and rec.Humanoid.FloorMaterial ~= Enum.Material.Air then
+				rec.StunUntil = now()
+				break
+			end
+		end
 		if rec.StunToken == token and rec.Humanoid.Parent then
 			rec.Humanoid.PlatformStand = false
+			local look = rec.Root.CFrame.LookVector
+			local flat = Vector3.new(look.X, 0, look.Z)
+			if flat.Magnitude > 0.1 then
+				rec.Root.CFrame = CFrame.lookAt(rec.Root.Position, rec.Root.Position + flat)
+			end
+			rec.Root.AssemblyAngularVelocity = Vector3.zero
 		end
 	end)
 end

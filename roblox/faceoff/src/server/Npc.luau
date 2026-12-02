@@ -272,6 +272,9 @@ local function buildRig(def)
 	humanoid.MaxHealth = 1e6
 	humanoid.Health = 1e6
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false) -- bots never trip or flop over
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, false) -- no wall-climbing up the stage sides
 	return model
 end
 

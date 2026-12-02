@@ -19,6 +19,8 @@ local stunUntil = 0
 local stunToken = nil
 local tumbleFacing = Vector3.new(1, 0, 0)
 local tumbleAngle = 0
+local launchedAt = 0
+local groundBelow -- defined below (forward-declared so the per-frame code can use it)
 local tumbleSpeed = 0
 local flinchVelocity = Vector3.zero
 local flinchStart = 0
@@ -246,7 +248,8 @@ Remotes.Knockback.OnClientEvent:Connect(function(velocity, stun, flinch)
 	tumbleFacing = Vector3.new(look.X, 0, look.Z).Magnitude > 0.1 and Vector3.new(look.X, 0, look.Z).Unit or Vector3.new(1, 0, 0)
 	tumbleAngle = 0
 	-- Spin the way you're flying (a backflip-style cartwheel), only for hits that really launch you.
-	tumbleSpeed = velocity.Magnitude > 65 and (velocity.X >= 0 and -1 or 1) * math.clamp(velocity.Magnitude / 9, 8, 20) or 0
+	tumbleSpeed = velocity.Magnitude > 85 and (velocity.X >= 0 and -1 or 1) * math.clamp(velocity.Magnitude / 16, 5, 9) or 0
+	launchedAt = os.clock()
 	dashUntil = 0
 	humanoid.PlatformStand = true
 	root.AssemblyLinearVelocity = velocity
@@ -472,6 +475,16 @@ local function onJump()
 end
 UserInputService.JumpRequest:Connect(onJump)
 
+-- Is there floor just under the feet? (used to end a launch the moment you land)
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Exclude
+groundBelow = function(root, humanoid)
+	groundParams.FilterDescendantsInstances = { root.Parent }
+	local reach = humanoid.HipHeight + root.Size.Y / 2 + 0.6
+	local hit = Workspace:Raycast(root.Position, Vector3.new(0, -reach, 0), groundParams)
+	return hit ~= nil and hit.Instance.CanCollide
+end
+
 local function hookCharacter(character)
 	stunUntil = 0
 	stunToken = nil
@@ -482,6 +495,9 @@ local function hookCharacter(character)
 		return
 	end
 	airJumpsLeft = character:GetAttribute("AirJumps") or 1
+	-- Fighters never trip or flop over on their own (a classic Roblox glitch in fighting games).
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
 	humanoid.StateChanged:Connect(function(_, new)
 		if new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running then
 			airJumpsLeft = character:GetAttribute("AirJumps") or 1
@@ -532,6 +548,16 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 		local k = 1 - (now - flinchStart) / flinchTime
 		local v = root.AssemblyLinearVelocity
 		root.AssemblyLinearVelocity = Vector3.new(flinchVelocity.X * k, v.Y, flinchVelocity.Z * k)
+	elseif stunned and not parked and humanoid.PlatformStand and now - launchedAt > 0.2
+		and root.AssemblyLinearVelocity.Y < 1 and groundBelow(root, humanoid) then
+		-- Landed while launched: get straight back on your feet (no sliding around on your side).
+		stunUntil = now
+		stunToken = nil
+		humanoid.PlatformStand = false
+		root.CFrame = CFrame.lookAt(root.Position, root.Position + tumbleFacing)
+		root.AssemblyAngularVelocity = Vector3.zero
+		humanoid:ChangeState(Enum.HumanoidStateType.Landed)
+		localAnim:Fire(character, "Land")
 	elseif stunned and not parked then
 		-- Launched: fly upright, or cartwheel through the air (spinning in the screen plane).
 		local flat = tumbleFacing
@@ -555,9 +581,11 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 	if match and not controllingJumps then
 		controllingJumps = true
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false) -- we do Smash-style jumps
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, false) -- no wall-climbing up the stage sides
 	elseif not match and controllingJumps then
 		controllingJumps = false
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, true)
 		humanoid.WalkSpeed = character:GetAttribute("RunSpeed") or 16
 		squatUntil = 0
 	end
@@ -707,8 +735,9 @@ end)
 -- Director camera (Street Fighter x Smash): frames every fighter with margins, slowly swaps between a
 -- flat side view and 3/4 angles, punches in on big hits, holds a close-up on KOs, focuses the attacker
 -- during a Super, and sweeps in from a wide shot during the countdown. ------------------------------------
-local ANGLES = { 0, 6, 0, -6 } -- degrees of yaw around the stage; 0 = pure side view (kept small so the fight stays readable)
-local ANGLE_HOLD = 14 -- seconds on each angle (slow, so the view never feels jumpy)
+-- One steady side view, like classic platform fighters: the camera only pans and zooms, never swings around.
+local ANGLES = { 0 }
+local ANGLE_HOLD = math.huge
 local cam = {
 	Focus = nil,
 	Dist = 50,
@@ -726,14 +755,11 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		return
 	end
 	local now = os.clock()
-	if msg.Type == "Hit" and (msg.Power or 0) >= 120 and msg.Position and now - (cam.LastPunch or 0) > 1.5 then
-		-- Only the really big launches get a gentle push-in (at most one every 1.5s, so it never feels jumpy).
-		cam.LastPunch = now
-		cam.Punch = { Until = now + 0.6, Start = now, Point = msg.Position, Strength = math.clamp((msg.Power - 100) / 300, 0.06, 0.14) }
-	elseif msg.Type == "Super" and msg.Model then
+	-- (No push-ins on hits: the camera moving on every big hit read as jitter. Hitstop + shake sell the impact.)
+	if msg.Type == "Super" and msg.Model then
 		local root = msg.Model:FindFirstChild("HumanoidRootPart")
 		if root then
-			cam.Close = { Until = now + (msg.Pause or 0.55), Point = root.Position + Vector3.new(0, 1.5, 0), Dist = 24, Yaw = 6, Follow = root }
+			cam.Close = { Until = now + (msg.Pause or 0.55), Point = root.Position + Vector3.new(0, 1.5, 0), Dist = 30, Yaw = 0, Follow = root }
 		end
 	end
 end)
@@ -816,7 +842,6 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 		end
 		local t = math.clamp((now - cam.Sweep.Start) / cam.Sweep.Length, 0, 1)
 		local e = 1 - (1 - t) ^ 3
-		yaw = 14 * (1 - e)
 		dist = dist + 22 * (1 - e)
 		focus += Vector3.new(0, 4 * (1 - e), 0)
 		blend = 1
@@ -863,9 +888,11 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 	local position = cam.Focus + offset + Vector3.new(0, 3 + cam.Dist * 0.06, 0)
 	local cf = CFrame.lookAt(position, cam.Focus)
 	if shake > 0 then
-		shake = math.max(0, shake - dt * 3)
-		local s = shake * 0.3
-		cf = cf * CFrame.new((math.random() - 0.5) * s, (math.random() - 0.5) * s, 0)
+		-- Smooth shake (a quick wobble, not random per-frame jitter), short and gentle for kids.
+		shake = math.max(0, shake - dt * 4)
+		local s = shake * 0.22
+		local t = now * 38
+		cf = cf * CFrame.new(math.sin(t) * s, math.cos(t * 1.3) * s * 0.7, 0)
 	end
 	camera.CFrame = cf
 end)
