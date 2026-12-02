@@ -92,6 +92,17 @@ jobs:
           rm -f "$archive" "$archive.sigstore.json"
       - name: "Authenticate to MCP Registry (GitHub OIDC)"
         run: ./mcp-publisher login github-oidc
+      - name: "Wait until npm and PyPI list this version (a new release takes a few minutes to appear)"
+        run: |
+          v=$(node -p "require('./server.json').version")
+          for i in $(seq 1 60); do
+            n=$(curl -s https://registry.npmjs.org/aipaygen-mcp | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(Boolean(JSON.parse(s).versions["'"$v"'"]))}catch(e){console.log("false")}})')
+            p=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/aipaygen-mcp/$v/json")
+            echo "try $i: npm=$n pypi=$p"
+            [ "$n" = "true" ] && [ "$p" = "200" ] && exit 0
+            sleep 15
+          done
+          echo "::error::npm or PyPI still does not list $v after 15 minutes"; exit 1
       - name: "Publish server.json to MCP Registry"
         run: ./mcp-publisher publish
 
