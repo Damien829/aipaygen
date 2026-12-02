@@ -883,12 +883,12 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 	-- Frame only the area around the stage: someone launched toward a blast zone (or dropping in on a
 	-- respawn) is followed a little, but can't drag the camera way out and then snap it back.
 	local stageO = match.Origin
-	local reachX = (match.StageHalf or 30) + 20
+	local reachX = (match.StageHalf or 30) + 34 -- follow launched fighters further (the edge bubbles show anyone past this)
 	for _, fighter in match.Fighters do
 		local root = not fighter.Out and fighter.Model and fighter.Model:FindFirstChild("HumanoidRootPart")
 		if root then
 			local p = root.Position
-			p = Vector3.new(math.clamp(p.X, stageO.X - reachX, stageO.X + reachX), math.clamp(p.Y, stageO.Y - 8, stageO.Y + 26), p.Z)
+			p = Vector3.new(math.clamp(p.X, stageO.X - reachX, stageO.X + reachX), math.clamp(p.Y, stageO.Y - 14, stageO.Y + 38), p.Z)
 			if p.X > b.MinX and p.X < b.MaxX and p.Y > b.MinY and p.Y < b.MaxY then
 				minX, maxX = math.min(minX, p.X), math.max(maxX, p.X)
 				minY, maxY = math.min(minY, p.Y - 3), math.max(maxY, p.Y + 3)
@@ -908,7 +908,7 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 	local halfW = (maxX - minX) / 2 + 9
 	local halfH = (maxY - minY) / 2 + 6
 	local fit = math.max(halfW / math.tan(hfov / 2), halfH / math.tan(vfov / 2))
-	local dist = math.clamp(fit, 26, 70)
+	local dist = math.clamp(fit, 26, 84)
 	-- Zoom only when the framing really needs it (small changes are ignored), so the camera doesn't breathe in
 	-- and out with every step.
 	if not cam.DistTarget or dist > cam.DistTarget + 1 or dist < cam.DistTarget - 6 then
@@ -916,10 +916,10 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 	end
 	dist = cam.DistTarget
 	-- The focus never leaves the stage area, even when someone is flying toward a blast zone.
-	local half = (match.StageHalf or 30) + 14
+	local half = (match.StageHalf or 30) + 22
 	local focus = Vector3.new(
 		math.clamp((minX + maxX) / 2, origin.X - half, origin.X + half),
-		math.clamp((minY + maxY) / 2 + 2, origin.Y + 2, origin.Y + 30),
+		math.clamp((minY + maxY) / 2 + 2, origin.Y + 2, origin.Y + 36),
 		match.PlaneZ
 	)
 

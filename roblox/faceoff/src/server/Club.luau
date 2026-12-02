@@ -419,7 +419,11 @@ local function photoBooth()
 	for k = 0, 4 do
 		deco({ Name = "PhotoStripe", Size = Vector3.new(0.2, 0.5, 14), CFrame = CFrame.new(at(-HALF_X + 2.5, 2 + k * 2.2, 2)), Color = k % 2 == 0 and PINK or ACCENT, Material = M.Neon, Transparency = 0.2 })
 	end
-	Sign(anchor(at(-HALF_X + 3, 11, 2)), '<font color="#FF5AA0">S</font><font color="#FFD23C">M</font><font color="#6CD7FF">A</font><font color="#7CFF8A">S</font><font color="#FF8A3C">H</font>', Color3.new(1, 1, 1), UDim2.fromOffset(260, 70), Vector3.zero)
+	local logo = Sign(anchor(at(-HALF_X + 3, 11, 2)), "SMASH", Color3.new(1, 1, 1), UDim2.fromOffset(260, 70), Vector3.zero)
+	local gold = Instance.new("UIGradient") -- the gold-to-orange SMASH logo color
+	gold.Color = ColorSequence.new(Color3.fromRGB(255, 236, 90), Color3.fromRGB(255, 120, 30))
+	gold.Rotation = 90
+	gold.Parent = logo
 	deco({ Name = "PhotoMark", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, 3, 3), CFrame = CFrame.new(spot + Vector3.new(0, 0.42, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(255, 210, 60), Material = M.Neon })
 	local camera = part({ Name = "PhotoCamera", Size = Vector3.new(1.2, 1, 1.6), CFrame = CFrame.new(spot + Vector3.new(8, 4, 0)), Color = rgb(30, 30, 36), Material = M.Metal })
 	part({ Name = "Tripod", Size = Vector3.new(0.3, 3.5, 0.3), CFrame = CFrame.new(spot + Vector3.new(8, 1.75, 0)), Color = SILVER, Material = M.Metal })
