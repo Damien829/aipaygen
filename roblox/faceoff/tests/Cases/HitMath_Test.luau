@@ -36,6 +36,19 @@ return function(t)
 		expect.truthy(HitMath.BodyDistance(Vector3.new(0, 5, 0), 1.8, Vector3.new(0, 2, 0)) == 0)
 	end)
 
+	t.test("every hero signature move has an animation and a known sound", function()
+		for key, hero in Config.Characters do
+			if hero.Signature then
+				if not AnimPack.Anims[hero.Signature.Anim] then
+					error(key .. " signature animation " .. tostring(hero.Signature.Anim) .. " missing")
+				end
+				if not Config.Sounds[hero.Signature.Move.Sound or ""] then
+					error(key .. " signature sound missing")
+				end
+			end
+		end
+	end)
+
 	t.test("every style combo move has an animation and a hit sound", function()
 		for name, style in AnimPack.Styles do
 			for _, key in style.Combo do

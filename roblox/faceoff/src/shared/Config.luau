@@ -375,7 +375,7 @@ Config.StylePrices = { Boxer = 0, Kickboxer = 0, KungFu = 600, Brawler = 600, Ni
 
 -- Characters: playable fighters with their own body, look and signature style (or play as your
 -- own Roblox avatar). Looks only: every character can use every part and style.
-Config.CharacterOrder = { "Avatar", "Blaze", "Volt", "Frost", "Titan", "Shade", "Nova", "Rex", "Mecha" }
+Config.CharacterOrder = { "Avatar", "Blaze", "Volt", "Frost", "Titan", "Shade", "Nova", "Rex", "Mecha", "GrappleFox", "Zip", "Snowdrift" }
 -- Bundle = a Roblox-made body bundle (a full skin: body, head, clothes). Kit/Color are the
 -- fallback robot body used if the bundle can't load.
 Config.Characters = {
@@ -388,6 +388,30 @@ Config.Characters = {
 	Nova = { Bundle = 594, Name = "Nova", Icon = "🌟", Desc = "Cosmic kickboxer who learned to fight among the stars.", Kit = "Scout", Style = "Kickboxer", Color = c(230, 80, 200), Second = c(40, 30, 80), Glow = c(90, 255, 220), Unlock = "Coins", Price = 1500 },
 	Rex = { Bundle = 583, Name = "Rex", Icon = "🦖", Desc = "A dino-bot brawler built from Scrap Alley junk.", Kit = "Gremlin", Style = "Brawler", Color = c(80, 170, 80), Second = c(40, 80, 40), Glow = c(255, 230, 60), Unlock = "Story", Chapter = 2 },
 	Mecha = { Bundle = 581, Name = "Mecha", Icon = "👑", Desc = "The golden champion. Only Gold-rank fighters can pilot it.", Kit = "Tank", Style = "Boxer", Color = c(255, 200, 60), Second = c(70, 55, 20), Glow = c(255, 255, 255), Unlock = "Rank", Rank = 400 },
+}
+
+-- Original heroes (see LAUNCH.md "Heroes": our own names, looks and emblems; no franchise lookalikes).
+-- Each has a Signature special (it replaces the head part's special, and powers their Super).
+Config.Characters.GrappleFox = {
+	Bundle = 584, Name = "Grapple Fox", Icon = "🦊",
+	Desc = "A fox-masked acrobat in orange and cream. Signature: Energy Rope, a teal rope that yanks foes in.",
+	Kit = "Scout", Style = "Ninja", Color = c(240, 130, 50), Second = c(245, 235, 215), Glow = c(60, 230, 210),
+	Unlock = "Coins", Price = 2500,
+	Signature = { Anim = "Magnet", Move = { Name = "Energy Rope", Type = "Pull", Damage = 7, Radius = 24, Pull = 56, Windup = 0.18, Cooldown = 2.6, Color = c(60, 230, 210), Sound = "Zap" } },
+}
+Config.Characters.Zip = {
+	Bundle = 590, Name = "Zip", Icon = "💨",
+	Desc = "The fastest kid in Mix City: teal and white, with a bolt-in-a-hexagon badge. Signature: Lightning Dash.",
+	Kit = "Speedster", Style = "Kickboxer", Color = c(40, 200, 200), Second = c(245, 248, 252), Glow = c(150, 255, 255),
+	Unlock = "Coins", Price = 2500,
+	Signature = { Anim = "Drill", Move = { Name = "Lightning Dash", Type = "Multi", Damage = 3, Hits = 5, Interval = 0.07, Base = 30, Growth = 0.65, Angle = 35, Range = 7, Radius = 4.2, Windup = 0.1, Cooldown = 1.8, Color = c(150, 255, 255), Sound = "Zap" } },
+}
+Config.Characters.Snowdrift = {
+	Bundle = 587, Name = "Snowdrift", Icon = "🧊",
+	Desc = "A cheerful ice skater in white and lilac. Signature: Ice Spike, a sliding spike that freezes on hit.",
+	Kit = "Scout", Style = "KungFu", Color = c(235, 240, 255), Second = c(180, 160, 230), Glow = c(160, 220, 255),
+	Unlock = "Coins", Price = 2500,
+	Signature = { Anim = "Frost", Move = { Name = "Ice Spike", Type = "Projectile", Damage = 9, Base = 22, Growth = 0.35, Angle = 25, Speed = 80, Radius = 2.6, Life = 1.0, Freeze = 1.1, Windup = 0.14, Cooldown = 2.4, Color = c(160, 220, 255), Sound = "Ice" } },
 }
 
 -- Paints (cosmetic only: they recolor your parts) -----------------------------------------

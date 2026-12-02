@@ -58,6 +58,7 @@ local DEFAULT = {
 	TutorialDone = false, -- finished (or skipped) the guided first fight
 	LogoIndex = 0, -- which of the 3 SMASH logos the loading screen showed last (they take turns)
 	TourSeen = false, -- saw the first-timer lobby tour
+	Controls = { Size = 1, Opacity = 0.1, Offsets = {} }, -- touch/fight button settings (Menu > Controls)
 	LastSave = 0,
 	LastDaily = 0,
 	DailyStreak = 0,
@@ -96,6 +97,12 @@ DataService.Owns = owns
 local function sanitize(data)
 	data.LogoIndex = math.clamp(math.floor(tonumber(data.LogoIndex) or 0), 0, 3)
 	data.TourSeen = data.TourSeen == true
+	data.Controls = type(data.Controls) == "table" and data.Controls or {}
+	data.Controls.Size = math.clamp(tonumber(data.Controls.Size) or 1, 0.7, 1.5)
+	data.Controls.Opacity = math.clamp(tonumber(data.Controls.Opacity) or 0.1, 0, 0.8)
+	if type(data.Controls.Offsets) ~= "table" then
+		data.Controls.Offsets = {}
+	end
 	for _, slot in Config.Slots do
 		local key = data.Loadout[slot]
 		local part = type(key) == "string" and Config.Parts[key]

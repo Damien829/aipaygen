@@ -323,6 +323,7 @@ function Npc.Spawn(ctx, def, position, team, parent)
 		Scale = scale,
 	})
 	rec.Def = def
+	rec.Signature = def.Signature -- hero bots use their signature special too
 	Combat.SetCtx(rec, ctx)
 	if def.IsDummy then
 		Visuals.SetDamageTag(model, 0, true)
@@ -498,7 +499,7 @@ function Npc.StartAI(rec)
 			end
 
 			if rng:NextNumber() < skill * 0.55 then
-				local special = Config.Parts[rec.Loadout.Head].Move
+				local special = rec.Signature and rec.Signature.Move or Config.Parts[rec.Loadout.Head].Move
 				local heavy = Config.Parts[rec.Loadout.Arms].Move
 				local level = math.abs(dy) < 4 * rec.Scale
 				local kind
@@ -576,6 +577,7 @@ function Npc.RandomBot(rng)
 		Kit = look.Kit,
 		Bundle = look.Bundle,
 		Style = look.Style,
+		Signature = look.Signature,
 		Scale = 1,
 		Weight = 1,
 		Speed = 0.9,

@@ -908,6 +908,7 @@ function Profile.SetupPlayer(player)
 		data.LogoIndex = (data.LogoIndex or 0) % 3 + 1
 		player:SetAttribute("LogoIndex", data.LogoIndex)
 		player:SetAttribute("TourSeen", data.TourSeen == true)
+		player:SetAttribute("Controls", game:GetService("HttpService"):JSONEncode(data.Controls or {}))
 	else
 		player:SetAttribute("LogoIndex", math.random(1, 3))
 	end
