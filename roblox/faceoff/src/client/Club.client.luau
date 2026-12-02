@@ -22,7 +22,7 @@ end)
 
 local function busy()
 	local character = player.Character
-	return inMatch or (character and character:GetAttribute("Fighting") == true)
+	return inMatch or player:GetAttribute("Showcase") == true or (character and character:GetAttribute("Fighting") == true)
 end
 
 -- Trampolines: a position check each frame (more reliable than Touched: the character's body

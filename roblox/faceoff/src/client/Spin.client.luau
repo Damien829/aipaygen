@@ -211,6 +211,14 @@ go.Activated:Connect(function()
 	refresh()
 end)
 
+-- The showcase stage's DAILY SPIN button opens this screen.
+player:GetAttributeChangedSignal("OpenSpin"):Connect(function()
+	fit()
+	light(0)
+	panel.Visible = true
+	refresh()
+end)
+
 Remotes.State.OnClientEvent:Connect(function(state)
 	if state and state.CanSpin ~= nil then
 		canSpin = state.CanSpin
@@ -222,7 +230,7 @@ end)
 local function visibility()
 	local character = player.Character
 	local fighting = character and character:GetAttribute("Fighting") == true
-	open.Visible = not fighting and not player:GetAttribute("IntroPlaying")
+	open.Visible = not fighting and not player:GetAttribute("IntroPlaying") and not player:GetAttribute("Showcase")
 	if fighting then
 		panel.Visible = false
 	end

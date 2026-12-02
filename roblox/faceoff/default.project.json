@@ -28,7 +28,8 @@
       }
     },
     "ReplicatedFirst": {
-      "Loading": { "$path": "src/first/Loading.client.luau" }
+      "Loading": { "$path": "src/first/Loading.client.luau" },
+      "LogoArt": { "$path": "src/first/LogoArt.luau" }
     },
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" }

@@ -10,10 +10,13 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local LOGOS = { -- gold, electric, fire (marketing/logo/)
-	"rbxassetid://131520776002128",
-	"rbxassetid://138708936175699",
-	"rbxassetid://77247476882187",
+	"rbxassetid://84202687968107",
+	"rbxassetid://129090432620615",
+	"rbxassetid://116880049952536",
 }
+-- The same logo drawn with UI pieces: shown unless the image really loads (some players never get
+-- uploaded images, and then the loading screen had no logo at all).
+local LogoArt = require(script.Parent:WaitForChild("LogoArt"))
 local THEMES = { -- background top, background bottom, ray color
 	{ Color3.fromRGB(70, 30, 120), Color3.fromRGB(15, 8, 35), Color3.fromRGB(255, 200, 60) },
 	{ Color3.fromRGB(20, 60, 140), Color3.fromRGB(5, 10, 35), Color3.fromRGB(90, 220, 255) },
@@ -102,6 +105,7 @@ logo.Parent = holder
 local logoScale = Instance.new("UIScale")
 logoScale.Scale = 3
 logoScale.Parent = logo
+local art = LogoArt.Build(logo, index) -- a child of the logo, so it slams and pulses with it
 local sizeLimit = Instance.new("UISizeConstraint")
 sizeLimit.MaxSize = Vector2.new(900, 640)
 sizeLimit.Parent = logo
@@ -177,7 +181,7 @@ end
 local landed = false
 task.spawn(function()
 	task.wait(0.25)
-	TweenService:Create(logo, TweenInfo.new(0.18), { ImageTransparency = 0 }):Play()
+	TweenService:Create(logo, TweenInfo.new(0.18), { ImageTransparency = 0 }):Play() -- (no-op while the drawn logo is shown)
 	local slam = TweenService:Create(logoScale, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.86 })
 	slam:Play()
 	slam.Completed:Wait()
@@ -214,7 +218,10 @@ local function setProgress(p)
 	progress = math.max(progress, p)
 end
 task.spawn(function()
-	pcall(ContentProvider.PreloadAsync, ContentProvider, { logo })
+	-- The drawn logo is used for everyone: uploaded images can show as a broken picture for some
+	-- players, the drawn one never does. (LOGOS stays for reference.)
+	logo.Image = ""
+	pcall(ContentProvider.PreloadAsync, ContentProvider, { art })
 	setProgress(15)
 	if not game:IsLoaded() then
 		game.Loaded:Wait()

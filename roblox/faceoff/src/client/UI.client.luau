@@ -1310,6 +1310,16 @@ modesPanel.Refresh = function()
 	modesRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 1180) - 40) / 1140, 0.4, 1)
 end
 end
+-- The showcase stage (Showcase.client) opens panels through this.
+do
+	local bridge = new("BindableEvent", { Name = "OpenPanelBridge", Parent = gui })
+	bridge.Event:Connect(function(name)
+		if type(name) == "string" then
+			openPanel(name)
+		end
+	end)
+end
+
 -- Collection book: everything you can earn, what you have, and how to get the rest. Tap to wear.
 do
 	local CollectionLib = require(ReplicatedStorage.Shared.Collection)
@@ -2159,13 +2169,18 @@ player:GetAttributeChangedSignal("IntroPlaying"):Connect(updateLobbyGoal)
 results:GetPropertyChangedSignal("Visible"):Connect(updateLobbyGoal)
 celebrate:GetPropertyChangedSignal("Visible"):Connect(updateLobbyGoal)
 
-local function refreshVisibility()
+local refreshVisibility
+player:GetAttributeChangedSignal("Showcase"):Connect(function()
+	refreshVisibility()
+end)
+function refreshVisibility()
 	updateLobbyGoal()
 	refreshPartyBar()
 	local inFight = match ~= nil
+	local showcase = player:GetAttribute("Showcase") == true -- the showcase stage has its own buttons
 	hud.Visible = inFight
-	menu.Visible = not inFight
-	fightButton.Visible = not inFight and queueMode == nil
+	menu.Visible = not inFight and not showcase
+	fightButton.Visible = not inFight and queueMode == nil and not showcase
 	queueBar.Visible = not inFight and queueMode ~= nil
 	if inFight then
 		fightChoices.Visible = false
