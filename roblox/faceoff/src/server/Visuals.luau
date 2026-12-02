@@ -317,4 +317,19 @@ function Visuals.Clean(root, skip)
 	end
 end
 
+-- Faster on tablets and phones: small props, glowing (neon) bits and see-through parts stop casting
+-- shadows. Their shadows are tiny or look wrong anyway, and every shadow caster costs a draw call.
+function Visuals.TrimShadows(root)
+	for _, part in root:GetDescendants() do
+		if part:IsA("BasePart") and part.CastShadow then
+			local model = part:FindFirstAncestorOfClass("Model")
+			local isFighter = model and model:FindFirstChildOfClass("Humanoid")
+			local s = part.Size
+			if not isFighter and (math.max(s.X, s.Y, s.Z) < 3 or part.Material == Enum.Material.Neon or part.Transparency > 0.3) then
+				part.CastShadow = false
+			end
+		end
+	end
+end
+
 return Visuals
