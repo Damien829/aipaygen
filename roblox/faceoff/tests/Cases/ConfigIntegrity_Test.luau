@@ -67,12 +67,12 @@ return function(t)
 		end
 	end)
 
-	-- Every PvP map exists and has a real-world set.
+	-- Every PvP map exists and has a scenery set (futuristic or real-world).
 	t.test("pvp maps exist", function()
 		for _, key in Config.PvPArenas do
 			local arena = Config.Arenas[key]
 			expect.truthy(arena)
-			expect.truthy(arena.Set)
+			expect.truthy(arena.Future or arena.Set)
 		end
 	end)
 

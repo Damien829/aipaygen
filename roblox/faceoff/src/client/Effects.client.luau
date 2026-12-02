@@ -282,6 +282,56 @@ local function ring(position, color, radius)
 	Debris:AddItem(p, 0.65)
 end
 
+-- The impact pop on every hit: a white-hot flash, a shock ring and speed streaks flying out.
+-- About 4 to 10 short-lived parts per hit (half that on tablets).
+local function impact(position, color, power)
+	local light = localPlayer:GetAttribute("LightFX")
+	local hot = color:Lerp(Color3.new(1, 1, 1), 0.6)
+	local flash = Instance.new("Part")
+	flash.Shape = Enum.PartType.Ball
+	flash.Anchored = true
+	flash.CanCollide = false
+	flash.CanQuery = false
+	flash.CanTouch = false
+	flash.CastShadow = false
+	flash.Material = Enum.Material.Neon
+	flash.Color = hot
+	flash.Size = Vector3.one
+	flash.CFrame = CFrame.new(position)
+	flash.Parent = fxFolder
+	local big = math.clamp(2.5 + power / 25, 3, 9)
+	TweenService:Create(flash, TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.one * big }):Play()
+	task.delay(0.07, function()
+		TweenService:Create(flash, TweenInfo.new(0.14), { Size = Vector3.one * big * 1.2, Transparency = 1 }):Play()
+	end)
+	Debris:AddItem(flash, 0.25)
+	if power > 35 then
+		ring(position, hot, math.clamp(3 + power / 20, 4, 10))
+	end
+	local streaks = math.clamp(math.floor(power / 20) + 3, 4, 9)
+	if light then
+		streaks = math.max(2, math.floor(streaks / 2))
+	end
+	for i = 1, streaks do
+		local a = (i / streaks) * math.pi * 2 + math.random() * 0.6
+		local dir = Vector3.new(math.cos(a), math.sin(a), 0)
+		local s = Instance.new("Part")
+		s.Anchored = true
+		s.CanCollide = false
+		s.CanQuery = false
+		s.CanTouch = false
+		s.CastShadow = false
+		s.Material = Enum.Material.Neon
+		s.Color = i % 2 == 0 and hot or color
+		s.Size = Vector3.new(0.3, 0.3, 2.2 + power / 40)
+		s.CFrame = CFrame.lookAt(position + dir * 1.2, position + dir * 3)
+		s.Parent = fxFolder
+		local reach = 4 + power / 14
+		TweenService:Create(s, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.lookAt(position + dir * reach, position + dir * (reach + 2)), Size = Vector3.new(0.05, 0.05, 0.6), Transparency = 1 }):Play()
+		Debris:AddItem(s, 0.25)
+	end
+end
+
 -- Damage numbers that pop out of whoever got hit.
 local function damageNumber(position, amount, power)
 	local anchor = Instance.new("Part")
@@ -328,7 +378,8 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		if msg.Victim and msg.Victim == localPlayer.Character then
 			hurtFlash(power)
 		end
-		burst(msg.Position, msg.Color or Color3.new(1, 1, 1), 0.6, math.clamp(math.floor(power / 15), 4, 14), math.clamp(power / 12, 3, 12))
+		impact(msg.Position, msg.Color or Color3.new(1, 1, 1), power)
+		burst(msg.Position, msg.Color or Color3.new(1, 1, 1), 0.8, math.clamp(math.floor(power / 15), 4, 14), math.clamp(power / 10, 4, 14))
 		-- The sound that matches the hit; harder hits are louder and a touch deeper.
 		sfx(msg.Sound or "Punch", msg.Position, math.clamp(0.6 + power / 160, 0.6, 1.3), math.clamp(1.1 - power / 600, 0.85, 1.1))
 		if power > 110 then
@@ -660,6 +711,83 @@ RunService.RenderStepped:Connect(function()
 			model:PivotTo(base * CFrame.new(x, y, 0) * CFrame.Angles(0, 0, tilt))
 		else
 			blimps[model] = nil
+		end
+	end
+end)
+
+-- Futuristic map life (Future.luau tags it): flying traffic and the hover train run along lanes, rings spin,
+-- drones bob and searchlights / lasers sweep. Moved here on each screen: smooth, no network cost.
+local movers = {}
+local function addMover(inst)
+	if inst:IsA("Model") and not inst.PrimaryPart then
+		return
+	end
+	movers[inst] = inst:IsA("Model") and inst:GetPivot() or inst.CFrame
+end
+for _, inst in CollectionService:GetTagged("FutureMover") do
+	addMover(inst)
+end
+CollectionService:GetInstanceAddedSignal("FutureMover"):Connect(function(inst)
+	task.defer(addMover, inst)
+end)
+CollectionService:GetInstanceRemovedSignal("FutureMover"):Connect(function(inst)
+	movers[inst] = nil
+end)
+local touchDevice = game:GetService("UserInputService").TouchEnabled
+local function lighterFX(e)
+	if touchDevice and e:IsA("ParticleEmitter") then
+		e.Rate *= 0.5 -- phones and iPads: half the ambient particles
+	end
+end
+for _, e in CollectionService:GetTagged("FutureFX") do
+	lighterFX(e)
+end
+CollectionService:GetInstanceAddedSignal("FutureFX"):Connect(lighterFX)
+local function place(inst, cf)
+	if inst:IsA("Model") then
+		inst:PivotTo(cf)
+	else
+		inst.CFrame = cf
+	end
+end
+RunService.RenderStepped:Connect(function()
+	local t = Workspace:GetServerTimeNow()
+	local camera = Workspace.CurrentCamera
+	local camPos = camera and camera.CFrame.Position
+	for inst, base in movers do
+		if not inst.Parent then
+			movers[inst] = nil
+			continue
+		end
+		-- skip anything far from the camera (other arenas)
+		if camPos and (base.Position - camPos).Magnitude > 900 then
+			continue
+		end
+		local mode = inst:GetAttribute("Mode")
+		if mode == "Lane" then
+			local from, to = inst:GetAttribute("From") or 0, inst:GetAttribute("To") or 0
+			local span = to - from
+			local speed = inst:GetAttribute("Speed") or 10
+			local gap = inst:GetAttribute("Gap") or 0 -- seconds of empty track between passes
+			local loop = span / math.max(speed, 0.1) + gap
+			local k = ((t + (inst:GetAttribute("Phase") or 0) / math.max(speed, 0.1)) % loop) * speed
+			local x = from + math.min(k, span)
+			place(inst, base + Vector3.new(x - base.Position.X, 0, 0))
+		elseif mode == "Spin" then
+			local angle = t * (inst:GetAttribute("Speed") or 0.2) * math.pi * 2
+			local axis = inst:GetAttribute("Axis")
+			local rot = axis == "Y" and CFrame.Angles(0, angle, 0) or (axis == "X" and CFrame.Angles(angle, 0, 0) or CFrame.Angles(0, 0, angle))
+			place(inst, base * rot)
+		elseif mode == "Bob" then
+			local period = inst:GetAttribute("Period") or 3
+			local y = math.sin(t * 2 * math.pi / period + (inst:GetAttribute("Phase") or 0)) * (inst:GetAttribute("Amp") or 1)
+			place(inst, base + Vector3.new(0, y, 0))
+		elseif mode == "Sweep" then
+			local period = inst:GetAttribute("Period") or 6
+			local amp = math.rad(inst:GetAttribute("Amp") or 20)
+			local a = math.sin(t * 2 * math.pi / period + (inst:GetAttribute("Phase") or 0)) * amp
+			local pivotY = inst:GetAttribute("PivotY") or 0 -- swing around a point below/above the middle
+			place(inst, base * CFrame.new(0, pivotY, 0) * CFrame.Angles(0, 0, a) * CFrame.new(0, -pivotY, 0))
 		end
 	end
 end)

@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Movers = require(ReplicatedStorage.Shared.Movers)
 local Ads = require(script.Parent.Ads)
 local Stages = require(script.Parent.Stages)
+local Future = require(script.Parent.Future)
 local Visuals = require(script.Parent.Visuals)
 
 local F = Config.Fight
@@ -116,9 +117,15 @@ function Arena.Build(slot, themeKey)
 
 	-- Main stage
 	P({ Name = "Stage", Size = Vector3.new(theme.Width, 8, 16), CFrame = CFrame.new(origin - Vector3.new(0, 4, 0)), Color = theme.Floor, Material = Enum.Material[theme.FloorMaterial], Parent = model })
-	P({ Name = "Under", Size = Vector3.new(theme.Width * 0.7, 16, 13), CFrame = CFrame.new(origin - Vector3.new(0, 16, 0)), Color = theme.Floor:Lerp(Color3.new(0, 0, 0), 0.35), Material = Enum.Material[theme.FloorMaterial], Parent = model })
+	local future = theme.Future ~= nil -- futuristic maps build their own hull and neon trims (Future.luau)
+	if not future then
+		P({ Name = "Under", Size = Vector3.new(theme.Width * 0.7, 16, 13), CFrame = CFrame.new(origin - Vector3.new(0, 16, 0)), Color = theme.Floor:Lerp(Color3.new(0, 0, 0), 0.35), Material = Enum.Material[theme.FloorMaterial], Parent = model })
+	end
 	local real = theme.Set ~= nil -- real-world maps: no glowing trim, a plain painted edge line instead
-	if real then
+	if future then
+		-- trims come from Future.Build
+		model:SetAttribute("Future", theme.Future)
+	elseif real then
 		P({ Name = "Trim", Size = Vector3.new(theme.Width + 0.2, 0.5, 0.5), CFrame = CFrame.new(origin + Vector3.new(0, -0.25, 8)), Color = theme.Accent, Material = Enum.Material.Metal, CanCollide = false, Parent = model })
 	else
 		P({ Name = "Trim", Size = Vector3.new(theme.Width + 0.2, 0.6, 0.6), CFrame = CFrame.new(origin + Vector3.new(0, -0.3, 8)), Color = theme.Accent, Material = Enum.Material.Neon, CanCollide = false, Parent = model })
@@ -140,7 +147,11 @@ function Arena.Build(slot, themeKey)
 			Material = Enum.Material[theme.PlatformMaterial or "SmoothPlastic"],
 			Parent = model,
 		})
-		if real then
+		if future then
+			for _, part in Future.PlatformTrim(model, theme, origin, x, h, w) do
+				table.insert(trim, part)
+			end
+		elseif real then
 			-- Support beams under the platform instead of a glowing strip.
 			for _, side in { -1, 1 } do
 				table.insert(trim, P({ Size = Vector3.new(0.6, 0.6, 9.6), CFrame = CFrame.new(origin + Vector3.new(x + side * (w / 2 - 0.8), h - 1.5, 0)), Color = Color3.fromRGB(50, 50, 55), Material = Enum.Material.Metal, CanCollide = false, Parent = model }))
@@ -167,8 +178,8 @@ function Arena.Build(slot, themeKey)
 
 	-- Backdrop (real-world maps build a whole location instead)
 	local rng = Random.new(slot * 97 + #themeKey)
-	if Stages.Build(model, theme, origin, rng) then
-		Ads.Arena(theme, origin, model) -- one ad billboard behind real-world stages
+	if Future.Build(model, theme, origin, rng) or Stages.Build(model, theme, origin, rng) then
+		Ads.Arena(theme, origin, model) -- a game-day ad blimp behind the location stages
 	else
 		P({ Name = "Backdrop", Size = Vector3.new(theme.Width + 2 * F.BlastSide + 60, F.BlastTop + F.BlastBottom + 40, 2), CFrame = CFrame.new(origin + Vector3.new(0, (F.BlastTop - F.BlastBottom) / 2, -34)), Color = theme.Backdrop, Material = Enum.Material.SmoothPlastic, CanCollide = false, Parent = model })
 		deco(model, theme, origin, rng)
@@ -183,10 +194,13 @@ function Arena.Build(slot, themeKey)
 	}
 	local height = F.BlastTop + F.BlastBottom
 	local midY = (bounds.MinY + bounds.MaxY) / 2
+	-- Futuristic maps: shimmering energy barriers (ForceField material animates on its own) in the map's color.
+	local wallColor = future and theme.Accent or Color3.fromRGB(255, 40, 90)
+	local wallMaterial = future and Enum.Material.ForceField or Enum.Material.Neon
 	for _, x in { bounds.MinX, bounds.MaxX } do
-		P({ Name = "BlastWall", Size = Vector3.new(1, height, 24), CFrame = CFrame.new(x, midY, origin.Z), Color = Color3.fromRGB(255, 40, 90), Material = Enum.Material.Neon, Transparency = 0.82, CanCollide = false, CanQuery = false, Parent = model })
+		P({ Name = "BlastWall", Size = Vector3.new(1, height, 24), CFrame = CFrame.new(x, midY, origin.Z), Color = wallColor, Material = wallMaterial, Transparency = future and 0.4 or 0.82, CanCollide = false, CanQuery = false, CastShadow = false, Parent = model })
 	end
-	P({ Name = "BlastFloor", Size = Vector3.new(bounds.MaxX - bounds.MinX, 1, 24), CFrame = CFrame.new(origin.X, bounds.MinY, origin.Z), Color = Color3.fromRGB(255, 40, 90), Material = Enum.Material.Neon, Transparency = 0.7, CanCollide = false, CanQuery = false, Parent = model })
+	P({ Name = "BlastFloor", Size = Vector3.new(bounds.MaxX - bounds.MinX, 1, 24), CFrame = CFrame.new(origin.X, bounds.MinY, origin.Z), Color = wallColor, Material = wallMaterial, Transparency = future and 0.4 or 0.7, CanCollide = false, CanQuery = false, CastShadow = false, Parent = model })
 
 	-- Name sign above the stage
 
