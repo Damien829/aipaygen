@@ -408,6 +408,16 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		end
 	elseif msg.Type == "KO" then
 		local p = msg.Position
+		-- The KO effect the KO'er earned (Collection): extra colored bursts on top of the classic one.
+		local fx = msg.Effect and Config.KOEffects[msg.Effect]
+		if fx and fx.Colors then
+			for i, color in fx.Colors do
+				task.delay((i - 1) * 0.12, function()
+					ring(p + Vector3.new(0, i * 1.5, 0), color, 22 + i * 6)
+					burst(p, color, 1.2, 20, 30)
+				end)
+			end
+		end
 		ring(p, Color3.fromRGB(255, 60, 120), 30)
 		ring(p, Color3.fromRGB(255, 220, 60), 18)
 		burst(p, Color3.fromRGB(255, 120, 60), 1.4, 24, 26)

@@ -1049,6 +1049,7 @@ local menuItems = {
 	{ "Ranked", "🏆", "Ranked", Color3.fromRGB(230, 70, 90) },
 	{ "Controls", "🎮", "Controls", Color3.fromRGB(90, 120, 200) },
 	{ "Help", "❓", "Help & Tour", ACCENT },
+	{ "Collection", "📚", "Collection", Color3.fromRGB(80, 200, 170) },
 	{ "Daily", "📅", "Daily", Color3.fromRGB(255, 120, 60) }, -- hidden card: Daily pops up on its own
 }
 for i, item in menuItems do
@@ -1309,6 +1310,64 @@ modesPanel.Refresh = function()
 	modesRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 1180) - 40) / 1140, 0.4, 1)
 end
 end
+-- Collection book: everything you can earn, what you have, and how to get the rest. Tap to wear.
+do
+	local CollectionLib = require(ReplicatedStorage.Shared.Collection)
+	local panel = makePanel("Collection", "📚 COLLECTION", Vector2.new(980, 620), Color3.fromRGB(80, 200, 170))
+	local header = label({ Size = UDim2.new(1, 0, 0, 30), Text = "", TextSize = 22, TextColor3 = GOLD, Font = Enum.Font.GothamBlack, Parent = panel.Body })
+	local list = scroller(panel.Body, UDim2.new(1, 0, 1, -36), UDim2.fromOffset(0, 36))
+	new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
+	local function wear(item)
+		if item.Kind == "Trail" or item.Kind == "KOEffect" then
+			invoke(Remotes.SetCosmetic, item.Kind, item.Key)
+		elseif item.Kind == "Skin" then
+			invoke(Remotes.SetCosmetic, "Skin", item.Key, item.Variant)
+		elseif item.Kind == "Title" then
+			invoke(Remotes.SetTitle, item.Key)
+		elseif item.Kind == "Fighter" then
+			invoke(Remotes.SetCharacter, item.Key)
+		end
+		sound(1.5, 0.4)
+	end
+	panel.Refresh = function()
+		clear(list)
+		local book = CollectionLib.Build(state)
+		header.Text = "📚 " .. book.Owned .. " / " .. book.Total .. " collected"
+		for s, section in book.Sections do
+			label({ Size = UDim2.new(1, -14, 0, 28), Text = section.Title, TextSize = 19, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = s * 2 - 1, Parent = list })
+			local grid = new("Frame", { Size = UDim2.new(1, -14, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = s * 2, Parent = list }, {
+				new("UIGridLayout", { CellSize = UDim2.fromOffset(136, 148), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+			})
+			for i, item in section.Items do
+				local tile = new("TextButton", {
+					Text = "",
+					AutoButtonColor = item.Owned,
+					BackgroundColor3 = item.Owned and CARD or Color3.fromRGB(24, 24, 30),
+					LayoutOrder = i,
+					Parent = grid,
+				}, { corner(12), stroke(item.Equipped and GREEN or (item.Owned and (item.Color or ACCENT) or Color3.fromRGB(60, 60, 70)), item.Equipped and 3 or 1.5) })
+				-- Locked items: a dark silhouette of the icon with a lock, and how to earn it.
+				label({ Size = UDim2.new(1, 0, 0, 56), Position = UDim2.fromOffset(0, 6), Text = item.Icon, TextSize = 44, TextTransparency = item.Owned and 0 or 0.75, Parent = tile })
+				if item.Color and item.Owned then
+					new("Frame", { Size = UDim2.fromOffset(18, 18), Position = UDim2.new(1, -26, 0, 8), BackgroundColor3 = item.Color, Parent = tile }, { corner(9) })
+				end
+				if not item.Owned then
+					label({ Size = UDim2.fromOffset(30, 30), Position = UDim2.new(1, -34, 0, 4), Text = "🔒", TextSize = 22, Parent = tile })
+				end
+				label({ Size = UDim2.new(1, -10, 0, 36), Position = UDim2.fromOffset(5, 62), Text = item.Name, TextSize = 15, TextWrapped = true, TextColor3 = item.Owned and WHITE or Color3.fromRGB(150, 150, 165), Parent = tile })
+				local wearable = item.Kind ~= "Emote"
+				local status = item.Equipped and "✅ Wearing" or (item.Owned and (wearable and "Tap to wear" or "✅ Unlocked") or item.How)
+				label({ Size = UDim2.new(1, -10, 0, 44), Position = UDim2.fromOffset(5, 100), Text = status, TextSize = 13, TextWrapped = true, TextColor3 = item.Owned and GREEN:Lerp(WHITE, 0.3) or GOLD, Parent = tile })
+				if item.Owned and wearable then
+					tile.Activated:Connect(function()
+						wear(item)
+					end)
+				end
+			end
+		end
+	end
+end
+
 fightButton.Text = "▶ PLAY"
 fightButton.Activated:Connect(function()
 	if openName == "Play" then

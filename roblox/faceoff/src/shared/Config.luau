@@ -544,6 +544,20 @@ Config.Trails = {
 	Inferno = { Name = "Inferno", Color = c(255, 80, 30), Color2 = c(255, 220, 80), Order = 3, Source = "Beat the Boss Raid" },
 }
 
+-- Fighter skins: color variants you earn by winning matches as that fighter (never sold).
+Config.SkinVariants = {
+	{ Key = "Gold", Name = "Gold", Wins = 5, Color = c(255, 200, 60), Second = c(120, 80, 10), Glow = c(255, 250, 200) },
+	{ Key = "Shadow", Name = "Shadow", Wins = 15, Color = c(44, 38, 62), Second = c(16, 12, 24), Glow = c(170, 90, 255) },
+}
+
+-- KO effects: what your KOs look like. Earned by level or by beating the Boss Raid.
+Config.KOEffects = {
+	Confetti = { Name = "Classic", Icon = "🎉", Order = 1 },
+	Fireworks = { Name = "Fireworks", Icon = "🎆", Level = 12, Order = 2, Colors = { c(255, 80, 160), c(80, 200, 255), c(255, 230, 80) } },
+	Stars = { Name = "Star Burst", Icon = "🌟", Level = 20, Order = 3, Colors = { c(255, 240, 120), c(255, 255, 255) } },
+	Flames = { Name = "Boss Flames", Icon = "🔥", BossWins = 1, Order = 4, Colors = { c(255, 90, 20), c(255, 200, 60) } },
+}
+
 -- First-session rewards.
 Config.FirstWinFighter = "Frost" -- your first win unlocks this fighter for free
 Config.RookieMatches = 5 -- your first 5 matches give double Star XP

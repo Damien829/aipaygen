@@ -62,6 +62,9 @@ local DEFAULT = {
 	Trail = "None", -- equipped trail (Config.Trails; unlocked by Star Road level)
 	Trails = {}, -- ["Inferno"] = true: trails earned outside the Star Road (Boss Raid)
 	BossWins = 0, -- Boss Raids won
+	FighterWins = {}, -- ["Blaze"] = wins as that fighter (unlocks skins)
+	Skin = {}, -- ["Blaze"] = "Gold": equipped skin per fighter
+	KOEffect = "Confetti", -- equipped KO effect (Config.KOEffects)
 	PartyQuest = { Day = 0, Count = 0, Paid = false }, -- daily "play 2 matches with your party" bonus
 	LastSave = 0,
 	LastDaily = 0,
