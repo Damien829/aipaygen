@@ -62,7 +62,33 @@ this round changes. Steps only you can do in the Creator Dashboard are at the en
 - **Friend bonus:** +20% coins when you fight a match with a Roblox friend.
 - **Forgiving daily streak:** a missed day **pauses** the streak instead of resetting it.
 - **Weekly challenges:** 3 bigger goals that reset every Monday, shown in the Quests panel with their own rewards.
-- Not this round: party queue and 2v2 teams. Friends who stand on the same pad already play together.
+- Party queue and 2v2 teams: see 5b below.
+
+## 5b. Retention round ("there's no retention here")
+Goal: every session ends with a reason to come back. Honest-for-kids rules still apply: no paid random items,
+no fake timers or fake scarcity, real weekly rotations only, and the free daily spin shows its odds and is never sold.
+"Level" = Star Road tier (one progression, no second XP bar).
+
+Build order (each step tested in Studio, then merged on its own):
+1. **Next goal, always on screen.** One big goal card in the lobby (top center, under coins) and on the results
+   screen. The server picks the single closest goal: first win, quest almost done, next level reward, a fighter you
+   can almost afford. Results screen: XP bar fills, coins count up, quest ticks animate.
+2. **Fast first session.** First win = celebration + free fighter (Frost). Rookie XP: first 5 matches give 2x
+   Star XP (shown as "ROOKIE 2x" on the results), so level 2 comes around minute 8. Levels 1-10 each give a
+   real reward (emote, title, paint/color, trail, coins), shown with a big reveal card. New: trails (cosmetic),
+   emotes 3-6 unlock by level (Wave, Cheer stay free).
+3. **Modes card + rotating modes.** A Modes card on the Play screen. Boss Raid first (co-op 1-4 players vs a giant
+   boss with 3 phases, moves and a health bar; boss trophy + cosmetic). Then Chaos FFA (items + lava on),
+   King of the Hill, 2v2 Team. "Featured mode of the week" (+25% XP) rotates by calendar week (same for everyone).
+4. **Party queue** (step 5 in the ask). Invite a player in your server, queue together, +10% XP while partied,
+   2v2 with your friend, "play with a friend" bonus quests. Uses the existing safe challenge flow (CanUsersChatAsync,
+   rate limits, block list).
+5. **Collection book.** "23/80 collected": fighters, color skins per fighter, trails, KO effects, emotes, titles.
+   Locked items show as silhouettes with how to get each. All earnable in play.
+6. **Come-back hooks.** Results/leave: "Tomorrow: Day 3 = ..." (the real next daily reward). Weekly reset banner.
+   Free daily spin with odds shown on the wheel (coins, XP, a cosmetic), earnable only.
+7. **Measure it.** Funnel steps: first match, first win, level 2/5/10, first unlock, D1 return, mode picked,
+   party formed. HANDOFF.md gets "How to read your retention".
 
 ## 6. Store page
 - **Store shots:** while playing in Studio, Ctrl+1 to Ctrl+4 frame ready-made camera shots, and Ctrl+0 hides or shows
