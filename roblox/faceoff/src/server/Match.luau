@@ -15,6 +15,7 @@ local Profile = require(script.Parent.Profile)
 local Weapons = require(script.Parent.Weapons)
 local Analytics = require(script.Parent.Analytics)
 local Guard = require(script.Parent.Guard)
+local Lava = require(script.Parent.Lava)
 
 local F = Config.Fight
 
@@ -446,6 +447,7 @@ local function runMatch(slot, mode, players, botCount, holder)
 	if mode ~= "Ranked" then
 		Weapons.StartDrops(ctx) -- weapons drop onto the stage (Ranked stays weapon-free)
 	end
+	Lava.Start(ctx) -- "Floor is Lava!" every 45-60 s
 	for _, entry in ctx.Entries do
 		if entry.Player then
 			Analytics.MatchStep(entry.Player, 2)

@@ -416,6 +416,32 @@ function Npc.StartAI(rec)
 				continue
 			end
 
+			-- Floor is Lava! (warning or on): get onto the nearest floating platform and stay up there.
+			local theme = ctx.Theme and Config.Arenas[ctx.Theme]
+			if theme and theme.Platforms and ((ctx.LavaWarnUntil or 0) > t or ctx.LavaUntil) and pos.Y - ctx.Origin.Y < 4.6 then
+				local best, bestD = nil, math.huge
+				for _, spec in theme.Platforms do
+					local d = math.abs(ctx.Origin.X + spec[1] - pos.X) + spec[2] * 0.3
+					if d < bestD then
+						best, bestD = spec, d
+					end
+				end
+				if best then
+					local px = ctx.Origin.X + best[1]
+					local dxp = px - pos.X
+					humanoid:Move(Vector3.new(math.abs(dxp) > 1 and (dxp > 0 and 1 or -1) or 0, 0, 0))
+					face(rec, dxp >= 0 and 1 or -1)
+					if grounded and math.abs(dxp) < best[3] * 0.5 + 6 and t - lastJump > 0.25 then
+						humanoid.Jump = true
+						lastJump = t
+					elseif not grounded and airJumps > 0 and root.AssemblyLinearVelocity.Y < 2 and t - lastJump > 0.3 then
+						airJumps -= 1
+						lastJump = t
+						root.AssemblyLinearVelocity = Vector3.new(math.sign(dxp) * humanoid.WalkSpeed, humanoid.JumpPower, 0)
+					end
+					continue
+				end
+			end
 			local target = nearestEnemy(rec)
 			if not target then
 				humanoid:Move(Vector3.zero)
