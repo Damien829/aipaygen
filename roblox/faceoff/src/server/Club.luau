@@ -613,6 +613,10 @@ function Club.PlayEmote(player, key)
 	if not emoteKeys[key] or Profile.GetActivity(player) then
 		return
 	end
+	local data = DataService.Get(player)
+	if not data or not Config.EmoteUnlocked(key, data.StarTier) then
+		return -- not unlocked yet (emotes unlock by Star Road level)
+	end
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 or character:GetAttribute("Fighting") then

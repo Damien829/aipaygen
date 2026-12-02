@@ -613,6 +613,16 @@ local function rewardText(reward)
 	if reward.Revive then
 		table.insert(bits, "💨 Second Wind")
 	end
+	if reward.Emote then
+		for _, e in Config.Emotes do
+			if e.Key == reward.Emote then
+				table.insert(bits, e.Icon .. " " .. e.Name .. " emote")
+			end
+		end
+	end
+	if reward.Trail and Config.Trails[reward.Trail] then
+		table.insert(bits, "✨ " .. Config.Trails[reward.Trail].Name .. " trail")
+	end
 	return table.concat(bits, "\n")
 end
 starPanel.Refresh = function()
@@ -1260,6 +1270,10 @@ local celText = label({ Size = UDim2.new(1, -30, 0, 80), Position = UDim2.fromOf
 local celOk = button("AWESOME!", GREEN, UDim2.fromOffset(180, 46), celebrate, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), TextSize = 20 })
 local celQueue = {}
 local celShowing = false
+local celCurrent = nil
+local celBlocked = function()
+	return false
+end -- set below: celebrations wait while the results screen is up
 local function confetti()
 	for _ = 1, 26 do
 		local piece = new("Frame", {
@@ -1275,6 +1289,11 @@ local function confetti()
 	end
 end
 local function showNextCelebration()
+	if celBlocked() then
+		celShowing = false
+		celebrate.Visible = false
+		return -- runs again when the results close
+	end
 	local item = table.remove(celQueue, 1)
 	if not item then
 		celShowing = false
@@ -1282,6 +1301,7 @@ local function showNextCelebration()
 		return
 	end
 	celShowing = true
+	celCurrent = item
 	celIcon.Text = item.Icon or "🎉"
 	celTitle.Text = item.Title or ""
 	celText.Text = item.Text or ""
@@ -1391,6 +1411,20 @@ local resBarBack = new("Frame", { Size = UDim2.new(1, -150, 0, 18), Position = U
 local resBar = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(255, 220, 80), BorderSizePixel = 0, Parent = resBarBack }, { corner(9) })
 local resLevelUp = label({ Size = UDim2.fromScale(1, 1), Text = "", TextSize = 16, Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.2, Parent = resBarBack })
 local resLines = label({ Size = UDim2.new(1, -40, 0, 112), Position = UDim2.fromOffset(20, 170), Text = "", TextSize = 19, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left, Parent = results })
+celBlocked = function()
+	return results.Visible
+end
+results:GetPropertyChangedSignal("Visible"):Connect(function()
+	if results.Visible and celShowing and celCurrent then
+		-- A level-up card arrived just before the results: show it after them instead.
+		table.insert(celQueue, 1, celCurrent)
+		celShowing = false
+		celebrate.Visible = false
+	end
+	if not results.Visible and not celShowing and #celQueue > 0 then
+		task.delay(0.3, showNextCelebration)
+	end
+end)
 local resGoal, setResGoal = goalCard(results, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -72), Size = UDim2.new(1, -30, 0, 62) })
 local resOk = button("LOBBY", GRAY, UDim2.fromOffset(150, 48), results, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 8, 1, -14), TextSize = 20 })
 local resAgain = button("▶ PLAY AGAIN", GREEN, UDim2.fromOffset(200, 48), results, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, -8, 1, -14), TextSize = 20 })
@@ -1512,6 +1546,9 @@ local function showResults(msg)
 		end
 		resSub.Text = msg.Private and "Friendly challenge · 60% rewards, no trophies"
 			or ((msg.Ranked and "1v1 Ranked" or "Casual") .. (msg.RankedBot and " · vs a ranked bot (half trophies)" or (msg.Bots and " · vs bots (60% rewards, no trophies)" or "")))
+		if msg.Rookie then
+			table.insert(lines, "<font color='#8CF0FF'>🐣 ROOKIE BONUS: 2x Star XP (match " .. msg.Rookie.Match .. " of " .. msg.Rookie.Of .. ")</font>")
+		end
 		if (msg.StreakBonus or 0) > 0 then
 			table.insert(lines, "🔥 +" .. math.floor(msg.StreakBonus * 100 + 0.5) .. "% streak bonus on coins")
 		end
@@ -1929,10 +1966,12 @@ local function updateLobbyGoal()
 		and not player:GetAttribute("PanelOpen")
 		and not player:GetAttribute("IntroPlaying")
 		and not results.Visible
+		and not celebrate.Visible
 end
 player:GetAttributeChangedSignal("PanelOpen"):Connect(updateLobbyGoal)
 player:GetAttributeChangedSignal("IntroPlaying"):Connect(updateLobbyGoal)
 results:GetPropertyChangedSignal("Visible"):Connect(updateLobbyGoal)
+celebrate:GetPropertyChangedSignal("Visible"):Connect(updateLobbyGoal)
 
 local function refreshVisibility()
 	updateLobbyGoal()

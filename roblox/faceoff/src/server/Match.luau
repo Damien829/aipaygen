@@ -263,6 +263,7 @@ local function award(ctx, entry)
 			Mode = ctx.Mode,
 			Private = ctx.Mode == "Private",
 			FriendBonus = summary.FriendBonus,
+			Rookie = summary.Rookie,
 			Before = summary.Before,
 			After = summary.After,
 			Ticks = summary.Ticks,
