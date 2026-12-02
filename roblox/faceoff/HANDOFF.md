@@ -8,6 +8,10 @@ playtest.
 
 - Branch: `claude/faceoff-game-c4cfdb` (repo `Damien829/aipaygen`)
 - Folder: `roblox/faceoff/`
+- **Live game:** https://www.roblox.com/games/72301916164798/SMASH (Public, audience: ages 16+ and trusted friends until the under-16 steps are done)
+  - Place ID: `72301916164798`
+  - Universe ID: `10780309214`
+  - Ignore the hidden duplicate "SMASH copy - ignore" (universe `10780346135`, place `137447680103876`). Publish with File > Publish As > SMASH > Overwrite.
 - Crystal Pets (`roblox/crystal-pets/`) and Crystal Heist (`roblox/crystal-heist/`) are untouched.
 
 ---

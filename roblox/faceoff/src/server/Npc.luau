@@ -369,6 +369,13 @@ function Npc.StartAI(rec)
 			end
 		end
 		local rng = Random.new()
+		-- Footwork like a person: short spells of stepping in, backing off or holding ground; reacting to
+		-- the opponent's attacks after a human-ish delay; punishing a miss with a quick combo.
+		local rhythm, rhythmUntil = "in", 0
+		local dodgeAt, punish = nil, 0
+		if rec.Humanoid then
+			rec.Humanoid.AutoRotate = false -- bots always face their opponent (turned below)
+		end
 		while rec.Model.Parent and Combat.Get(rec.Model) == rec do
 			task.wait(0.1)
 			local humanoid, root = rec.Humanoid, rec.Root
@@ -420,12 +427,37 @@ function Npc.StartAI(rec)
 			local dirX = dx >= 0 and 1 or -1
 			local reach = 4.5 * rec.Scale + target.HitRadius
 			local nearEdge = math.abs(pos.X + dirX * 3 - ctx.Origin.X) > ctx.StageHalf - 2
-			if dist < 2.6 and math.abs(dy) < 3 and not nearEdge then
-				humanoid:Move(Vector3.new(-dirX, 0, 0)) -- too close: step back to punching distance
-			elseif dist > reach * 0.8 and not (nearEdge and grounded and dy < 2) then
+			local backEdge = math.abs(pos.X - dirX * 3 - ctx.Origin.X) > ctx.StageHalf - 3
+			if t > rhythmUntil then
+				local r = rng:NextNumber()
+				rhythm = r < 0.55 and "in" or (r < 0.8 and "out" or "hold")
+				rhythmUntil = t + rng:NextNumber(0.35, 0.9)
+			end
+			if grounded then
+				face(rec, dirX)
+			end
+			local tooClose = dist < 2.6 and math.abs(dy) < 3 and not nearEdge
+			local backOff = rhythm == "out" and dist < reach * 1.7 and not backEdge and punish == 0
+			if tooClose or backOff then
+				humanoid:Move(Vector3.new(-dirX, 0, 0)) -- step back to punching distance, then come again
+			elseif (rhythm == "in" or punish > 0 or dist > reach * 2.5) and dist > reach * 0.8 and not (nearEdge and grounded and dy < 2) then
 				humanoid:Move(Vector3.new(dirX, 0, 0))
 			else
 				humanoid:Move(Vector3.zero)
+			end
+			-- See an attack coming? Dodge it after a human reaction time, then punish.
+			if not dodgeAt and not rec.Def.Boss and (target.BusyUntil or 0) > t and dist < reach + 3 and rng:NextNumber() < skill * 0.3 then
+				dodgeAt = t + rng:NextNumber(0.15, 0.32)
+			end
+			if dodgeAt and t >= dodgeAt then
+				dodgeAt = nil
+				Combat.Dodge(rec)
+				punish = 2 + rng:NextInteger(0, 2)
+			end
+			if punish > 0 and dist < reach and math.abs(dy) < 4 * rec.Scale then
+				punish -= 1
+				face(rec, dirX)
+				Combat.Attack(rec, "Light")
 			end
 			-- Follow the target up onto platforms (jump + air jumps) or drop down through them.
 			if dy > 5 and grounded and t - lastJump > 1.1 and target.Humanoid.FloorMaterial ~= Enum.Material.Air then

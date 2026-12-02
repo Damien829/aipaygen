@@ -1600,6 +1600,29 @@ local function percentColor(damage)
 	return Color3.fromRGB(255, 200, 60):Lerp(Color3.fromRGB(230, 30, 40), (t - 0.5) * 2)
 end
 
+-- When a fighter takes damage their % number jumps, shakes and flashes, so every hit is easy to see.
+local function bumpPercent(text, damage)
+	local last = text:GetAttribute("LastDamage") or 0
+	text:SetAttribute("LastDamage", damage)
+	if damage > last + 0.5 then
+		text:SetAttribute("ShakeAt", os.clock())
+	end
+	local scale = text:FindFirstChild("Bump")
+	if not scale then
+		scale = Instance.new("UIScale")
+		scale.Name = "Bump"
+		scale.Parent = text
+	end
+	local k = 1 - (os.clock() - (text:GetAttribute("ShakeAt") or -10)) / 0.4
+	if k > 0 then
+		scale.Scale = 1 + 0.55 * k
+		text.Rotation = math.sin(os.clock() * 70) * 10 * k
+	elseif scale.Scale ~= 1 then
+		scale.Scale = 1
+		text.Rotation = 0
+	end
+end
+
 RunService.RenderStepped:Connect(function()
 	if match then
 		for _, c in cards do
@@ -1607,6 +1630,7 @@ RunService.RenderStepped:Connect(function()
 				local damage = c.Model:GetAttribute("Damage") or 0
 				c.Percent.Text = math.floor(damage) .. "%"
 				c.Percent.TextColor3 = percentColor(damage)
+				bumpPercent(c.Percent, damage)
 				if c.Meter then
 					c.Meter.Size = UDim2.fromScale(math.clamp((c.Model:GetAttribute("Super") or 0) / Config.Fight.SuperMax, 0, 1), 1)
 					local stam = math.clamp((c.Model:GetAttribute("Stamina") or Config.Fight.StaminaMax) / Config.Fight.StaminaMax, 0, 1)
@@ -1624,6 +1648,7 @@ RunService.RenderStepped:Connect(function()
 					local side = v.Side
 					side.Percent.Text = math.floor(damage) .. "%"
 					side.Percent.TextColor3 = percentColor(damage)
+					bumpPercent(side.Percent, damage)
 					-- The bar fills as damage climbs toward KO range (150%).
 					local target = math.clamp(damage / 150, 0, 1)
 					local current = side.Fill.Size.X.Scale

@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local AnimPack = require(ReplicatedStorage.Shared.AnimPack)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local HitMath = require(ReplicatedStorage.Shared.HitMath)
 local Visuals = require(script.Parent.Visuals)
 local Guard = require(script.Parent.Guard)
 
@@ -103,7 +104,7 @@ function Combat.Register(model, opts)
 		WeightMult = opts.Weight or 1,
 		SpeedMult = opts.SpeedMult or 1,
 		Scale = opts.Scale or 1,
-		HitRadius = 1.6 * (opts.Scale or 1),
+		HitRadius = HitMath.HitRadius(opts.Scale),
 		Damage = 0,
 		Cool = {},
 		BusyUntil = 0,
@@ -314,16 +315,42 @@ local function pingSlack(rec)
 	return ok and math.clamp((ping or 0) * 18, 0, 2.5) or 0
 end
 
+-- Distance from a point to a fighter's BODY (a capsule as tall as the fighter), not to its centre: a big
+-- boss's centre is high up, so measuring to the centre made hits on its legs miss.
+local function bodyDistance(target, point)
+	return HitMath.BodyDistance(target.Root.Position, target.Scale, point)
+end
+Combat.BodyDistance = bodyDistance
+
 local function targetsNear(attacker, point, radius)
 	local list = {}
 	local slack = pingSlack(attacker)
 	for _, target in fighters do
-		if canHit(attacker, target) and (target.Root.Position - point).Magnitude <= radius + target.HitRadius + slack + pingSlack(target) * 0.5 then
+		if canHit(attacker, target) and bodyDistance(target, point) <= radius + target.HitRadius + slack + pingSlack(target) * 0.5 then
 			table.insert(list, target)
 		end
 	end
 	return list
 end
+
+-- Aim assist (like platform fighters): attacks point at the nearest opponent in reach, whichever way the
+-- attacker happened to be facing. Returns the direction, or nil if nobody is close.
+local function aimAt(rec, reach)
+	local best, bestDist = nil, reach
+	for _, target in fighters do
+		if canHit(rec, target) then
+			local d = bodyDistance(target, rec.Root.Position) - target.HitRadius
+			if d < bestDist then
+				best, bestDist = target, d
+			end
+		end
+	end
+	if not best then
+		return nil, nil
+	end
+	return away(rec, rec.Root.Position, best.Root.Position), best
+end
+Combat.AimAt = aimAt
 
 -- Hits and launches ------------------------------------------------------------------------------
 -- flinch = a small hit: the target stays on its feet and slides back (like real fighting games).
@@ -578,13 +605,26 @@ local function execute(rec, move)
 	end
 	local root = rec.Root
 	local scale = rec.Scale
-	local dir = facing(rec)
 	local kind = move.Type
+	local aimed = aimAt(rec, (move.Range or 4) * scale + 6)
+	local dir = aimed or facing(rec)
+	if aimed and not rec.Player and root.Parent then
+		-- bots turn to face who they hit (players turn on their own screen, Control.client)
+		root.CFrame = CFrame.lookAt(root.Position, root.Position + aimed)
+	end
 	if kind == "Melee" or kind == "Throw" then
 		local center = root.Position + dir * (move.Range * 0.6 * scale)
 		flash(center, move.Radius * scale, move.Color)
+		local hitSet = {}
 		for _, target in targetsNear(rec, center, move.Radius * scale) do
+			hitSet[target] = true
 			Combat.Hit(rec, target, move, kind == "Throw" and -dir or dir)
+		end
+		-- Touching always counts: anyone pressed right up against the attacker's body gets hit too.
+		for _, target in targetsNear(rec, root.Position, 1.2 * scale) do
+			if not hitSet[target] then
+				Combat.Hit(rec, target, move, kind == "Throw" and -dir or away(rec, root.Position, target.Root.Position))
+			end
 		end
 	elseif kind == "Multi" then
 		for i = 1, move.Hits do

@@ -78,14 +78,16 @@ local function hitFlash(model)
 	if not model or not model.Parent then
 		return
 	end
+	-- White for a split second, then red as it fades, with a bright outline: unmistakable "that hurt".
 	local h = Instance.new("Highlight")
 	h.FillColor = Color3.new(1, 1, 1)
-	h.FillTransparency = 0.15
-	h.OutlineTransparency = 1
+	h.FillTransparency = 0.05
+	h.OutlineColor = Color3.fromRGB(255, 60, 60)
+	h.OutlineTransparency = 0
 	h.DepthMode = Enum.HighlightDepthMode.Occluded
 	h.Parent = model
-	TweenService:Create(h, TweenInfo.new(0.16), { FillTransparency = 1 }):Play()
-	Debris:AddItem(h, 0.2)
+	TweenService:Create(h, TweenInfo.new(0.32, Enum.EasingStyle.Quad), { FillColor = Color3.fromRGB(255, 50, 50), FillTransparency = 1, OutlineTransparency = 1 }):Play()
+	Debris:AddItem(h, 0.36)
 end
 
 local function floatText(model, text, color)
@@ -344,7 +346,7 @@ local function damageNumber(position, amount, power)
 	anchor.CFrame = CFrame.new(position + Vector3.new(math.random() * 2 - 1, 2.5, 0))
 	anchor.Parent = fxFolder
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(120, 60)
+	gui.Size = UDim2.fromOffset(170, 84) -- big and readable
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.Parent = anchor
