@@ -65,6 +65,9 @@ local DEFAULT = {
 	FighterWins = {}, -- ["Blaze"] = wins as that fighter (unlocks skins)
 	Skin = {}, -- ["Blaze"] = "Gold": equipped skin per fighter
 	KOEffect = "Confetti", -- equipped KO effect (Config.KOEffects)
+	PlayDay = 0, -- calendar day of PlayToday
+	PlayToday = 0, -- seconds played today (10-minute playtime gift)
+	PlayPaid = false, -- the playtime gift was paid today
 	LastSpin = 0, -- os.time() of the last free daily spin
 	LastWeekSeen = 0, -- the week number of the last visit (shows the "new week" banner)
 	FirstSeen = 0, -- os.time() of the very first visit (for the "came back the next day" analytics step)

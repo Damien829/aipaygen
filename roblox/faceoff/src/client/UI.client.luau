@@ -324,6 +324,9 @@ local function openPanel(name)
 	closePanels()
 	p.Frame.Visible = true
 	openName = name
+	if name == "Play" or name == "Friends" then
+		Remotes.Track:FireServer(name == "Play" and "PlayView" or "FriendsOpen", "Panel") -- analytics funnels
+	end
 	player:SetAttribute("PanelOpen", true) -- the move buttons hide so they never cover a menu
 	if p.Refresh and state then
 		p.Refresh()
@@ -1206,12 +1209,14 @@ local function modeCard(order, icon, title, subtitle, top, bottom, fn)
 		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(top, bottom) }),
 	})
 	label({ Size = UDim2.new(1, 0, 0, 110), Position = UDim2.fromOffset(0, 22), Text = icon, TextSize = 84, Parent = c })
-	label({ Size = UDim2.new(1, -20, 0, 34), Position = UDim2.fromOffset(10, 140), Text = title, TextSize = 28, Font = Enum.Font.GothamBlack, Parent = c })
+	local titleLabel = label({ Size = UDim2.new(1, -20, 0, 34), Position = UDim2.fromOffset(10, 140), Text = title, TextSize = 28, TextScaled = true, Font = Enum.Font.GothamBlack, Parent = c })
+	new("UITextSizeConstraint", { MaxTextSize = 28, Parent = titleLabel })
 	label({ Size = UDim2.new(1, -24, 0, 70), Position = UDim2.fromOffset(12, 178), Text = subtitle, TextSize = 15, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = Color3.fromRGB(235, 235, 245), Parent = c })
 	local info = label({ Size = UDim2.new(1, -24, 0, 24), Position = UDim2.new(0, 12, 1, -84), Text = "", TextSize = 15, TextColor3 = GOLD, Parent = c })
 	local go = new("Frame", { Size = UDim2.new(1, -24, 0, 44), Position = UDim2.new(0, 12, 1, -56), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55, Parent = c }, { corner(10) })
 	label({ Size = UDim2.fromScale(1, 1), Text = "PLAY ▶", TextSize = 20, Font = Enum.Font.GothamBlack, Parent = go })
 	c.Activated:Connect(function()
+		Remotes.Track:FireServer("PlayClick", title) -- which card gets clicked (CTR)
 		closePanels()
 		sound(1.3, 0.4)
 		fn()
@@ -1230,7 +1235,7 @@ end)
 modeInfo.Story = modeCard(4, "📖", "STORY", "Dr. Junk stole every part in Mix City. Beat his bosses.", Color3.fromRGB(160, 90, 255), Color3.fromRGB(50, 20, 100), function()
 	openPanel("Story")
 end)
-modeInfo.Friends = modeCard(6, "👥", "FRIENDS", "Invite friends, or challenge anyone here to a private 1v1.", Color3.fromRGB(255, 160, 60), Color3.fromRGB(110, 50, 10), function()
+modeInfo.Friends = modeCard(0, "👥", "PLAY WITH A FRIEND", "Party up and queue together: +10% XP. Tag Team and Boss Raid are best with a friend!", Color3.fromRGB(70, 200, 120), Color3.fromRGB(15, 80, 45), function()
 	openPanel("Friends")
 end)
 modeInfo.Training = modeCard(5, "🎯", "TRAINING", "Practice combos on dummies and watch the live sparring ring.", Color3.fromRGB(60, 190, 150), Color3.fromRGB(15, 70, 60), function()
@@ -1242,8 +1247,8 @@ playPanel.Refresh = function()
 	modeInfo.FFA.Text = "🔥 Win streak: " .. state.WinStreak
 	modeInfo.Story.Text = "Chapter " .. math.min(state.StoryCleared + 1, #Config.Chapters) .. " of " .. #Config.Chapters
 	modeInfo.Training.Text = "No pressure, no lives lost"
-	modeInfo.Friends.Text = #Players:GetPlayers() - 1 .. " other players here"
-	local modeNames = { Raid = "Boss Raid", Chaos = "Chaos FFA", KotH = "King of the Hill", Duo = "2v2 Teams" }
+	modeInfo.Friends.Text = "👥 " .. (#Players:GetPlayers() - 1) .. " other players here"
+	local modeNames = { Raid = "Boss Raid", Chaos = "Chaos FFA", KotH = "King of the Hill", Duo = "2v2 Teams", Tag = "Tag Team" }
 	modeInfo.Modes.Text = modeNames[state.Featured] and ("⭐ " .. modeNames[state.Featured] .. ": +25% XP") or "👹 Boss Raid · 🌪️ Chaos · 👑 Hill"
 	if state.Featured == "Ranked" or state.Featured == "FFA" then
 		modeInfo[state.Featured].Text = "⭐ FEATURED: +25% XP"
@@ -1255,7 +1260,7 @@ end
 do -- (block keeps these names local to the Modes panel)
 -- Modes: the rotating modes, each a big card. One mode is "featured" each week (+25% Star XP),
 -- a real calendar rotation that is the same for everyone.
-local modesPanel = makePanel("Modes", "🎲 MODES", Vector2.new(1180, 470), Color3.fromRGB(255, 120, 40)) -- 4 tiles x 260
+local modesPanel = makePanel("Modes", "🎲 MODES", Vector2.new(1400, 470), Color3.fromRGB(255, 120, 40)) -- 5 tiles x 260
 local modesHeader = label({ Size = UDim2.new(1, 0, 0, 26), Text = "", TextSize = 18, TextColor3 = GOLD, Parent = modesPanel.Body })
 local modesRow = new("Frame", { Size = UDim2.new(1, 0, 1, -34), Position = UDim2.fromOffset(0, 34), BackgroundTransparency = 1, Parent = modesPanel.Body }, {
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -1296,9 +1301,12 @@ end)
 modeTile("Duo", 4, "👥", "2v2 TEAMS", "Team up with a friend (or a bot). Party mates are always on the same team.", Color3.fromRGB(60, 200, 130), Color3.fromRGB(15, 80, 50), function()
 	Remotes.Queue:FireServer("Duo")
 end)
+modeTile("Tag", 0, "🤝", "TAG TEAM", "Best with a friend! One of you fights, the other rests. TAG to swap in. Your team shares 4 lives.", Color3.fromRGB(60, 170, 255), Color3.fromRGB(15, 50, 110), function()
+	Remotes.Queue:FireServer("Tag")
+end)
 modesPanel.Refresh = function()
 	local featured = state.Featured
-	local names = { Raid = "Boss Raid", FFA = "Quick Match", Ranked = "Ranked", Chaos = "Chaos FFA", KotH = "King of the Hill", Duo = "2v2 Teams" }
+	local names = { Raid = "Boss Raid", FFA = "Quick Match", Ranked = "Ranked", Chaos = "Chaos FFA", KotH = "King of the Hill", Duo = "2v2 Teams", Tag = "Tag Team" }
 	modesHeader.Text = "⭐ Featured this week: " .. (names[featured] or "?") .. " (+25% Star XP) · changes every Monday"
 	for key, badge in modeTiles do
 		badge.Text = key == featured and "⭐ FEATURED: +25% XP" or ""
@@ -1307,7 +1315,7 @@ modesPanel.Refresh = function()
 		modeTiles.Raid.Text = "🏆 Boss trophies: " .. (state.BossWins or 0)
 	end
 	local vp = Workspace.CurrentCamera.ViewportSize
-	modesRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 1180) - 40) / 1140, 0.4, 1)
+	modesRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 1400) - 40) / 1360, 0.4, 1)
 end
 end
 -- The showcase stage (Showcase.client) opens panels through this.
@@ -1773,7 +1781,7 @@ local function showResults(msg)
 				invoke(Remotes.StartStory, nextChapter)
 			end
 		end
-	elseif msg.Mode == "Ranked" or msg.Mode == "FFA" or msg.Mode == "Raid" or msg.Mode == "Chaos" or msg.Mode == "KotH" or msg.Mode == "Duo" then
+	elseif msg.Mode == "Ranked" or msg.Mode == "FFA" or msg.Mode == "Raid" or msg.Mode == "Chaos" or msg.Mode == "KotH" or msg.Mode == "Duo" or msg.Mode == "Tag" then
 		resAgain.Text = "▶ PLAY AGAIN"
 		local mode = msg.Mode
 		againAction = function()
@@ -2149,7 +2157,7 @@ RunService.RenderStepped:Connect(function()
 		end
 	end
 	if queueMode then
-		local modeNames = { Ranked = "1v1 Ranked", FFA = "Free-for-All", Raid = "Boss Raid", Chaos = "Chaos FFA", KotH = "King of the Hill", Duo = "2v2 Teams" }
+		local modeNames = { Ranked = "1v1 Ranked", FFA = "Free-for-All", Raid = "Boss Raid", Chaos = "Chaos FFA", KotH = "King of the Hill", Duo = "2v2 Teams", Tag = "Tag Team" }
 		queueText.Text = "In " .. (modeNames[queueMode] or "a") .. " queue · " .. Format.Time(serverNow() - queueSince)
 	end
 end)

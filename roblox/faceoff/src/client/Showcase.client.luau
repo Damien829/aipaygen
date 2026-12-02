@@ -29,6 +29,7 @@ local MODES = {
 	{ Key = "Chaos", Name = "Chaos FFA", Icon = "🌪️" },
 	{ Key = "KotH", Name = "King of the Hill", Icon = "👑" },
 	{ Key = "Duo", Name = "2v2 Teams", Icon = "👥" },
+	{ Key = "Tag", Name = "Tag Team", Icon = "🤝" },
 	{ Key = "Ranked", Name = "Ranked 1v1", Icon = "🏆" },
 }
 local modeIndex = 1
@@ -207,7 +208,8 @@ playButton.TextColor3 = Color3.fromRGB(40, 25, 0)
 playButton.TextSize = 40
 playButton.TextXAlignment = Enum.TextXAlignment.Center
 local exploreButton = bigButton("🚶  EXPLORE LOBBY", Color3.fromRGB(60, 140, 90), UDim2.fromOffset(250, 56), UDim2.new(0, 14, 1, -20), Vector2.new(0, 1))
-local inviteButton = bigButton("➕  INVITE", Color3.fromRGB(70, 110, 200), UDim2.fromOffset(170, 56), UDim2.new(1, -20, 0.42, 0), Vector2.new(1, 0.5))
+local inviteButton = bigButton("👥  PLAY WITH A FRIEND", Color3.fromRGB(70, 200, 120), UDim2.fromOffset(330, 60), UDim2.new(1, -20, 1, -178), Vector2.new(1, 1))
+inviteButton.TextSize = 21
 local nameplate = Instance.new("TextLabel")
 nameplate.AnchorPoint = Vector2.new(0.5, 1)
 nameplate.Position = UDim2.new(0.5, 0, 1, -24)
@@ -265,6 +267,7 @@ local function enter()
 	refreshNameplate()
 	gui.Enabled = true
 	player:SetAttribute("Showcase", true)
+	Remotes.Track:FireServer("PlayView", "Showcase")
 	camera.CameraType = Enum.CameraType.Scriptable
 	local t0 = os.clock()
 	orbit = RunService.RenderStepped:Connect(function()
@@ -308,6 +311,7 @@ end
 
 playButton.Activated:Connect(function()
 	local m = MODES[modeIndex]
+	Remotes.Track:FireServer("PlayClick", "Showcase " .. m.Key)
 	queued = true
 	leave()
 	Remotes.Queue:FireServer(m.Key)
@@ -321,6 +325,7 @@ exploreButton.Activated:Connect(function()
 	leave()
 end)
 inviteButton.Activated:Connect(function()
+	Remotes.Track:FireServer("PlayClick", "Showcase friend")
 	local bridge = player.PlayerGui:FindFirstChild("MixUI") and player.PlayerGui.MixUI:FindFirstChild("OpenPanelBridge")
 	if bridge then
 		bridge:Fire("Friends")
@@ -363,6 +368,13 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		update()
 	elseif msg.Type == "Party" then
 		partyNames = msg.Members or {}
+		-- In a party? Tag Team (made for two friends) is picked for you; you can still change it.
+		for i, m in MODES do
+			if m.Key == (#partyNames >= 2 and "Tag" or "FFA") then
+				modeIndex = i
+			end
+		end
+		refreshMode()
 		if active then
 			refreshCopies()
 		end

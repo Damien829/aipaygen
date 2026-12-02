@@ -28,6 +28,7 @@ local MODES = {
 	Chaos = { Max = Config.Chaos.Max, Title = "🌪️ CHAOS FFA" },
 	KotH = { Max = Config.KotH.Max, Title = "👑 KING OF THE HILL" },
 	Duo = { Max = 4, Title = "👥 2v2 TEAMS" },
+	Tag = { Max = 4, Title = "🤝 TAG TEAM" },
 }
 -- Free-for-all style queues: start WaitSeconds after the 2nd player joins (or when full);
 -- alone for BotFillSeconds? bots fill in.
@@ -36,6 +37,7 @@ local GROUP_MODES = {
 	Chaos = { Max = Config.Chaos.Max, SoloBots = Config.Chaos.SoloBots },
 	KotH = { Max = Config.KotH.Max, SoloBots = Config.KotH.SoloBots },
 	Duo = { Max = 4, SoloBots = 3, Teams = true }, -- bots always fill both teams up to 2 each
+	Tag = { Max = 4, SoloBots = 3, Teams = true },
 }
 local readyAt = {} -- [mode] = when the queue reached 2 players
 local CHALLENGE_SECONDS = 20 -- how long a challenge waits for an answer
@@ -69,7 +71,7 @@ local function bothReady(a, b)
 	return ra ~= nil and rb ~= nil and Combat.Alive(ra) and Combat.Alive(rb)
 end
 
-local queues = { Ranked = {}, FFA = {}, Raid = {}, Chaos = {}, KotH = {}, Duo = {} }
+local queues = { Ranked = {}, FFA = {}, Raid = {}, Chaos = {}, KotH = {}, Duo = {}, Tag = {} }
 local joinedAt = {} -- [Player] = os.clock()
 local queueOf = {} -- [Player] = mode
 local entryOf = {} -- [Player] = entry while in a match
@@ -320,6 +322,9 @@ local function award(ctx, entry)
 		Mode = ctx.Mode,
 		Party = Match.PartyMates(player, ctx) > 0,
 	})
+	if Match.PartyMates(player, ctx) > 0 then
+		Analytics.PartyStep(player, 4)
+	end
 	if summary then
 		Remotes.Notify:FireClient(player, {
 			Type = "Results",
@@ -384,7 +389,7 @@ local function eliminate(ctx, entry)
 	end
 	local remaining = #aliveEntries(ctx)
 	entry.Place = remaining + 1
-	if entry.Player and remaining > 1 and ctx.Mode ~= "Duo" then
+	if entry.Player and remaining > 1 and ctx.Mode ~= "Duo" and ctx.Mode ~= "Tag" then
 		award(ctx, entry) -- free-for-all: you get your results now and can queue again
 	end
 	if not entry.Player and entry.Rec and entry.Rec.Model.Parent then
@@ -392,9 +397,14 @@ local function eliminate(ctx, entry)
 	end
 end
 
+local tagKO, startTagTeam -- (Tag Team, defined further down)
 local function onKO(ctx, rec, position)
 	local entry = rec.Entry
 	if not entry or entry.Out or ctx.Done then
+		return
+	end
+	if ctx.Mode == "Tag" and ctx.TagTeams then
+		tagKO(ctx, entry, rec, position)
 		return
 	end
 	Match.Park(rec)
@@ -443,7 +453,7 @@ local function finish(ctx)
 	for i, entry in alive do
 		entry.Place = i
 	end
-	if ctx.Mode == "Duo" and alive[1] then
+	if (ctx.Mode == "Duo" or ctx.Mode == "Tag") and alive[1] then
 		-- 2v2: the team of the best fighter still standing wins; everyone on it gets the win.
 		local winTeam = alive[1].Team
 		for _, entry in ctx.Entries do
@@ -524,6 +534,187 @@ local function startHill(ctx)
 	end)
 end
 
+-- Tag Team ------------------------------------------------------------------------------------------
+-- Each team: one fighter on the stage, the partner waits behind the stage (out of reach, locked).
+-- TAG swaps them in place; a KO costs the team one shared life and brings the partner in.
+local function benchSpot(ctx, team)
+	local side = team == "Red" and -1 or 1
+	return ctx.Origin + Vector3.new(side * 10, 2, -24)
+end
+
+local function bench(ctx, entry)
+	local rec = entry.Rec
+	if not rec then
+		return
+	end
+	rec.Out = true -- untargetable and can't act while benched
+	Combat.SetLocked(rec, true)
+	if rec.Root and rec.Root.Parent then
+		rec.Model:PivotTo(CFrame.lookAt(benchSpot(ctx, entry.Team), ctx.Origin + Vector3.new(0, 2, 0)))
+	end
+	Match.Park(rec)
+end
+
+local function tagIn(ctx, entry, position)
+	local rec = entry.Rec
+	if not rec then
+		return
+	end
+	local keep = rec.Damage
+	rec.Out = false
+	unpark(rec)
+	Combat.Respawn(rec, Arena.Facing(ctx, position), 0.6)
+	Combat.SetDamage(rec, keep) -- your damage % stays with you while you rest
+	Combat.SetLocked(rec, ctx.Phase ~= "Fight")
+end
+
+local function tagSend(ctx)
+	for team, t in ctx.TagTeams do
+		for _, entry in t.Members do
+			if entry.Player and entry.Player.Parent then
+				Remotes.Notify:FireClient(entry.Player, {
+					Type = "TagState",
+					Team = team,
+					Active = t.Active and t.Active.Name,
+					Benched = t.Active ~= entry,
+					CanTag = #t.Members > 1,
+					ReadyAt = workspace:GetServerTimeNow() + math.max(0, t.ReadyAt - os.clock()),
+					Lives = t.Lives,
+				})
+			end
+		end
+	end
+end
+
+local function tagSwap(ctx, t, force)
+	if ctx.Done or ctx.Phase ~= "Fight" or #t.Members < 2 then
+		return false
+	end
+	if not force and os.clock() < t.ReadyAt then
+		return false
+	end
+	local active = t.Active
+	local partner = t.Members[1] == active and t.Members[2] or t.Members[1]
+	if not partner or partner.Out or not partner.Rec then
+		return false
+	end
+	local position = ctx.RespawnPoint
+	local rec = active and active.Rec
+	if rec and rec.Root and rec.Root.Parent and not rec.KOing and not rec.Out then
+		local p = rec.Root.Position
+		position = Vector3.new(p.X, math.max(p.Y, ctx.Origin.Y + 3.5), ctx.PlaneZ or p.Z)
+	end
+	if active and active.Rec and not active.Out then
+		bench(ctx, active)
+	end
+	tagIn(ctx, partner, position)
+	t.Active = partner
+	t.ReadyAt = os.clock() + Config.TagTeam.Cooldown
+	Combat.NotifyCtx(ctx, { Type = "TagSwap", Model = partner.Rec and partner.Rec.Model, Name = partner.Name })
+	tagSend(ctx)
+	return true
+end
+
+function tagKO(ctx, entry, rec, position)
+	local t = ctx.TagTeams[entry.Team]
+	Match.Park(rec)
+	t.Lives -= 1
+	local killer = rec.LastHitBy
+	if killer and killer ~= rec and killer.Entry and os.clock() - rec.LastHitAt <= F.KOCreditSeconds then
+		killer.Entry.KOs += 1
+	end
+	for _, member in t.Members do
+		member.Stocks = math.max(t.Lives, 0) -- the cards show the team's shared lives
+	end
+	local b = ctx.Bounds
+	local spot = Vector3.new(math.clamp(position.X, b.MinX, b.MaxX), math.clamp(position.Y, b.MinY, b.MaxY), ctx.PlaneZ)
+	Combat.NotifyCtx(ctx, { Type = "KO", Position = spot, Name = entry.Name, Model = rec.Model, Left = math.max(t.Lives, 0) })
+	if t.Lives <= 0 then
+		for _, member in t.Members do
+			eliminate(ctx, member)
+		end
+		Match.Broadcast(ctx)
+		return
+	end
+	Combat.SetDamage(rec, 0) -- a fresh start next time they tag in
+	Match.Broadcast(ctx)
+	task.wait(F.RespawnDelay)
+	if ctx.Done then
+		return
+	end
+	if #t.Members > 1 then
+		bench(ctx, entry)
+		t.Active = entry
+		tagSwap(ctx, t, true) -- the partner jumps in
+	else
+		unpark(rec)
+		Arena.Halo(ctx, ctx.RespawnPoint)
+		Combat.Respawn(rec, Arena.Facing(ctx, ctx.RespawnPoint))
+		tagSend(ctx)
+	end
+end
+
+function startTagTeam(ctx)
+	ctx.TagTeams = {}
+	for _, entry in ctx.Entries do
+		if entry.Team then
+			local t = ctx.TagTeams[entry.Team]
+			if not t then
+				t = { Members = {}, Lives = Config.TagTeam.Stocks, ReadyAt = 0 }
+				ctx.TagTeams[entry.Team] = t
+			end
+			table.insert(t.Members, entry)
+		end
+	end
+	for _, t in ctx.TagTeams do
+		-- A human starts on stage when there is one; the other member waits behind the stage.
+		table.sort(t.Members, function(a, b)
+			return (a.Player ~= nil) and not (b.Player ~= nil)
+		end)
+		t.Active = t.Members[1]
+		for i, entry in t.Members do
+			entry.Stocks = t.Lives
+			entry.MaxStocks = t.Lives
+			if i > 1 then
+				bench(ctx, entry)
+			end
+		end
+	end
+	tagSend(ctx)
+	-- Bots tag out when they're hurt (or after a while, so a benched human friend gets turns).
+	task.spawn(function()
+		while not ctx.Done do
+			task.wait(0.5)
+			for _, t in ctx.TagTeams do
+				local active = t.Active
+				local rec = active and active.Rec
+				if rec and not active.Player and not rec.Out and os.clock() >= t.ReadyAt then
+					local partner = t.Members[1] == active and t.Members[2] or t.Members[1]
+					local hurt = rec.Damage >= Config.TagTeam.BotTagAt
+					if partner and (hurt or (partner.Player and os.clock() - (t.SwapAt or 0) > 25)) then
+						if tagSwap(ctx, t) then
+							t.SwapAt = os.clock()
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+-- A player asks to tag (from the stage or from the bench).
+function Match.RequestTag(player)
+	local entry = entryOf[player]
+	local ctx = entry and entry.Ctx
+	if not ctx or ctx.Mode ~= "Tag" or not ctx.TagTeams or not entry.Team then
+		return
+	end
+	local t = ctx.TagTeams[entry.Team]
+	if t and tagSwap(ctx, t) then
+		t.SwapAt = os.clock()
+	end
+end
+
 local function runMatch(slot, mode, players, botCount, holder)
 	local ctx = Arena.Build(slot, Config.PvPArenas[rng:NextInteger(1, #Config.PvPArenas)])
 	holder.Ctx = ctx
@@ -541,12 +732,12 @@ local function runMatch(slot, mode, players, botCount, holder)
 
 	-- 2v2: party mates go on the same team (fighters 1-2 = Red, 3-4 = Blue).
 	local function teamFor(index)
-		if mode ~= "Duo" then
+		if mode ~= "Duo" and mode ~= "Tag" then
 			return nil
 		end
 		return index <= 2 and "Red" or "Blue"
 	end
-	if mode == "Duo" then
+	if mode == "Duo" or mode == "Tag" then
 		table.sort(players, function(a, b)
 			local pa, pb = partyOf[a], partyOf[b]
 			if pa ~= pb then
@@ -554,7 +745,7 @@ local function runMatch(slot, mode, players, botCount, holder)
 			end
 			return a.UserId < b.UserId
 		end)
-		ctx.Banner = "👥 2v2 TEAMS: RED vs BLUE"
+		ctx.Banner = mode == "Tag" and "🤝 TAG TEAM: tag your partner in with T / TAG" or "👥 2v2 TEAMS: RED vs BLUE"
 	end
 	for i, player in players do
 		local entry = { Player = player, Name = player.DisplayName, Stocks = F.Stocks, MaxStocks = F.Stocks, KOs = 0, Ctx = ctx, SpawnIndex = i, Team = teamFor(i) }
@@ -625,6 +816,8 @@ local function runMatch(slot, mode, players, botCount, holder)
 	elseif mode == "KotH" then
 		ctx.Banner = "👑 Stand alone in the glowing zone to score!"
 		startHill(ctx)
+	elseif mode == "Tag" then
+		startTagTeam(ctx)
 	end
 	if mode ~= "Ranked" then
 		Weapons.StartDrops(ctx) -- weapons drop onto the stage (Ranked stays weapon-free)
@@ -662,7 +855,7 @@ local function runMatch(slot, mode, players, botCount, holder)
 				teamCount += 1
 			end
 		end
-		if #alive <= 1 or humans == 0 or serverNow() >= ctx.EndsAt or ctx.HillWon or (ctx.Mode == "Duo" and teamCount <= 1) then
+		if #alive <= 1 or humans == 0 or serverNow() >= ctx.EndsAt or ctx.HillWon or ((ctx.Mode == "Duo" or ctx.Mode == "Tag") and teamCount <= 1) then
 			break
 		end
 	end
@@ -924,6 +1117,7 @@ function Match.Init(info)
 			end
 			lastPopup[other] = os.clock()
 			partyInvites[other] = { From = player, At = os.clock() }
+			Analytics.PartyStep(player, 2)
 			Remotes.Notify:FireClient(other, { Type = "PartyInvite", FromName = player.DisplayName, FromId = player.UserId, Seconds = CHALLENGE_SECONDS })
 			Profile.Toast(player, "Party invite sent to " .. other.DisplayName .. "!")
 		elseif action == "PartyAccept" or action == "PartyDecline" then
@@ -951,6 +1145,8 @@ function Match.Init(info)
 			partySend(party)
 			Analytics.Onboarding(player, Analytics.Steps.PartyFormed)
 			Analytics.Onboarding(other, Analytics.Steps.PartyFormed)
+			Analytics.PartyStep(player, 3)
+			Analytics.PartyStep(other, 3)
 			for _, member in party.Members do
 				Profile.Toast(member, "👥 " .. player.DisplayName .. " joined the party! +10% Star XP when you play together.")
 			end
