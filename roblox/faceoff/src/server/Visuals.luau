@@ -102,7 +102,10 @@ function Visuals.Dress(model, loadout, paintKey, scale)
 	for _, slot in Config.Slots do
 		local part = Config.Parts[loadout[slot]]
 		-- Superheroes show their mask and hair, not a part-hat (the head part still gives its special).
-		if part and not (slot == "Head" and model:GetAttribute("HeroSuit")) then
+		-- Head parts only show when you picked one: the starter Bolt head (everyone has it) stays
+		-- invisible, so nobody walks around with a yellow box on their head. Its move still works.
+		local hideHead = slot == "Head" and (model:GetAttribute("HeroSuit") or loadout.Head == Config.StartParts.Head)
+		if part and not hideHead then
 			local attach = ATTACH[SLOT_ATTACH[slot]]
 			local sides = slot == "Head" and 1 or 2
 			for side = 1, sides do

@@ -271,7 +271,7 @@ local function goalCard(parent, props)
 	for k, v in props or {} do
 		card[k] = v
 	end
-	local icon = label({ Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(6, 5), Text = "", TextSize = 34, Parent = card })
+	local icon = label({ Name = "Icon", Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(6, 5), Text = "", TextSize = 34, Parent = card })
 	local text = label({
 		Size = UDim2.new(1, -72, 0, 28),
 		Position = UDim2.fromOffset(62, 5),
@@ -298,7 +298,49 @@ local function goalCard(parent, props)
 	end
 	return card, update
 end
-local lobbyGoal, setLobbyGoal = goalCard(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 58), Size = UDim2.new(1, -360, 0, 62), Visible = false }) -- clear of the MENU button
+local lobbyGoal, setLobbyGoal = goalCard(gui, { Position = UDim2.fromOffset(224, 58), Size = UDim2.fromOffset(320, 62), Visible = false }) -- top-left, right of MENU
+-- Compact: the card shrinks to just its icon after 4 seconds (never covers your fighter); tap to open.
+do
+	local collapsed = false
+	local token = 0
+	local lastText = nil
+	local function setCollapsed(value)
+		collapsed = value
+		for _, child in lobbyGoal:GetChildren() do
+			if child:IsA("GuiObject") and child.Name ~= "Icon" and child.Name ~= "Tap" then
+				child.Visible = not value
+			end
+		end
+		TweenService:Create(lobbyGoal, TweenInfo.new(0.25), { Size = value and UDim2.fromOffset(62, 62) or UDim2.fromOffset(320, 62) }):Play()
+	end
+	local function expandForAWhile()
+		token += 1
+		local mine = token
+		setCollapsed(false)
+		task.delay(4, function()
+			if token == mine then
+				setCollapsed(true)
+			end
+		end)
+	end
+	local tap = new("TextButton", { Name = "Tap", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 5, Parent = lobbyGoal })
+	tap.Activated:Connect(function()
+		if collapsed then
+			expandForAWhile()
+		else
+			token += 1
+			setCollapsed(true)
+		end
+	end)
+	local baseSet = setLobbyGoal
+	setLobbyGoal = function(goal)
+		baseSet(goal)
+		if goal and goal.Text ~= lastText then
+			lastText = goal.Text
+			expandForAWhile() -- a new goal shows itself for a moment, then tucks away
+		end
+	end
+end
 
 -- Panels -----------------------------------------------------------------------------------------------------
 local panels = {}
@@ -1039,7 +1081,7 @@ local menuButton = button("📋 MENU", Color3.fromRGB(60, 70, 110), UDim2.fromSc
 local menuDot = new("Frame", { Size = UDim2.fromOffset(20, 20), Position = UDim2.new(1, -14, 0, -6), BackgroundColor3 = RED, Visible = false, Parent = menuButton }, { corner(10), stroke(WHITE, 2) })
 local menuPanel = makePanel("Menu", "📋 MENU", Vector2.new(820, 560), Color3.fromRGB(150, 170, 255))
 local menuGrid = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = menuPanel.Body }, {
-	new("UIGridLayout", { CellSize = UDim2.new(0.2, -10, 0.5, -10), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+	new("UIGridLayout", { CellSize = UDim2.new(0.2, -10, 0.333, -10), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
 })
 local dots = {}
 local menuItems = {
@@ -1053,6 +1095,9 @@ local menuItems = {
 	{ "Controls", "🎮", "Controls", Color3.fromRGB(90, 120, 200) },
 	{ "Help", "❓", "Help & Tour", ACCENT },
 	{ "Collection", "📚", "Collection", Color3.fromRGB(80, 200, 170) },
+	{ "Spin", "🎡", "Daily Spin", Color3.fromRGB(255, 120, 60) },
+	{ "Emotes", "😀", "Emotes", Color3.fromRGB(255, 190, 60) },
+	{ "Settings", "⚙️", "Settings", Color3.fromRGB(110, 115, 140) },
 	{ "Daily", "📅", "Daily", Color3.fromRGB(255, 120, 60) }, -- hidden card: Daily pops up on its own
 }
 for i, item in menuItems do
@@ -1060,7 +1105,15 @@ for i, item in menuItems do
 	label({ Size = UDim2.fromScale(1, 0.55), Position = UDim2.fromScale(0, 0.06), Text = item[2], TextScaled = true, Parent = tile })
 	label({ Size = UDim2.new(1, -8, 0.3, 0), Position = UDim2.new(0, 4, 0.64, 0), Text = item[3], TextScaled = true, Font = Enum.Font.GothamBlack, Parent = tile })
 	tile.Activated:Connect(function()
-		openPanel(item[1])
+		if item[1] == "Spin" then
+			closePanels()
+			player:SetAttribute("OpenSpin", os.clock()) -- (Spin.client shows the spin screen)
+		elseif item[1] == "Emotes" then
+			closePanels()
+			player:SetAttribute("OpenEmotes", os.clock()) -- (Club.client fans out the emote wheel)
+		else
+			openPanel(item[1])
+		end
 	end)
 	dots[item[1]] = new("Frame", { Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -16, 0, -6), BackgroundColor3 = RED, Visible = false, Parent = tile }, { corner(11), stroke(WHITE, 2) })
 end
@@ -1326,6 +1379,23 @@ do
 			openPanel(name)
 		end
 	end)
+end
+
+-- Settings: music on/off (moved off the screen into the menu).
+do
+	local panel = makePanel("Settings", "⚙️ SETTINGS", Vector2.new(560, 360), Color3.fromRGB(150, 155, 180))
+	local music = button("", GREEN, UDim2.new(1, -40, 0, 90), panel.Body, { Position = UDim2.fromOffset(20, 20), TextSize = 32 })
+	local function show()
+		local off = player:GetAttribute("MusicMuted") == true
+		music.Text = off and "🔇  Music: OFF" or "🔊  Music: ON"
+		music.BackgroundColor3 = off and GRAY or GREEN
+	end
+	music.Activated:Connect(function()
+		player:SetAttribute("MusicMuted", not (player:GetAttribute("MusicMuted") == true))
+		show()
+	end)
+	panel.Refresh = show
+	show()
 end
 
 -- Collection book: everything you can earn, what you have, and how to get the rest. Tap to wear.
@@ -2230,6 +2300,7 @@ local function refresh()
 	end
 	dots.Quests.Visible = questReady
 	dots.Daily.Visible = state.CanClaimDaily
+	dots.Spin.Visible = state.CanSpin == true -- a free spin is ready: the dot shows on MENU too
 	dots.Story.Visible = false -- red dots only for things that are really ready to claim
 	if openName and panels[openName].Refresh then
 		panels[openName].Refresh()
