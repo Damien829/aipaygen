@@ -135,8 +135,9 @@ local ARENA_SPOT = {
 -- the sky read as a glitch and sat in the middle of the action). It stays above the fighters' heads.
 local _ = ARENA_SPOT -- (old fixed-board spots, kept for reference)
 function Ads.Arena(theme, origin, parent)
-	if theme.Set then
-		Ads.Blimp("Ad_Arena_" .. theme.Set, origin + Vector3.new(0, 15, -16), 30, parent, 0.75) -- in front of the stage scenery, high behind the fighters (the band the fight camera shows)
+	local setName = theme.Future or theme.Set
+	if setName then
+		Ads.Blimp("Ad_Arena_" .. setName, origin + Vector3.new(0, 30, -34), 40, parent, 0.75) -- in front of the stage scenery, high behind the fighters (the band the fight camera shows)
 	end
 end
 
