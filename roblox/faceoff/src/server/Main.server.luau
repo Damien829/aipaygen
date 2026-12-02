@@ -32,6 +32,7 @@ require(script.Parent.LiveConfig).Init() -- live balance + feature switches from
 Npc.PreloadBundles()
 local lobbyInfo = Lobby.Build()
 Match.Init(lobbyInfo)
+require(script.Parent.Club).Build(workspace:FindFirstChild("Lobby"), Match.LiveFights) -- the Social Club hangout
 Story.Init()
 
 -- 3D previews for the character-select screen

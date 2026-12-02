@@ -15,6 +15,8 @@ local EVENTS = {
 	"RequestState", -- client -> server
 	"WatchAd", -- client -> server: the player chose to watch a rewarded video; server -> client: result
 	"Challenge", -- client -> server: ("Send", userId) | ("Accept", userId) | ("Decline", userId)
+	"Emote", -- client -> server: emote key from Config.Emotes (played on everyone's screen)
+	"Block", -- client -> server: ("Sync", {userIds}) | ("Add", userId) | ("Remove", userId): challenges from them are ignored
 }
 local FUNCTIONS = { "Equip", "BuyPart", "BuyPaint", "SetPaint", "ClaimDaily", "StartStory", "ClaimQuest", "ClaimWeekly", "SetTitle", "SetStyle", "SetCharacter" }
 

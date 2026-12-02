@@ -478,6 +478,8 @@ local function landscape()
 		{ Vector3.new(45, -4, 0), Vector3.new(34, 8, 14) },
 		{ Vector3.new(-45, -4, 0), Vector3.new(34, 8, 14) },
 		{ Vector3.new(0, -4, 42), Vector3.new(14, 8, 20) },
+		{ Vector3.new(103, -4, -98), Vector3.new(80, 8, 74) }, -- social club
+		{ Vector3.new(58, -4, -80), Vector3.new(20, 8, 12) }, -- club path
 	} do
 		terrain:FillBlock(CFrame.new(zone[1]), zone[2], Enum.Material.Ground)
 	end
@@ -509,8 +511,17 @@ local function landscape()
 		local r = rng:NextNumber(135, 200)
 		table.insert(spots, Vector3.new(math.cos(a) * r, 0, math.sin(a) * r))
 	end
-	for _, p in { Vector3.new(-120, 0, -70), Vector3.new(-78, 0, -110), Vector3.new(-118, 0, -104), Vector3.new(70, 0, -90), Vector3.new(66, 0, 76), Vector3.new(-70, 0, 70) } do
+	for _, p in { Vector3.new(-120, 0, -70), Vector3.new(-78, 0, -110), Vector3.new(-118, 0, -104), Vector3.new(66, 0, 76), Vector3.new(-70, 0, 70) } do
 		table.insert(spots, p)
+	end
+	-- Keep the Social Club (x 60..146, z -138..-58) clear of hills and trees.
+	terrain:FillBlock(CFrame.new(103, 30, -98), Vector3.new(86, 60, 80), Enum.Material.Air)
+	terrain:FillBlock(CFrame.new(103, -4, -98), Vector3.new(86, 8, 80), Enum.Material.Ground)
+	for i = #spots, 1, -1 do
+		local p = spots[i]
+		if p.X > 56 and p.X < 150 and p.Z > -142 and p.Z < -54 then
+			table.remove(spots, i)
+		end
 	end
 	for _, p in spots do
 		local leaf = rng:NextNumber() < 0.25 and rgb(150, 160, 70) or rgb(70, 118, 52)

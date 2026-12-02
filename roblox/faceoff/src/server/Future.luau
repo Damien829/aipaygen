@@ -141,6 +141,7 @@ local function holo(parent, cf, w, h, color, text)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Back -- +Z: the side the fight camera sees
 	gui.LightInfluence = 0
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 20
 	gui.Parent = panel
 	local label = Instance.new("TextLabel")

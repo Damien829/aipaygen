@@ -1,6 +1,7 @@
 -- Lobby queue pads -> 1v1 Ranked or Free-for-All rounds. A bot fills in if you wait alone,
 -- so nobody ever sits in an empty queue. 3 lives each; last one standing wins.
 local Players = game:GetService("Players")
+local TextChatService = game:GetService("TextChatService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -25,6 +26,26 @@ local challenges = {} -- [target Player] = { From = Player, At = os.clock() }
 local challengeWait = {} -- [sender Player] = { [target Player] = os.clock() before which they can't challenge again }
 local CHALLENGE_COOLDOWN = 15 -- per pair, so nobody can flood someone with popups
 local DECLINE_COOLDOWN = 90 -- after a "No thanks", that sender waits longer before asking the same player again
+local SENDER_WINDOW, SENDER_MAX = 60, 5 -- nobody sends more than 5 challenges a minute, to anyone
+local TARGET_GAP = 10 -- a player gets at most one new challenge popup every 10 seconds
+local sentLog = {} -- [sender Player] = { os.clock() of each recent send }
+local lastPopup = {} -- [target Player] = os.clock() of their last challenge popup
+local blocked = {} -- [Player] = { [userId] = true }: players whose challenges they never see
+
+-- Block list: Roblox's own block list (sent by the client) plus in-game blocks. Either way round
+-- counts: if one player blocked the other, no challenge passes between them.
+local function isBlocked(a, b)
+	local la, lb = blocked[a], blocked[b]
+	return (la and la[b.UserId]) or (lb and lb[a.UserId]) or false
+end
+
+-- Roblox's privacy settings: if these two can't chat with each other (age or parental settings),
+-- they can't send each other challenges either.
+local function canInteract(a, b)
+	local ok, allowed = pcall(TextChatService.CanUsersChatAsync, TextChatService, a.UserId, b.UserId)
+	return ok and allowed == true
+end
+
 
 local function bothReady(a, b)
 	local ra, rb = Combat.ForPlayer(a), Combat.ForPlayer(b)
@@ -40,6 +61,24 @@ local pads = {} -- [mode] = { Part = BasePart, Label = TextLabel }
 local lobbySpawn = CFrame.new(0, 5, 0)
 local rng = Random.new()
 local busyToastAt = {} -- [Player] = os.clock() of the last "arenas busy" toast
+
+-- Every live match: who is fighting, the mode and the arena (for the Social Club's screens).
+function Match.LiveFights()
+	local seen, list = {}, {}
+	for _, entry in entryOf do
+		local ctx = entry.Ctx
+		if ctx and not seen[ctx] and ctx.Kind == "Match" then
+			seen[ctx] = true
+			local names = {}
+			for _, e in ctx.Entries do
+				table.insert(names, e.Name)
+			end
+			local mode = ctx.Mode == "Private" and "Friendly 1v1" or (MODES[ctx.Mode] and MODES[ctx.Mode].Title or tostring(ctx.Mode))
+			table.insert(list, { Names = names, Mode = mode, Arena = ctx.Name or "Arena" })
+		end
+	end
+	return list
+end
 
 local function serverNow()
 	return Workspace:GetServerTimeNow()
@@ -622,9 +661,33 @@ function Match.Init(info)
 				Profile.Toast(player, other.DisplayName .. " is busy right now. Try again soon!")
 				return
 			end
+			local log = sentLog[player] or {}
+			sentLog[player] = log
+			while log[1] and os.clock() - log[1] > SENDER_WINDOW do
+				table.remove(log, 1)
+			end
+			if #log >= SENDER_MAX then
+				Profile.Toast(player, "That's a lot of challenges! Take a short break and try again.")
+				return
+			end
+			if (lastPopup[other] and os.clock() - lastPopup[other] < TARGET_GAP) or challenges[other] and os.clock() - challenges[other].At < CHALLENGE_SECONDS then
+				Profile.Toast(player, other.DisplayName .. " just got a challenge. Try again in a moment!")
+				return
+			end
+			if not canInteract(player, other) then
+				Profile.Toast(player, "You can't challenge " .. other.DisplayName .. " because of their settings.")
+				return
+			end
 			waits = waits or {}
 			challengeWait[player] = waits
 			waits[other] = os.clock() + CHALLENGE_COOLDOWN
+			table.insert(log, os.clock())
+			if isBlocked(player, other) then
+				-- Blocked: the sender sees the normal message, but nothing reaches the other player.
+				Profile.Toast(player, "Challenge sent to " .. other.DisplayName .. "!")
+				return
+			end
+			lastPopup[other] = os.clock()
 			challenges[other] = { From = player, At = os.clock() }
 			Remotes.Notify:FireClient(other, { Type = "Challenge", FromName = player.DisplayName, FromId = player.UserId, Seconds = CHALLENGE_SECONDS })
 			Profile.Toast(player, "Challenge sent to " .. other.DisplayName .. "!")
@@ -653,6 +716,35 @@ function Match.Init(info)
 				Profile.Toast(other, "All arenas are busy. Try again in a moment!")
 			end
 		end
+	end)
+	Remotes.Block.OnServerEvent:Connect(function(player, action, value)
+		if not Guard.Allow(player, "Block") then
+			return
+		end
+		local list = blocked[player] or {}
+		blocked[player] = list
+		if action == "Sync" and type(value) == "table" then
+			local count = 0
+			for _, id in value do
+				if type(id) == "number" and count < 500 then
+					list[id] = true
+					count += 1
+				end
+			end
+		elseif action == "Add" and type(value) == "number" then
+			list[value] = true
+			local c = challenges[player]
+			if c and c.From.UserId == value then
+				challenges[player] = nil
+			end
+		elseif action == "Remove" and type(value) == "number" then
+			list[value] = nil
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		blocked[player] = nil
+		sentLog[player] = nil
+		lastPopup[player] = nil
 	end)
 	task.spawn(function()
 		while true do
