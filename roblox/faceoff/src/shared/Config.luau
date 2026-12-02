@@ -542,6 +542,7 @@ Config.Trails = {
 	Spark = { Name = "Spark", Color = c(255, 215, 80), Level = 5, Order = 1 },
 	Comet = { Name = "Comet", Color = c(90, 220, 255), Level = 9, Order = 2 },
 	Inferno = { Name = "Inferno", Color = c(255, 80, 30), Color2 = c(255, 220, 80), Order = 3, Source = "Beat the Boss Raid" },
+	Lucky = { Name = "Lucky", Color = c(90, 230, 120), Color2 = c(255, 220, 80), Order = 4, Source = "Free daily spin (3% chance)" },
 }
 
 -- Fighter skins: color variants you earn by winning matches as that fighter (never sold).
@@ -556,6 +557,17 @@ Config.KOEffects = {
 	Fireworks = { Name = "Fireworks", Icon = "🎆", Level = 12, Order = 2, Colors = { c(255, 80, 160), c(80, 200, 255), c(255, 230, 80) } },
 	Stars = { Name = "Star Burst", Icon = "🌟", Level = 20, Order = 3, Colors = { c(255, 240, 120), c(255, 255, 255) } },
 	Flames = { Name = "Boss Flames", Icon = "🔥", BossWins = 1, Order = 4, Colors = { c(255, 90, 20), c(255, 200, 60) } },
+}
+
+-- Free daily spin: once a day, free, never sold. The odds are shown on the spin screen.
+-- Weights add up to 100, so each weight is the % chance.
+Config.Spin = {
+	{ Name = "50 coins", Icon = "💰", Coins = 50, Weight = 40 },
+	{ Name = "100 coins", Icon = "💰", Coins = 100, Weight = 25 },
+	{ Name = "60 Star XP", Icon = "⭐", XP = 60, Weight = 15 },
+	{ Name = "250 coins", Icon = "💎", Coins = 250, Weight = 10 },
+	{ Name = "150 Star XP", Icon = "🌟", XP = 150, Weight = 7 },
+	{ Name = "Lucky trail", Icon = "🍀", Trail = "Lucky", Coins = 300, Weight = 3 }, -- already have it? 300 coins instead
 }
 
 -- First-session rewards.

@@ -65,6 +65,8 @@ local DEFAULT = {
 	FighterWins = {}, -- ["Blaze"] = wins as that fighter (unlocks skins)
 	Skin = {}, -- ["Blaze"] = "Gold": equipped skin per fighter
 	KOEffect = "Confetti", -- equipped KO effect (Config.KOEffects)
+	LastSpin = 0, -- os.time() of the last free daily spin
+	LastWeekSeen = 0, -- the week number of the last visit (shows the "new week" banner)
 	PartyQuest = { Day = 0, Count = 0, Paid = false }, -- daily "play 2 matches with your party" bonus
 	LastSave = 0,
 	LastDaily = 0,

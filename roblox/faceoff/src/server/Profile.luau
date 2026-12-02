@@ -1177,6 +1177,7 @@ local function snapshot(player, data)
 		SeenHelp = data.SeenHelp,
 		SavingOff = player:GetAttribute("SavingOff") == true,
 		Trail = data.Trail,
+		CanSpin = Calendar.CanClaimDaily(data.LastSpin, os.time()),
 		FighterWins = data.FighterWins,
 		Skin = data.Skin,
 		KOEffect = data.KOEffect,
@@ -1226,9 +1227,60 @@ function Profile.SetupPlayer(player)
 		player:SetAttribute("LogoIndex", data.LogoIndex)
 		player:SetAttribute("TourSeen", data.TourSeen == true)
 		player:SetAttribute("Controls", game:GetService("HttpService"):JSONEncode(data.Controls or {}))
+		-- New week since the last visit: a banner with the new weekly challenges and featured mode.
+		local week = Calendar.Week(os.time())
+		if data.LastWeekSeen ~= 0 and data.LastWeekSeen ~= week then
+			local names = { Raid = "Boss Raid", Chaos = "Chaos FFA", FFA = "Quick Match", KotH = "King of the Hill", Duo = "2v2 Teams", Ranked = "Ranked" }
+			task.delay(12, function() -- after the loading screen and daily reward
+				if player.Parent then
+					Profile.Celebrate(player, "NEW WEEK!", "3 new weekly challenges are up (MENU › Quests).\n⭐ Featured mode: " .. (names[Config.FeaturedMode(week)] or "?") .. " (+25% XP)", "🗓️")
+				end
+			end)
+		end
+		data.LastWeekSeen = week
 	else
 		player:SetAttribute("LogoIndex", math.random(1, 3))
 	end
+end
+
+-- Free daily spin (once a calendar day, free, odds shown). Returns the prize index for the animation.
+function Profile.Spin(player)
+	local data = DataService.Get(player)
+	if not data or not Calendar.CanClaimDaily(data.LastSpin, os.time()) then
+		return nil
+	end
+	data.LastSpin = os.time()
+	local total = 0
+	for _, prize in Config.Spin do
+		total += prize.Weight
+	end
+	local roll = Random.new():NextNumber(0, total)
+	local index = #Config.Spin
+	for i, prize in Config.Spin do
+		roll -= prize.Weight
+		if roll <= 0 then
+			index = i
+			break
+		end
+	end
+	local prize = Config.Spin[index]
+	local text
+	if prize.Trail and not data.Trails[prize.Trail] then
+		data.Trails[prize.Trail] = true
+		data.Trail = prize.Trail
+		Profile.DressCharacter(player)
+		text = "🍀 The Lucky trail! It's on you now."
+	elseif prize.Coins then
+		data.Coins += prize.Coins
+		Analytics.CoinsEarned(player, prize.Coins, data.Coins, "TimedReward", "DailySpin")
+		text = "💰 +" .. prize.Coins .. " coins"
+	end
+	if prize.XP then
+		Profile.AddXP(player, prize.XP)
+		text = "⭐ +" .. prize.XP .. " Star XP"
+	end
+	Profile.Push(player)
+	return { Index = index, Text = text or prize.Name }
 end
 
 function Profile.MarkHelpSeen(player)

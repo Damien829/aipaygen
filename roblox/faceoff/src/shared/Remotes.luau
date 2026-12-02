@@ -18,7 +18,7 @@ local EVENTS = {
 	"Emote", -- client -> server: emote key from Config.Emotes (played on everyone's screen)
 	"Block", -- client -> server: ("Sync", {userIds}) | ("Add", userId) | ("Remove", userId): challenges from them are ignored
 }
-local FUNCTIONS = { "Equip", "BuyPart", "BuyPaint", "SetPaint", "ClaimDaily", "StartStory", "ClaimQuest", "ClaimWeekly", "SetTitle", "SetStyle", "SetCharacter", "SetControls", "SetCosmetic" }
+local FUNCTIONS = { "Equip", "BuyPart", "BuyPaint", "SetPaint", "ClaimDaily", "StartStory", "ClaimQuest", "ClaimWeekly", "SetTitle", "SetStyle", "SetCharacter", "SetControls", "SetCosmetic", "Spin" }
 
 local Remotes = {}
 
