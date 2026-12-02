@@ -331,7 +331,7 @@ local function snapshot(player, data)
 		for _, q in list do
 			local d = def(pool, q.Id)
 			if d then
-				table.insert(out, { Text = d.Text, Progress = q.Progress, Goal = d.Goal, Claimed = q.Claimed, Stars = d.Stars })
+				table.insert(out, { Text = d.Text, Progress = q.Progress, Goal = d.Goal, Claimed = q.Claimed, Stars = d.Stars, Icon = Config.StatIcons[d.Stat] })
 			end
 		end
 		return out

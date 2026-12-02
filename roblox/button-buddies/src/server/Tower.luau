@@ -69,7 +69,7 @@ end
 local function plate(folder, position, diameter, label)
 	local p = Build.Disc(folder, position + Vector3.new(0, 0.3, 0), diameter, RED, "Button")
 	Build.Part({ Name = "ButtonRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, diameter + 1, diameter + 1), CFrame = CFrame.new(position + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(40, 40, 50), CanCollide = false, Parent = folder })
-	local text = Build.Sign(p, label, Color3.new(1, 1, 1), UDim2.fromOffset(200, 56), 4.5, 90)
+	local text = Build.Sign(p, label, Color3.new(1, 1, 1), UDim2.fromScale(5, 3), 4.5, 120) -- a big icon, sized in studs
 	return { Part = p, Label = text, Home = position, Radius = diameter / 2, LastBy = {} }
 end
 
@@ -130,21 +130,21 @@ local function buildTower(key)
 			stage.LiftLow = from.Y - 0.6
 			stage.LiftHigh = to.Y - 0.6
 			Build.Sign(lift, "⬆ ELEVATOR", Color3.new(1, 1, 1), UDim2.fromOffset(200, 50), 3, 80)
-			table.insert(stage.Plates, plate(folder, Vector3.new(from.X - 7, from.Y, nearZ - 3), 6, "HOLD: LIFT UP"))
-			table.insert(stage.Plates, plate(folder, Vector3.new(to.X - 7, to.Y, farZ + 3), 6, "HOLD: LIFT UP"))
+			table.insert(stage.Plates, plate(folder, Vector3.new(from.X - 7, from.Y, nearZ - 3), 6, "⬆️"))
+			table.insert(stage.Plates, plate(folder, Vector3.new(to.X - 7, to.Y, farZ + 3), 6, "⬆️"))
 		else
 			stage.Tiles = buildBridge(folder, from, to, color, s.Holes)
 			if s.Type == "Duo" then
-				local p = plate(folder, Vector3.new(from.X, from.Y, nearZ - 2), B.DuoRadius * 2, "👥 2 BUDDIES")
+				local p = plate(folder, Vector3.new(from.X, from.Y, nearZ - 2), B.DuoRadius * 2, "🧍🧍")
 				p.Duo = true
 				table.insert(stage.Plates, p)
-				table.insert(stage.Plates, plate(folder, Vector3.new(to.X + 4, to.Y, farZ), 6, "HOLD ME!"))
+				table.insert(stage.Plates, plate(folder, Vector3.new(to.X + 4, to.Y, farZ), 6, "⬇️"))
 			else
-				local label = s.Type == "Timed" and "⏱ STEP!" or (s.Type == "Moving" and "↔ HOLD ME!" or "HOLD ME!")
+				local label = Config.ButtonIcons[s.Type] or "⬇️"
 				local a = plate(folder, Vector3.new(from.X + 4, from.Y, nearZ), 6, label)
 				a.Moving = s.Type == "Moving"
 				table.insert(stage.Plates, a)
-				table.insert(stage.Plates, plate(folder, Vector3.new(to.X - 4, to.Y, farZ), 6, s.Type == "Timed" and "⏱ STEP!" or "HOLD ME!"))
+				table.insert(stage.Plates, plate(folder, Vector3.new(to.X - 4, to.Y, farZ), 6, s.Type == "Timed" and "⏱️" or "⬇️"))
 			end
 		end
 		tower.Stages[i] = stage
@@ -261,7 +261,7 @@ local function tick(now)
 				local active = count >= 1
 				if p.Duo then
 					active = count >= 2 or (solo and count >= 1)
-					p.Label.Text = active and "👥 GO GO GO!" or (count == 1 and "👥 1 more buddy!" or "👥 2 BUDDIES")
+					p.Label.Text = active and "✅🏃" or (count == 1 and "🧍➕❓" or "🧍🧍")
 				end
 				lightPlate(p, active and first or nil)
 				if active then
@@ -281,9 +281,9 @@ local function tick(now)
 				local left = stage.SolidUntil - now
 				for _, p in stage.Plates do
 					if (stage.Type == "Timed" or p.Duo) and left > 0 then
-						p.Label.Text = "⏱ " .. math.ceil(left)
+						p.Label.Text = "⏱️ " .. math.ceil(left)
 					elseif stage.Type == "Timed" then
-						p.Label.Text = "⏱ STEP!"
+						p.Label.Text = "⏱️"
 					end
 				end
 			elseif pressedAny then
@@ -355,7 +355,7 @@ function Tower.Travel(player, key)
 	character:PivotTo(CFrame.lookAt(TowerSpec.SpawnAt(key, 0), TowerSpec.SpawnAt(key, 1)))
 	notifyRun(player, run)
 	local first = def.Stages[1]
-	Remotes.Notify:FireClient(player, { Type = "Hint", Text = (def.Hints and def.Hints[1]) or Config.ButtonHelp[first.Type] })
+	Remotes.Notify:FireClient(player, { Type = "Hint", Text = (def.Hints and def.Hints[1]) or Config.ButtonHelp[first.Type], Picture = (def.Pictures and def.Pictures[1]) or Config.ButtonPictures[first.Type] })
 	run.Hinted[1] = true
 	return true
 end
@@ -398,7 +398,7 @@ local function reachCheckpoint(player, run, i)
 	local nextStage = def.Stages[i + 1]
 	if nextStage and not run.Hinted[i + 1] then
 		run.Hinted[i + 1] = true
-		Remotes.Notify:FireClient(player, { Type = "Hint", Text = (def.Hints and def.Hints[i + 1]) or Config.ButtonHelp[nextStage.Type] })
+		Remotes.Notify:FireClient(player, { Type = "Hint", Text = (def.Hints and def.Hints[i + 1]) or Config.ButtonHelp[nextStage.Type], Picture = (def.Pictures and def.Pictures[i + 1]) or Config.ButtonPictures[nextStage.Type] })
 	end
 	notifyRun(player, run)
 end
