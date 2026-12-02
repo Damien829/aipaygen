@@ -304,6 +304,47 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 end)
 
 -- Attacks + dodge -----------------------------------------------------------------------------------------
+-- Client-side prediction for our own attacks: the server still decides every hit, but our swing starts
+-- the instant the button is pressed instead of a network round trip later. It mirrors the server's checks
+-- (cooldown, busy, stamina) and its click-combo pick; if the server picks differently, its answer wins.
+local AnimPack = require(ReplicatedStorage.Shared.AnimPack)
+local predictBusyUntil = 0
+local predictLastLight = 0
+local predictCombo = 0
+local function predictAttack(character, kind)
+	local now = os.clock()
+	if kind == "Super" or now < predictBusyUntil or character:GetAttribute("CanMove") == false then
+		return
+	end
+	local cost = F.StaminaCost[kind] or 0
+	local stamina = character:GetAttribute("Stamina")
+	if match and stamina and cost > 0 and stamina < cost then
+		return
+	end
+	local key, move
+	local weaponKey = kind == "Light" and character:GetAttribute("Weapon")
+	local weapon = weaponKey and Config.Weapons[weaponKey]
+	if weapon then
+		key, move = weapon.Anim, weapon.Move
+	elseif kind == "Light" then
+		local style = AnimPack.Styles[character:GetAttribute("Style") or "Boxer"] or AnimPack.Styles.Boxer
+		if now - predictLastLight > 0.9 then
+			predictCombo = 0
+		end
+		predictLastLight = now
+		predictCombo = predictCombo % #style.Combo + 1
+		key, move = style.Combo[predictCombo], Config.Light
+	else
+		local partKey = character:GetAttribute(kind == "Heavy" and "Arms" or "Head")
+		local part = partKey and Config.Parts[partKey]
+		key, move = partKey, part and part.Move
+	end
+	if key and move then
+		predictBusyUntil = now + (move.Windup or 0) + 0.08
+		localAnim:Fire(character, "Attack:" .. key)
+	end
+end
+
 local function attack(kind)
 	local character = player.Character
 	if not character or os.clock() < stunUntil or parked then
@@ -316,6 +357,7 @@ local function attack(kind)
 	end
 	pendingAttack = nil
 	Remotes.Attack:FireServer(kind)
+	predictAttack(character, kind)
 	-- Heavy attacks lunge you forward a little, so they feel like real punches.
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart")

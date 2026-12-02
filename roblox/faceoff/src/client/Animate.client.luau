@@ -9,6 +9,7 @@
 -- posed while an attack plays, over Roblox's own walk animation.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -471,6 +472,14 @@ end)
 
 Remotes.Notify.OnClientEvent:Connect(function(msg)
 	if msg.Type == "Anim" then
+		-- Our own swing was already started the moment we pressed the button (see Control.client);
+		-- skip the server's echo of the same move so it doesn't restart.
+		local s = msg.Model == Players.LocalPlayer.Character and state[msg.Model]
+		local p = s and s.Predicted
+		if p and p.Key == msg.Anim and os.clock() - p.At < 0.6 then
+			s.Predicted = nil
+			return
+		end
 		play(msg.Model, msg.Anim)
 	elseif msg.Type == "Hit" then
 		-- Hitlag: the attacker's swing freezes on contact, then the victim reacts.
@@ -541,7 +550,11 @@ task.spawn(function()
 	end
 	cue.Event:Connect(function(model, key)
 		local s = info(model)
-		if key == "Flip" then
+		if string.sub(key, 1, 7) == "Attack:" then
+			local anim = string.sub(key, 8)
+			s.Predicted = { Key = anim, At = os.clock() }
+			play(model, anim)
+		elseif key == "Flip" then
 			if os.clock() - (s.FlipStart or 0) > 0.3 then
 				s.FlipStart = os.clock()
 			end

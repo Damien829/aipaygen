@@ -219,6 +219,7 @@ every offer, so you can publish before creating any of them. With none created, 
 - **Calmer camera:** it frames only the area around the stage, so a fighter launched toward the edge (or
   dropping in on a respawn) no longer drags it far out and back. Super close-ups ease in. One steady side view (no angle swings). It zooms only when the fight really spreads out, never
   pushes in on hits, and shakes with a short smooth wobble.
+- **Instant attacks:** your own swing animates the moment you press (client-side prediction that mirrors the server's cooldown, busy, stamina and combo rules). The server still decides every hit, and if it picks a different move, its answer wins.
 - **Smooth-play fixes (Dec 2026):** a fighter that lands while launched gets straight up (no sliding around on its side);
   bots no longer physically cartwheel and roll; nobody trips, ragdolls or climbs walls; fast-falling can't leave you stuck inside the floor; one-way platforms turn solid in time even at high fall speed; landings touch down without a bounce; a ledge grab pulls you up smoothly instead of teleporting; on touch sticks, only a clear push down (not a diagonal) drops through platforms or fast-falls; attacks get a small reach
   allowance for internet delay so hits that look like they land do land; no ad board floating over fights.
