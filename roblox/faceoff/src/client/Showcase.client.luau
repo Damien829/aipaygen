@@ -176,17 +176,14 @@ local function bigButton(textValue, color, size, position, anchor)
 end
 
 -- Left column: big menu buttons.
+-- One big MENU button (everything else lives inside it): a clear screen on phones too.
 local menuItems = {
-	{ "🧑  FIGHTERS", "Fighters" },
-	{ "📚  COLLECTION", "Collection" },
-	{ "🛒  SHOP", "Shop" },
-	{ "⭐  STAR ROAD", "StarRoad" },
-	{ "📜  QUESTS", "Quests" },
-	{ "🎡  DAILY SPIN", "Spin" },
+	{ "📋  MENU", "Menu" },
 }
 local menuButtons = {}
 for i, item in menuItems do
-	local b = bigButton(item[1], BG, UDim2.fromOffset(230, 54), UDim2.fromOffset(14, 190 + (i - 1) * 62))
+	local b = bigButton(item[1], Color3.fromRGB(60, 70, 110), UDim2.fromOffset(200, 64), UDim2.fromOffset(14, 62 + (i - 1) * 70))
+	b.TextSize = 26
 	b.BackgroundTransparency = 0.15
 	b.Activated:Connect(function()
 		if item[2] == "Spin" then

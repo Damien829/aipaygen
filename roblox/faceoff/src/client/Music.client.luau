@@ -90,8 +90,14 @@ local pad = Instance.new("UIPadding")
 pad.PaddingTop = UDim.new(0, 8)
 pad.PaddingBottom = UDim.new(0, 8)
 pad.Parent = button
+button.Visible = false -- (moved into MENU > Settings so the screen stays clear)
 button.Activated:Connect(function()
 	muted = not muted
+	button.Text = muted and "🔇" or "🔊"
+	refresh()
+end)
+player:GetAttributeChangedSignal("MusicMuted"):Connect(function()
+	muted = player:GetAttribute("MusicMuted") == true
 	button.Text = muted and "🔇" or "🔊"
 	refresh()
 end)

@@ -246,13 +246,26 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	setOpen(not open)
 end)
 RunService.Heartbeat:Connect(function()
-	local hide = busy()
-	if wheelButton.Visible == hide then
-		wheelButton.Visible = not hide
-		if hide then
+	-- The round button is gone (MENU > Emotes opens the wheel), so the screen stays clear.
+	if wheelButton.Visible then
+		wheelButton.Visible = false
+	end
+	if busy() and open then
+		setOpen(false)
+	end
+end)
+player:GetAttributeChangedSignal("OpenEmotes"):Connect(function()
+	if busy() then
+		return
+	end
+	wheel.Position = UDim2.fromScale(0.42, 0.55)
+	setOpen(true)
+	local mine = player:GetAttribute("OpenEmotes")
+	task.delay(8, function()
+		if player:GetAttribute("OpenEmotes") == mine then
 			setOpen(false)
 		end
-	end
+	end)
 end)
 
 -- Photo booth: frame a nice shot, count down, flash, and offer to save it (Roblox's own capture prompt).

@@ -230,7 +230,7 @@ end)
 local function visibility()
 	local character = player.Character
 	local fighting = character and character:GetAttribute("Fighting") == true
-	open.Visible = not fighting and not player:GetAttribute("IntroPlaying") and not player:GetAttribute("Showcase")
+	open.Visible = false -- (lives in MENU now: one less button on the screen)
 	if fighting then
 		panel.Visible = false
 	end
