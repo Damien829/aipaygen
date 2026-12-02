@@ -974,7 +974,7 @@ local menuButton = button("📋 MENU", Color3.fromRGB(60, 70, 110), UDim2.fromSc
 local menuDot = new("Frame", { Size = UDim2.fromOffset(20, 20), Position = UDim2.new(1, -14, 0, -6), BackgroundColor3 = RED, Visible = false, Parent = menuButton }, { corner(10), stroke(WHITE, 2) })
 local menuPanel = makePanel("Menu", "📋 MENU", Vector2.new(820, 560), Color3.fromRGB(150, 170, 255))
 local menuGrid = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = menuPanel.Body }, {
-	new("UIGridLayout", { CellSize = UDim2.new(0.25, -10, 0.5, -10), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+	new("UIGridLayout", { CellSize = UDim2.new(0.2, -10, 0.5, -10), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
 })
 local dots = {}
 local menuItems = {
@@ -985,6 +985,7 @@ local menuItems = {
 	{ "Story", "📖", "Story", PURPLE },
 	{ "StarRoad", "⭐", "Star Road", Color3.fromRGB(230, 180, 30) },
 	{ "Ranked", "🏆", "Ranked", Color3.fromRGB(230, 70, 90) },
+	{ "Controls", "🎮", "Controls", Color3.fromRGB(90, 120, 200) },
 	{ "Help", "❓", "Help & Tour", ACCENT },
 	{ "Daily", "📅", "Daily", Color3.fromRGB(255, 120, 60) }, -- hidden card: Daily pops up on its own
 }
@@ -1017,6 +1018,90 @@ task.spawn(function()
 		menuDot.Visible = any
 	end
 end)
+
+-- Controls: button size, see-through, move buttons (drag), reset. Saved to your profile.
+local HttpService = game:GetService("HttpService")
+local controlsPanel = makePanel("Controls", "🎮 CONTROLS", Vector2.new(640, 520), Color3.fromRGB(120, 150, 230))
+local function currentPrefs()
+	local raw = player:GetAttribute("ControlsDraft") or player:GetAttribute("Controls")
+	local ok, data = pcall(HttpService.JSONDecode, HttpService, raw or "{}")
+	data = ok and type(data) == "table" and data or {}
+	data.Size = data.Size or 1
+	data.Opacity = data.Opacity or 0.1
+	data.Offsets = data.Offsets or {}
+	return data
+end
+local function savePrefs(prefs)
+	player:SetAttribute("ControlsDraft", nil)
+	local encoded = HttpService:JSONEncode(prefs)
+	player:SetAttribute("Controls", encoded) -- show it right away
+	task.spawn(function()
+		pcall(Remotes.SetControls.InvokeServer, Remotes.SetControls, prefs)
+	end)
+end
+local function row(y, title, getText, minus, plus)
+	label({ Size = UDim2.new(0.5, 0, 0, 60), Position = UDim2.fromOffset(10, y), Text = title, TextSize = 26, TextXAlignment = Enum.TextXAlignment.Left, Parent = controlsPanel.Body })
+	local value = label({ Size = UDim2.fromOffset(110, 60), Position = UDim2.new(1, -200, 0, y), Text = getText(), TextSize = 26, Parent = controlsPanel.Body })
+	local m = button("−", GRAY, UDim2.fromOffset(70, 60), controlsPanel.Body, { Position = UDim2.new(1, -280, 0, y), TextSize = 34 })
+	local p = button("+", GREEN, UDim2.fromOffset(70, 60), controlsPanel.Body, { Position = UDim2.new(1, -80, 0, y), TextSize = 34 })
+	m.Activated:Connect(function()
+		minus()
+		value.Text = getText()
+	end)
+	p.Activated:Connect(function()
+		plus()
+		value.Text = getText()
+	end)
+	return value
+end
+local sizeValue = row(4, "Button size", function()
+	return math.floor(currentPrefs().Size * 100 + 0.5) .. "%"
+end, function()
+	local prefs = currentPrefs()
+	prefs.Size = math.max(0.7, prefs.Size - 0.1)
+	savePrefs(prefs)
+end, function()
+	local prefs = currentPrefs()
+	prefs.Size = math.min(1.5, prefs.Size + 0.1)
+	savePrefs(prefs)
+end)
+local opacityValue = row(76, "See-through", function()
+	return math.floor(currentPrefs().Opacity * 100 + 0.5) .. "%"
+end, function()
+	local prefs = currentPrefs()
+	prefs.Opacity = math.max(0, prefs.Opacity - 0.1)
+	savePrefs(prefs)
+end, function()
+	local prefs = currentPrefs()
+	prefs.Opacity = math.min(0.8, prefs.Opacity + 0.1)
+	savePrefs(prefs)
+end)
+local moveButton = button("✋ MOVE BUTTONS", ACCENT, UDim2.new(1, -20, 0, 64), controlsPanel.Body, { Position = UDim2.fromOffset(10, 156), TextSize = 24 })
+local resetButton = button("↺ RESET LAYOUT", GRAY, UDim2.new(1, -20, 0, 56), controlsPanel.Body, { Position = UDim2.fromOffset(10, 230), TextSize = 22 })
+label({ Size = UDim2.new(1, -20, 0, 60), Position = UDim2.fromOffset(10, 296), Text = "Hold the Heavy attack to charge a smash. Let go to swing!", TextSize = 20, TextWrapped = true, TextColor3 = GOLD, Parent = controlsPanel.Body })
+local doneMoving = button("✅ DONE", GREEN, UDim2.fromOffset(200, 64), gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), TextSize = 28, Visible = false, ZIndex = 30 })
+moveButton.Activated:Connect(function()
+	closePanels()
+	player:SetAttribute("EditControls", true)
+	doneMoving.Visible = true
+	toast("Drag the buttons where you like, then press DONE.")
+end)
+doneMoving.Activated:Connect(function()
+	player:SetAttribute("EditControls", false)
+	doneMoving.Visible = false
+	savePrefs(currentPrefs())
+	toast("Controls saved!")
+end)
+resetButton.Activated:Connect(function()
+	local prefs = currentPrefs()
+	prefs.Offsets = {}
+	savePrefs(prefs)
+	toast("Buttons are back in their spots.")
+end)
+controlsPanel.Refresh = function()
+	sizeValue.Text = math.floor(currentPrefs().Size * 100 + 0.5) .. "%"
+	opacityValue.Text = math.floor(currentPrefs().Opacity * 100 + 0.5) .. "%"
+end
 
 -- Shrink the tall menu and the wide Daily row on small (phone) screens so nothing is cut off.
 local menuScale = new("UIScale", { Parent = menu })

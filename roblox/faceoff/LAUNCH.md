@@ -161,6 +161,10 @@ character.
 | Rex | Green dino-bot | Brawler | Original junk-robot dinosaur. |
 | Mecha | Gold champion robot | Boxer | Keep it a robot (visible joints and visor), never a red-gold human armor suit. |
 
+| Grapple Fox | Orange and cream, fox mask, teal energy rope | Ninja | Signature: Energy Rope (pull). No webs, no red-and-blue suit. |
+| Zip | Teal and white, bolt-in-hexagon badge | Kickboxer | Signature: Lightning Dash (multi-hit rush). No red suit or lightning-bolt chest emblem. |
+| Snowdrift | White and lilac ice skater | Kung Fu | Signature: Ice Spike (freezing projectile). No ice-princess gown. |
+
 ### Ideas for future heroes (original)
 
 - **Volt Runner** (or rename Volt): teal and white speedster with a lightning-in-hexagon emblem.

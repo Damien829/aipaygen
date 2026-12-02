@@ -15,6 +15,8 @@ local player = Players.LocalPlayer
 local F = Config.Fight
 
 local match = nil -- current arena state from the server (nil in the lobby)
+local editing = false -- "Move buttons" mode (Menu > Controls)
+local startCharge -- hold-to-charge (defined with the input handlers)
 local stunUntil = 0
 local stunToken = nil
 local tumbleFacing = Vector3.new(1, 0, 0)
@@ -313,7 +315,7 @@ local predictLastLight = 0
 local predictCombo = 0
 local function predictAttack(character, kind)
 	local now = os.clock()
-	if kind == "Super" or now < predictBusyUntil or character:GetAttribute("CanMove") == false then
+	if kind == "Super" or now < predictBusyUntil or character:GetAttribute("CanMove") == false or (kind == "Special" and character:GetAttribute("SignatureAnim")) then
 		return
 	end
 	local cost = F.StaminaCost[kind] or 0
@@ -382,7 +384,7 @@ local function faceFoe(root, within)
 	return true
 end
 
-local function attack(kind)
+local function attack(kind, charge)
 	local character = player.Character
 	if not character or os.clock() < stunUntil or parked then
 		return
@@ -398,7 +400,7 @@ local function attack(kind)
 		return
 	end
 	pendingAttack = nil
-	Remotes.Attack:FireServer(kind)
+	Remotes.Attack:FireServer(kind, charge)
 	predictAttack(character, kind)
 	-- Heavy attacks lunge you forward a little, so they feel like real punches.
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -446,6 +448,33 @@ local function dodge()
 	end
 end
 
+-- Hold-to-charge smash: hold Heavy (E / K / right-click / Y / the touch button) to power it up for up to
+-- a second, release to swing. Up to +60% damage and extra launch. A quick tap is a normal heavy.
+local chargeStart = nil
+local CHARGE_TIME = 1
+startCharge = function()
+	if not match then
+		attack("Heavy")
+		return
+	end
+	chargeStart = os.clock()
+end
+local function releaseCharge()
+	if not chargeStart then
+		return
+	end
+	local held = os.clock() - chargeStart
+	chargeStart = nil
+	local charge = math.clamp((held - 0.15) / (CHARGE_TIME - 0.15), 0, 1)
+	attack("Heavy", charge > 0 and charge or nil)
+end
+UserInputService.InputEnded:Connect(function(input)
+	local key = input.KeyCode
+	if key == Enum.KeyCode.E or key == Enum.KeyCode.K or key == Enum.KeyCode.ButtonY or input.UserInputType == Enum.UserInputType.MouseButton2 then
+		releaseCharge()
+	end
+end)
+
 UserInputService.InputBegan:Connect(function(input, processed)
 	if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
 		freshJumpPress = true
@@ -460,7 +489,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if t == Enum.UserInputType.MouseButton1 or key == Enum.KeyCode.ButtonX or (key == Enum.KeyCode.J and match) then
 		attack("Light")
 	elseif key == Enum.KeyCode.E or key == Enum.KeyCode.K or key == Enum.KeyCode.ButtonY or (t == Enum.UserInputType.MouseButton2 and match) then
-		attack("Heavy")
+		startCharge() -- hold to charge a smash, release to swing (a tap is a normal heavy)
 	elseif key == Enum.KeyCode.Q or key == Enum.KeyCode.L or key == Enum.KeyCode.ButtonB then
 		attack("Special")
 	elseif key == Enum.KeyCode.F or key == Enum.KeyCode.LeftShift or key == Enum.KeyCode.ButtonR1 or key == Enum.KeyCode.ButtonL2 then
@@ -1164,8 +1193,22 @@ for _, spec in ACTIONS do
 				touchJumpHeld = false
 			end
 		end)
+	elseif spec.Kind == "Heavy" then
+		b.InputBegan:Connect(function(input)
+			if (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) and not editing then
+				startCharge()
+			end
+		end)
+		b.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				releaseCharge()
+			end
+		end)
 	else
 		b.Activated:Connect(function()
+			if editing then
+				return
+			end
 			if spec.Kind == "Dodge" then
 				dodge()
 			else
@@ -1173,8 +1216,59 @@ for _, spec in ACTIONS do
 			end
 		end)
 	end
-	buttons[spec.Kind] = { Button = b, Icon = icon, Name = name, Shade = shade, Total = 1 }
+	buttons[spec.Kind] = { Button = b, Icon = icon, Name = name, Shade = shade, Total = 1, Home = spec.Pos, Size = spec.Size }
 end
+
+-- Your control settings (Menu > Controls), saved to your profile: button size, how see-through they are,
+-- and where each button sits (drag them in "Move buttons" mode).
+local HttpService = game:GetService("HttpService")
+local prefs = { Size = 1, Opacity = 0.1, Offsets = {} }
+local function applyPrefs()
+	local raw = player:GetAttribute("Controls")
+	if type(raw) == "string" then
+		local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
+		if ok and type(data) == "table" then
+			prefs = data
+			prefs.Offsets = prefs.Offsets or {}
+		end
+	end
+	for kind, info in buttons do
+		local off = prefs.Offsets[kind]
+		local home = info.Home
+		info.Button.Position = off and UDim2.fromOffset(home.X.Offset + off[1], home.Y.Offset + off[2]) or home
+		info.Button.BackgroundTransparency = math.clamp(prefs.Opacity or 0.1, 0, 0.8)
+	end
+	barScale:SetAttribute("Pref", math.clamp(prefs.Size or 1, 0.7, 1.5))
+end
+player:GetAttributeChangedSignal("Controls"):Connect(applyPrefs)
+task.defer(applyPrefs)
+
+-- "Move buttons" mode: the bar shows (even in the lobby) and you drag each button where you like.
+local dragging = nil -- { Kind, StartInput, StartOffset }
+for kind, info in buttons do
+	info.Button.InputBegan:Connect(function(input)
+		if editing and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+			local off = prefs.Offsets[kind] or { 0, 0 }
+			dragging = { Kind = kind, Start = Vector2.new(input.Position.X, input.Position.Y), Off = off }
+		end
+	end)
+end
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
+		local scale = barScale.Scale > 0 and barScale.Scale or 1
+		local delta = (Vector2.new(input.Position.X, input.Position.Y) - dragging.Start) / scale
+		local info = buttons[dragging.Kind]
+		local off = { math.floor(dragging.Off[1] + delta.X), math.floor(dragging.Off[2] + delta.Y) }
+		prefs.Offsets[dragging.Kind] = off
+		info.Button.Position = UDim2.fromOffset(info.Home.X.Offset + off[1], info.Home.Y.Offset + off[2])
+	end
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+		dragging = nil
+		player:SetAttribute("ControlsDraft", HttpService:JSONEncode(prefs)) -- the Controls panel saves it
+	end
+end)
 
 -- Names and icons follow your equipped parts.
 local function refreshLabels()
@@ -1224,17 +1318,30 @@ local function fitBar()
 	local camera = Workspace.CurrentCamera
 	if camera then
 		-- Phones get a slightly smaller cluster; tablets and PCs full size.
-		barScale.Scale = math.clamp(camera.ViewportSize.Y / 700, 0.72, 1.1)
+		barScale.Scale = math.clamp(camera.ViewportSize.Y / 700, 0.72, 1.1) * (barScale:GetAttribute("Pref") or 1)
 	end
 end
 fitBar()
+barScale:GetAttributeChangedSignal("Pref"):Connect(fitBar) -- control size setting
 if Workspace.CurrentCamera then
 	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitBar)
 end
 
 local labelClock = 0
 RunService.Heartbeat:Connect(function(dt)
-	bar.Visible = match ~= nil and not player:GetAttribute("PanelOpen") -- fight buttons only in fights (a clean lobby)
+	editing = player:GetAttribute("EditControls") == true
+	bar.Visible = editing or (match ~= nil and not player:GetAttribute("PanelOpen")) -- fight buttons only in fights (a clean lobby)
+	-- Charging a smash: the Heavy button swells and glows gold until you let go.
+	local heavy = buttons.Heavy and buttons.Heavy.Button
+	if heavy then
+		local k = chargeStart and math.clamp((os.clock() - chargeStart) / CHARGE_TIME, 0, 1) or 0
+		local st = heavy:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Color = k > 0 and Color3.fromRGB(255, 220, 60) or Color3.new(1, 1, 1)
+			st.Thickness = 3 + 5 * k
+		end
+		heavy.Size = UDim2.fromOffset(buttons.Heavy.Size * (1 + 0.25 * k), buttons.Heavy.Size * (1 + 0.25 * k))
+	end
 	if touch then
 		-- In fights our Jump button (in the action bar); in the lobby Roblox's own (our bar is hidden there).
 		local jump = defaultJumpButton()

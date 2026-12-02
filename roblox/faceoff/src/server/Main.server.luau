@@ -108,6 +108,25 @@ Remotes.ClaimWeekly.OnServerInvoke = guarded(Profile.ClaimWeekly)
 Remotes.SetTitle.OnServerInvoke = guarded(Profile.SetTitle)
 Remotes.SetStyle.OnServerInvoke = guarded(Profile.SetStyle)
 Remotes.SetCharacter.OnServerInvoke = guarded(Profile.SetCharacter)
+-- Control settings: only known buttons, small numbers; saved with the profile.
+local CONTROL_KINDS = { Light = true, Heavy = true, Special = true, Jump = true, Dodge = true, Super = true }
+Remotes.SetControls.OnServerInvoke = guarded(function(player, prefs)
+	local data = DataService.Get(player)
+	if not data or type(prefs) ~= "table" then
+		return false
+	end
+	local clean = { Size = math.clamp(tonumber(prefs.Size) or 1, 0.7, 1.5), Opacity = math.clamp(tonumber(prefs.Opacity) or 0.1, 0, 0.8), Offsets = {} }
+	if type(prefs.Offsets) == "table" then
+		for kind, off in prefs.Offsets do
+			if CONTROL_KINDS[kind] and type(off) == "table" and tonumber(off[1]) and tonumber(off[2]) then
+				clean.Offsets[kind] = { math.clamp(math.floor(off[1]), -600, 600), math.clamp(math.floor(off[2]), -600, 600) }
+			end
+		end
+	end
+	data.Controls = clean
+	player:SetAttribute("Controls", game:GetService("HttpService"):JSONEncode(clean))
+	return true
+end)
 -- The client asks for its state once its UI is ready (the join-time push can arrive too early).
 Remotes.RequestState.OnServerEvent:Connect(function(player, what)
 	if not Guard.Allow(player, "RequestState") then
@@ -153,9 +172,13 @@ local function onCharacter(player, character)
 	if not data then
 		return
 	end
-	Combat.Register(character, { Player = player, Name = player.DisplayName, Loadout = data.Loadout })
+	local rec = Combat.Register(character, { Player = player, Name = player.DisplayName, Loadout = data.Loadout })
 	-- Playing as a character (not your own avatar): respawn once in that character's body.
 	local look = Config.Characters[data.Character]
+	if rec and look and look.Signature then
+		rec.Signature = look.Signature -- heroes bring their own signature special
+		character:SetAttribute("SignatureAnim", look.Signature.Anim)
+	end
 	if look and look.Kit then
 		if player:GetAttribute("LookPending") ~= data.Character then
 			-- This body is the player's own avatar: respawn in the character's body instead.

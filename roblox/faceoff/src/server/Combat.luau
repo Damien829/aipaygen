@@ -439,7 +439,8 @@ end
 -- opts: Damage, Speed (fixed launch speed), Angle
 function Combat.Hit(attacker, target, move, dir, opts)
 	opts = opts or {}
-	local amount = opts.Damage or move.Damage
+	local charged = attacker.ChargeMult and (attacker.ChargeUntil or 0) > now() and attacker.ChargeMult or 1
+	local amount = (opts.Damage or move.Damage) * charged
 	setDamage(target, target.Damage + amount)
 	if Combat.Hooks.OnDamage then
 		Combat.Hooks.OnDamage(attacker, target, amount)
@@ -451,7 +452,7 @@ function Combat.Hit(attacker, target, move, dir, opts)
 		addSuper(target, amount * F.SuperGainTake)
 	end
 
-	local speed = opts.Speed or (move.Base + move.Growth * target.Damage) * weight(target)
+	local speed = (opts.Speed or (move.Base + move.Growth * target.Damage) * weight(target)) * math.sqrt(charged)
 	local angle = math.rad(opts.Angle or move.Angle or 30)
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	if flat.Magnitude < 0.01 then
@@ -679,11 +680,12 @@ function Combat.Attack(rec, kind)
 			return false
 		end
 		local part = Config.Parts[rec.Loadout.Head]
-		if not part then
+		local sigMove = rec.Signature and rec.Signature.Move
+		if not part and not sigMove then
 			return false
 		end
 		super = true
-		move = table.clone(part.Move)
+		move = table.clone(sigMove or part.Move) -- heroes power their Super with their signature move
 		move.Damage = math.floor(move.Damage * F.SuperDamage + 0.5)
 		if move.Base then
 			move.Base *= F.SuperKnockback
@@ -711,7 +713,7 @@ function Combat.Attack(rec, kind)
 		move = part and part.Move
 	elseif kind == "Special" then
 		local part = Config.Parts[rec.Loadout.Head]
-		move = part and part.Move
+		move = rec.Signature and rec.Signature.Move or (part and part.Move)
 	end
 	if not move or (not super and (rec.Cool[kind] or 0) > t) then
 		return false
@@ -733,6 +735,9 @@ function Combat.Attack(rec, kind)
 		Remotes.Notify:FireClient(rec.Player, { Type = "Cooldown", Kind = kind, Seconds = move.Cooldown })
 	end
 	local animKey = kind == "Light" and "Light" or (kind == "Heavy" and rec.Loadout.Arms or rec.Loadout.Head)
+	if (kind == "Special" or kind == "Super") and rec.Signature then
+		animKey = rec.Signature.Anim
+	end
 	local weapon = kind == "Light" and rec.Weapon and Config.Weapons[rec.Weapon]
 	if weapon then
 		animKey = weapon.Anim
@@ -877,9 +882,17 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 
-Remotes.Attack.OnServerEvent:Connect(function(player, kind)
+Remotes.Attack.OnServerEvent:Connect(function(player, kind, charge)
 	if not Guard.Allow(player, "Attack") then
 		return -- far faster than any real player can click: ignore
+	end
+	if kind == "Heavy" and type(charge) == "number" and charge == charge then
+		-- Hold-to-charge smash: up to +60% damage and a harder launch (the client can't send more).
+		local rec = Combat.ForPlayer(player)
+		if rec then
+			rec.ChargeMult = 1 + math.clamp(charge, 0, 1) * 0.6
+			rec.ChargeUntil = now() + 0.9
+		end
 	end
 	if kind == "Light" or kind == "Heavy" or kind == "Special" or kind == "Super" then
 		Combat.Attack(Combat.ForPlayer(player), kind)
