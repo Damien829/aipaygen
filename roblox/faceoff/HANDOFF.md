@@ -217,8 +217,11 @@ every offer, so you can publish before creating any of them. With none created, 
 - **Moving platforms:** on every map, the middle/top platform glides side to side and the side platforms bob up and
   down. You ride them, and bots stand on them too. They're timed by the server clock, so everyone sees the same thing.
 - **Calmer camera:** it frames only the area around the stage, so a fighter launched toward the edge (or
-  dropping in on a respawn) no longer drags it far out and back. Super close-ups ease in. Smaller angle changes every 14 seconds. It zooms only when the fight really spreads out, pushes
-  in only on huge hits (at most every 1.5 seconds), and shakes about half as much.
+  dropping in on a respawn) no longer drags it far out and back. Super close-ups ease in. One steady side view (no angle swings). It zooms only when the fight really spreads out, never
+  pushes in on hits, and shakes with a short smooth wobble.
+- **Smooth-play fixes (Dec 2026):** a fighter that lands while launched gets straight up (no sliding around on its side);
+  bots no longer physically cartwheel and roll; nobody trips, ragdolls or climbs walls; attacks get a small reach
+  allowance for internet delay so hits that look like they land do land; no ad board floating over fights.
 
 ## Music
 - A calm playlist plays in the lobby and an energetic one in fights, crossfading between them. The tracks come from
