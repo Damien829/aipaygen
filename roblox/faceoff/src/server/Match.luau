@@ -21,7 +21,11 @@ local F = Config.Fight
 
 local Match = {}
 
-local MODES = { Ranked = { Max = 2, Title = "1v1 RANKED" }, FFA = { Max = F.FFAMax, Title = "FREE-FOR-ALL" } }
+local MODES = {
+	Ranked = { Max = 2, Title = "1v1 RANKED" },
+	FFA = { Max = F.FFAMax, Title = "FREE-FOR-ALL" },
+	Raid = { Max = Config.Raid.MaxPlayers, Title = "👹 BOSS RAID (co-op)" },
+}
 local CHALLENGE_SECONDS = 20 -- how long a challenge waits for an answer
 local challenges = {} -- [target Player] = { From = Player, At = os.clock() }
 local challengeWait = {} -- [sender Player] = { [target Player] = os.clock() before which they can't challenge again }
@@ -53,7 +57,7 @@ local function bothReady(a, b)
 	return ra ~= nil and rb ~= nil and Combat.Alive(ra) and Combat.Alive(rb)
 end
 
-local queues = { Ranked = {}, FFA = {} }
+local queues = { Ranked = {}, FFA = {}, Raid = {} }
 local joinedAt = {} -- [Player] = os.clock()
 local queueOf = {} -- [Player] = mode
 local ffaReadyAt = nil -- when the FFA queue reached 2 players
@@ -243,6 +247,7 @@ local function award(ctx, entry)
 		Bots = ctx.HasBots,
 		Private = ctx.Mode == "Private",
 		Friend = entry.WithFriend == true,
+		Mode = ctx.Mode,
 	})
 	if summary then
 		Remotes.Notify:FireClient(player, {
@@ -264,6 +269,7 @@ local function award(ctx, entry)
 			Private = ctx.Mode == "Private",
 			FriendBonus = summary.FriendBonus,
 			Rookie = summary.Rookie,
+			Featured = summary.Featured,
 			Before = summary.Before,
 			After = summary.After,
 			Ticks = summary.Ticks,
@@ -573,11 +579,32 @@ local function tick()
 		start("FFA", { ffa[1] }, testBots and math.clamp(testBots, 1, F.FFAMax - 1) or 2)
 	end
 
+	-- Boss Raid: co-op, no bots. Starts when 4 are in, or WaitSeconds after the first one joined.
+	local raid = queues.Raid
+	if #raid >= 1 and Match.StartRaid then
+		if #raid >= Config.Raid.MaxPlayers or t - joinedAt[raid[1]] >= Config.Raid.WaitSeconds then
+			local group = {}
+			for i = 1, math.min(#raid, Config.Raid.MaxPlayers) do
+				group[i] = raid[i]
+			end
+			for _, player in group do
+				leaveQueue(player) -- (tells the client the queue is over)
+			end
+			if not Match.StartRaid(group) then
+				for _, player in group do
+					Profile.SetActivity(player, nil)
+				end
+			end
+		end
+	end
+
 	-- Pad signs
 	for key, pad in pads do
 		local q = queues[key]
 		local text = MODES[key].Title .. "\n" .. #q .. "/" .. MODES[key].Max .. " waiting"
-		if #q == 1 then
+		if key == "Raid" and #q >= 1 then
+			text ..= "\nStarts in " .. math.max(0, math.ceil(Config.Raid.WaitSeconds - (t - joinedAt[q[1]]))) .. "s"
+		elseif #q == 1 then
 			local left = math.max(0, math.ceil(F.BotFillSeconds - (t - joinedAt[q[1]])))
 			text ..= "\nBot joins in " .. left .. "s"
 		elseif key == "FFA" and ffaReadyAt then
@@ -638,7 +665,7 @@ function Match.Init(info)
 		if not character then
 			return
 		end
-		if mode == "Ranked" or mode == "FFA" then
+		if (mode == "Ranked" or mode == "FFA" or mode == "Raid") and pads[mode] then
 			local pad = pads[mode].Part
 			character:PivotTo(CFrame.new(pad.Position + Vector3.new(rng:NextNumber(-3, 3), 4, rng:NextNumber(-3, 3))))
 		elseif mode == "Training" then

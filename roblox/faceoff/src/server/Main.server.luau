@@ -36,6 +36,8 @@ require(script.Parent.Club).Build(workspace:FindFirstChild("Lobby"), Match.LiveF
 require(script.Parent.LavaRoom).Build(workspace:FindFirstChild("Lobby")) -- "Floor is Lava" parkour mini-game
 require(script.Parent.Visuals).TrimShadows(workspace:FindFirstChild("Lobby")) -- fewer shadow draw calls (iPad)
 Story.Init()
+local Raid = require(script.Parent.Raid)
+Raid.Init()
 
 -- 3D previews for the character-select screen
 task.spawn(function()
@@ -63,6 +65,7 @@ Combat.Hooks.OnDamage = function(attacker, target, amount)
 		end
 		Tutorial.OnDamage(attacker, target)
 	end
+	Raid.OnDamage(attacker, target, amount)
 end
 Combat.Hooks.OnSuper = function(rec, moveName)
 	Analytics.SuperUsed(rec.Player, moveName)

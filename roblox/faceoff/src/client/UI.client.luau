@@ -1175,7 +1175,7 @@ end
 
 local fightButton = button("⚔️ FIGHT!", RED, UDim2.fromOffset(210, 62), gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), TextSize = 28 })
 -- PLAY screen: fighting-game style mode cards ---------------------------------------------------------------
-local playPanel = makePanel("Play", "▶ PLAY", Vector2.new(1200, 470), Color3.fromRGB(255, 90, 120))
+local playPanel = makePanel("Play", "▶ PLAY", Vector2.new(1440, 470), Color3.fromRGB(255, 90, 120))
 local playRow = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = playPanel.Body }, {
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
 })
@@ -1213,13 +1213,16 @@ end)
 modeInfo.FFA = modeCard(2, "💥", "QUICK MATCH", "Free-for-all, up to 4 fighters. Last one standing wins.", Color3.fromRGB(70, 140, 255), Color3.fromRGB(20, 40, 100), function()
 	Remotes.Queue:FireServer("FFA")
 end)
-modeInfo.Story = modeCard(3, "📖", "STORY", "Dr. Junk stole every part in Mix City. Beat his bosses.", Color3.fromRGB(160, 90, 255), Color3.fromRGB(50, 20, 100), function()
+modeInfo.Modes = modeCard(3, "🎲", "MODES", "Boss Raid and more. One mode is featured each week for bonus XP.", Color3.fromRGB(255, 120, 40), Color3.fromRGB(110, 30, 10), function()
+	openPanel("Modes")
+end)
+modeInfo.Story = modeCard(4, "📖", "STORY", "Dr. Junk stole every part in Mix City. Beat his bosses.", Color3.fromRGB(160, 90, 255), Color3.fromRGB(50, 20, 100), function()
 	openPanel("Story")
 end)
-modeInfo.Friends = modeCard(5, "👥", "FRIENDS", "Invite friends, or challenge anyone here to a private 1v1.", Color3.fromRGB(255, 160, 60), Color3.fromRGB(110, 50, 10), function()
+modeInfo.Friends = modeCard(6, "👥", "FRIENDS", "Invite friends, or challenge anyone here to a private 1v1.", Color3.fromRGB(255, 160, 60), Color3.fromRGB(110, 50, 10), function()
 	openPanel("Friends")
 end)
-modeInfo.Training = modeCard(4, "🎯", "TRAINING", "Practice combos on dummies and watch the live sparring ring.", Color3.fromRGB(60, 190, 150), Color3.fromRGB(15, 70, 60), function()
+modeInfo.Training = modeCard(5, "🎯", "TRAINING", "Practice combos on dummies and watch the live sparring ring.", Color3.fromRGB(60, 190, 150), Color3.fromRGB(15, 70, 60), function()
 	Remotes.Queue:FireServer("Training")
 end)
 playPanel.Refresh = function()
@@ -1229,8 +1232,60 @@ playPanel.Refresh = function()
 	modeInfo.Story.Text = "Chapter " .. math.min(state.StoryCleared + 1, #Config.Chapters) .. " of " .. #Config.Chapters
 	modeInfo.Training.Text = "No pressure, no lives lost"
 	modeInfo.Friends.Text = #Players:GetPlayers() - 1 .. " other players here"
+	modeInfo.Modes.Text = state.Featured == "Raid" and "⭐ Boss Raid: +25% XP" or "👹 Boss Raid is live!"
+	if state.Featured == "Ranked" or state.Featured == "FFA" then
+		modeInfo[state.Featured].Text = "⭐ FEATURED: +25% XP"
+	end
 	local vp = Workspace.CurrentCamera.ViewportSize
-	playRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 1200) - 40) / 1160, 0.4, 1)
+	playRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 1440) - 40) / 1400, 0.4, 1)
+end
+
+-- Modes: the rotating modes, each a big card. One mode is "featured" each week (+25% Star XP),
+-- a real calendar rotation that is the same for everyone.
+local modesPanel = makePanel("Modes", "🎲 MODES", Vector2.new(900, 470), Color3.fromRGB(255, 120, 40))
+local modesHeader = label({ Size = UDim2.new(1, 0, 0, 26), Text = "", TextSize = 18, TextColor3 = GOLD, Parent = modesPanel.Body })
+local modesRow = new("Frame", { Size = UDim2.new(1, 0, 1, -34), Position = UDim2.fromOffset(0, 34), BackgroundTransparency = 1, Parent = modesPanel.Body }, {
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+new("UIScale", { Parent = modesRow })
+local modeTiles = {}
+local function modeTile(key, order, icon, title, subtitle, top, bottom, fn)
+	local c = new("TextButton", {
+		Size = UDim2.fromOffset(260, 340),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		AutoButtonColor = true,
+		Text = "",
+		LayoutOrder = order,
+		Parent = modesRow,
+	}, { corner(14), stroke(top:Lerp(Color3.new(1, 1, 1), 0.3), 1.5), new("UIGradient", { Rotation = 90, Color = ColorSequence.new(top, bottom) }) })
+	label({ Size = UDim2.new(1, 0, 0, 100), Position = UDim2.fromOffset(0, 16), Text = icon, TextSize = 80, Parent = c })
+	label({ Size = UDim2.new(1, -20, 0, 34), Position = UDim2.fromOffset(10, 122), Text = title, TextSize = 28, Font = Enum.Font.GothamBlack, Parent = c })
+	label({ Size = UDim2.new(1, -24, 0, 80), Position = UDim2.fromOffset(12, 160), Text = subtitle, TextSize = 15, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = Color3.fromRGB(235, 235, 245), Parent = c })
+	local badge = label({ Size = UDim2.new(1, -24, 0, 24), Position = UDim2.new(0, 12, 1, -84), Text = "", TextSize = 16, TextColor3 = GOLD, Parent = c })
+	local go = new("Frame", { Size = UDim2.new(1, -24, 0, 44), Position = UDim2.new(0, 12, 1, -56), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55, Parent = c }, { corner(10) })
+	label({ Size = UDim2.fromScale(1, 1), Text = "PLAY ▶", TextSize = 20, Font = Enum.Font.GothamBlack, Parent = go })
+	c.Activated:Connect(function()
+		closePanels()
+		sound(1.3, 0.4)
+		fn()
+	end)
+	modeTiles[key] = badge
+end
+modeTile("Raid", 1, "👹", "BOSS RAID", "Team up (1-4 players) against Mega Clank: a giant boss with a health bar and 3 phases.", Color3.fromRGB(230, 80, 40), Color3.fromRGB(90, 20, 10), function()
+	Remotes.Queue:FireServer("Raid")
+end)
+modesPanel.Refresh = function()
+	local featured = state.Featured
+	local names = { Raid = "Boss Raid", FFA = "Quick Match", Ranked = "Ranked" }
+	modesHeader.Text = "⭐ Featured this week: " .. (names[featured] or "?") .. " (+25% Star XP) · changes every Monday"
+	for key, badge in modeTiles do
+		badge.Text = key == featured and "⭐ FEATURED: +25% XP" or ""
+	end
+	if modeTiles.Raid.Text == "" then
+		modeTiles.Raid.Text = "🏆 Boss trophies: " .. (state.BossWins or 0)
+	end
+	local vp = Workspace.CurrentCamera.ViewportSize
+	modesRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 900) - 40) / 860, 0.5, 1)
 end
 fightButton.Text = "▶ PLAY"
 fightButton.Activated:Connect(function()
@@ -1534,7 +1589,10 @@ local function showResults(msg)
 			table.insert(lines, "Tip: try a different part combo in the Build menu.")
 		end
 	else
-		if msg.Won then
+		if msg.Raid then
+			resTitle.Text = msg.Won and "BOSS DEFEATED!" or "THE BOSS WON"
+			resTitle.TextColor3 = msg.Won and GOLD or RED
+		elseif msg.Won then
 			resTitle.Text = "VICTORY!"
 			resTitle.TextColor3 = GOLD
 		elseif msg.Of > 2 then
@@ -1544,8 +1602,15 @@ local function showResults(msg)
 			resTitle.Text = "DEFEAT"
 			resTitle.TextColor3 = RED
 		end
-		resSub.Text = msg.Private and "Friendly challenge · 60% rewards, no trophies"
+		resSub.Text = msg.Raid and ("👹 Boss Raid · " .. msg.Of .. (msg.Of == 1 and " hero" or " heroes") .. " · you hit for " .. (msg.BossDamage or 0))
+			or msg.Private and "Friendly challenge · 60% rewards, no trophies"
 			or ((msg.Ranked and "1v1 Ranked" or "Casual") .. (msg.RankedBot and " · vs a ranked bot (half trophies)" or (msg.Bots and " · vs bots (60% rewards, no trophies)" or "")))
+		if msg.Raid and msg.Won then
+			table.insert(lines, "<font color='#FFD23C'>🏆 Boss trophies: " .. (msg.BossWins or 1) .. "</font>")
+		end
+		if msg.Featured then
+			table.insert(lines, "<font color='#FFD23C'>⭐ Featured mode: +25% Star XP</font>")
+		end
 		if msg.Rookie then
 			table.insert(lines, "<font color='#8CF0FF'>🐣 ROOKIE BONUS: 2x Star XP (match " .. msg.Rookie.Match .. " of " .. msg.Rookie.Of .. ")</font>")
 		end
@@ -1579,7 +1644,7 @@ local function showResults(msg)
 				invoke(Remotes.StartStory, nextChapter)
 			end
 		end
-	elseif msg.Mode == "Ranked" or msg.Mode == "FFA" then
+	elseif msg.Mode == "Ranked" or msg.Mode == "FFA" or msg.Mode == "Raid" then
 		resAgain.Text = "▶ PLAY AGAIN"
 		local mode = msg.Mode
 		againAction = function()
@@ -1954,7 +2019,8 @@ RunService.RenderStepped:Connect(function()
 		end
 	end
 	if queueMode then
-		queueText.Text = "In " .. (queueMode == "Ranked" and "1v1 Ranked" or "Free-for-All") .. " queue · " .. Format.Time(serverNow() - queueSince)
+		local modeNames = { Ranked = "1v1 Ranked", FFA = "Free-for-All", Raid = "Boss Raid" }
+		queueText.Text = "In " .. (modeNames[queueMode] or "a") .. " queue · " .. Format.Time(serverNow() - queueSince)
 	end
 end)
 
