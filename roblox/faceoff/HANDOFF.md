@@ -170,6 +170,22 @@ and press **Ctrl+C**.
 
 ---
 
+## How to read your retention
+Open **Creator Hub > your game (SMASH) > Analytics**. Charts fill in about a day after people play.
+- **Retention** page: **D1** = % of new players who come back the next day, **D7** = after a week.
+  For a kids' fighting game, D1 around 20-30% is healthy; D7 around 5-10%.
+- **Funnels > Onboarding**: each new player's first steps, in order:
+  joined, first fight, first hit, first match finished, first win, first coin purchase, then the
+  retention milestones: **level 2, level 5, level 10, first unlock, joined a party, came back the next day**.
+  Look for the biggest drop between two steps: that is the part to make easier or more fun.
+- **Funnels > MatchFlow**: queued, fight started, first hit, match finished. Split by **Mode** to see
+  which modes people pick (Boss Raid, Chaos, King of the Hill, 2v2, Quick Match, Ranked) and finish.
+- **Custom events > MatchOutcome**: wins and losses by mode and map (are some maps or modes too hard?).
+- **Economy**: coins earned (sources) and spent (sinks). If coins pile up with nothing to buy, add things
+  to earn; if players run dry, raise match rewards.
+- **Engagement**: session length and sessions per day. The daily spin, daily reward and weekly
+  challenges are there to raise sessions per day.
+
 ## Things to create on the Creator Dashboard
 **Done (Dec 2026):** all 11 items below are created, on sale at these prices (managed pricing off), with icons, and their Ids are in `Config.luau`. The art and the scripts that make it are in `store/`.
 

@@ -69,6 +69,10 @@ Goal: every session ends with a reason to come back. Honest-for-kids rules still
 no fake timers or fake scarcity, real weekly rotations only, and the free daily spin shows its odds and is never sold.
 "Level" = Star Road tier (one progression, no second XP bar).
 
+**Status: all 7 steps built, tested in Studio and merged (Dec 2026).** Notes: Chaos FFA is capped at 6 fighters
+(the arenas have 6 spawn points). The party flow needs a real 2-player check after publishing (Studio tests here
+run one player); the solo parts (party bar, invite pop-up, 2v2 with bots) were checked.
+
 Build order (each step tested in Studio, then merged on its own):
 1. **Next goal, always on screen.** One big goal card in the lobby (top center, under coins) and on the results
    screen. The server picks the single closest goal: first win, quest almost done, next level reward, a fighter you

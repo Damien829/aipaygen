@@ -38,8 +38,36 @@ function Analytics.CoinsSpent(player, amount, balance, kind, sku)
 end
 
 -- Onboarding funnel (first time each step happens for a player) ------------------------------------
-Analytics.Steps = { Joined = 1, FirstFight = 2, FirstHit = 3, FirstMatchDone = 4, FirstWin = 5, FirstPurchase = 6 }
-local STEP_NAMES = { "Joined", "First fight started", "First hit landed", "First match finished", "First win", "First coin purchase" }
+-- Steps 7-12 are the retention milestones (level 2/5/10, first unlock, party, next-day return).
+-- "Mode picked" is already in MatchFlow (step 1 carries "Mode - <mode>") and MatchOutcome.
+Analytics.Steps = {
+	Joined = 1,
+	FirstFight = 2,
+	FirstHit = 3,
+	FirstMatchDone = 4,
+	FirstWin = 5,
+	FirstPurchase = 6,
+	Level2 = 7,
+	Level5 = 8,
+	Level10 = 9,
+	FirstUnlock = 10,
+	PartyFormed = 11,
+	CameBackNextDay = 12,
+}
+local STEP_NAMES = {
+	"Joined",
+	"First fight started",
+	"First hit landed",
+	"First match finished",
+	"First win",
+	"First coin purchase",
+	"Reached level 2",
+	"Reached level 5",
+	"Reached level 10",
+	"First unlock - fighter skin or trail", -- (no commas or quotes: Roblox rejects them)
+	"Joined a party",
+	"Came back the next day",
+}
 local onboarded = {} -- [player] = { [step] = true } (avoids resending the same step this session)
 
 function Analytics.Onboarding(player, step)

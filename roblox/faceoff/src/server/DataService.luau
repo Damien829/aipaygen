@@ -67,6 +67,7 @@ local DEFAULT = {
 	KOEffect = "Confetti", -- equipped KO effect (Config.KOEffects)
 	LastSpin = 0, -- os.time() of the last free daily spin
 	LastWeekSeen = 0, -- the week number of the last visit (shows the "new week" banner)
+	FirstSeen = 0, -- os.time() of the very first visit (for the "came back the next day" analytics step)
 	PartyQuest = { Day = 0, Count = 0, Paid = false }, -- daily "play 2 matches with your party" bonus
 	LastSave = 0,
 	LastDaily = 0,
