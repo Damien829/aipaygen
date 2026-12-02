@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "aipaygen": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://mcp.aipaygen.com/mcp", "--header", "Authorization:${AIPAYGEN_AUTH}"],
+      "env": { "AIPAYGEN_AUTH": "Bearer apg_PASTE_YOUR_KEY" }
+    }
+  }
+}

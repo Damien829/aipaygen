@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "aipaygen": {
+      "url": "https://mcp.aipaygen.com/mcp",
+      "headers": { "Authorization": "Bearer ${env:AIPAYGEN_API_KEY}" }
+    }
+  }
+}
