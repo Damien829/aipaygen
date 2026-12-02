@@ -64,3 +64,16 @@ jobs:
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: python/aipaygen-mcp/dist/
+
+  release:
+    needs: [check, npm, pypi]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: "Create GitHub release"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: gh release create "$GITHUB_REF_NAME" --title "aipaygen-mcp ${VERSION}" --generate-notes --repo "$GITHUB_REPOSITORY"

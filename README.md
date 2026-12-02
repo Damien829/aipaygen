@@ -3,24 +3,24 @@
 [![AIPayGen on MCPRush](https://mcprush.com/badge/aipaygen-65-ai-tools-as-an-mcp/score.svg)](https://mcprush.com/to/aipaygen-65-ai-tools-as-an-mcp?ref=badge)
 [![Damien829/aipaygen MCP server](https://glama.ai/mcp/servers/Damien829/aipaygen/badges/score.svg)](https://glama.ai/mcp/servers/Damien829/aipaygen)
 
-**Let your agent read pages that charge AI agents.** Some sites answer AI agents with HTTP 402 and an
-[x402](https://aipaygen.com/x402) price per page. [AIPayGen](https://aipaygen.com)'s `paid_fetch` tool buys the
-page for your agent, so your agent needs no wallet: it pays from credit you top up (card or USDC). It costs the site's
-price plus 15%, plus $0.001 a call. One free key per person, with up to $0.05 of trial credit for tools (not for paying sites).
-Details: [aipaygen.com/docs#paid-fetch](https://aipaygen.com/docs#paid-fetch).
+AIPayGen is a remote MCP server at `https://mcp.aipaygen.com/mcp` that lists 111 tools for agents. Most cost
+$0.001 to $0.01 per call. You pay per call with [x402](https://aipaygen.com/x402) (USDC on Base) or from prepaid
+credit that you top up by card or USDC.
 
-**Check a site's AI Terms first.** The free `ai_terms` tool reads a site's
-[AI Terms](https://aipaygen.com/ai-terms) file (`/.well-known/ai-terms`) and says whether a use (search, answers,
-training, agents) is allowed, priced or refused.
-
-**Find a service before you pay.** The free `find_tool` and `search_marketplace` tools search 150,000+ APIs, MCP
-servers and skills for the one that fits a job. The [x402 directory](https://aipaygen.com/x402/services) lists
-4,600+ sites that sell calls over x402, each with its quoted price, our own health checks, its last check and whether its owner
-proved the domain; it is also a free JSON API ([aipaygen.com/x402/api](https://aipaygen.com/x402/api)), and
-[x402 for agents](https://aipaygen.com/x402/for-agents) shows how to find, judge and pay a service from code.
-
-Plus 108 pay-per-call tools for agents (111 listed over MCP with the free helpers): web, company and domain data,
-crypto, media, memory, watches and notifications.
+- **Free to try.** A free key comes with $0.25 of trial credit (about 50 to 250 calls on the cheaper tools, no card).
+  Without a key you get a few free calls a day on `page_to_markdown` and `web_search`.
+- **Web and company intelligence.** `domain_report` does one-call due diligence on a site. Other tools cover DNS,
+  WHOIS, SSL, tech stack and email security.
+- **AI text and media.** For example `generate_image` ($0.005).
+- **Crypto data and safety.** `token_report`, `token_security` and `sanctions_check`, plus reference data.
+- **Pages that charge AI agents.** `paid_fetch` buys pages from x402 sites with your credit, so your agent needs no
+  wallet. The free `check_before_paying` tool shows the price first. Details:
+  [aipaygen.com/docs#paid-fetch](https://aipaygen.com/docs#paid-fetch).
+- **Find a service.** The free `find_tool` and `search_marketplace` tools search a marketplace of APIs, MCP servers
+  and skills. The [x402 directory](https://aipaygen.com/x402/services) is also a free JSON API
+  ([aipaygen.com/x402/api](https://aipaygen.com/x402/api)).
+- **For site owners.** [AI Terms](https://aipaygen.com/ai-terms) and pay-per-crawl. The free `ai_terms` tool reads a
+  site's AI Terms (`/.well-known/ai-terms`) and says whether a use is allowed, priced or refused.
 
 ```json
 { "mcpServers": { "aipaygen": { "command": "npx", "args": ["-y", "aipaygen-mcp"], "env": { "AIPAYGEN_API_KEY": "apg_..." } } } }
