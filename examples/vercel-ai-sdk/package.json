@@ -1,0 +1,19 @@
+{
+  "name": "aipaygen-vercel-ai-sdk-example",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node --env-file=.env --import tsx index.ts",
+    "check": "tsc"
+  },
+  "type": "module",
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.113",
+    "@ai-sdk/mcp": "^2.0.108",
+    "@types/node": "^26.6.11",
+    "ai": "^7.0.187",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "zod": "^4.6.7"
+  },
+  "private": true
+}

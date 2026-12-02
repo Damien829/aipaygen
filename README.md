@@ -48,6 +48,19 @@ the hosted server at `https://aipaygen.com/mcp`. You can also point a client at 
 
 Tools, prices and docs: [aipaygen.com/tools](https://aipaygen.com/tools) and [aipaygen.com/docs](https://aipaygen.com/docs).
 
+## Integrations
+
+Copy-paste examples, each with a short README. All call real tools on production (`stock_quote` $0.001, `web_search` $0.005, `page_to_markdown` $0.002).
+
+| Framework | Example |
+|---|---|
+| Claude Desktop, Claude Code, Cursor (remote MCP) | [examples/mcp-clients](examples/mcp-clients) |
+| OpenAI Agents SDK (Python) | [examples/openai-agents-python](examples/openai-agents-python) |
+| LangChain / LangGraph (Python) | [examples/langchain-python](examples/langchain-python) |
+| Vercel AI SDK (TypeScript, MCP) | [examples/vercel-ai-sdk](examples/vercel-ai-sdk) |
+| Cloudflare Agents (`withX402Client`) | [examples/cloudflare-agents](examples/cloudflare-agents) |
+| curl with an API key, and x402 from Node | [examples/plain-http](examples/plain-http) |
+
 ## For websites
 
 The site integrations (WordPress, Cloudflare Workers, Nginx, Apache, Caddy, Next.js, Express, Django), the

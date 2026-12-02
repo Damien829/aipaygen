@@ -1,0 +1,14 @@
+{
+  "name": "aipaygen-plain-http-example",
+  "version": "1.0.0",
+  "scripts": {
+    "pay": "node pay.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@x402/evm": "^2.33.0",
+    "@x402/fetch": "^2.33.0",
+    "viem": "^2.58.8"
+  },
+  "private": true
+}
