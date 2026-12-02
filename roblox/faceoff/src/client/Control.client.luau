@@ -345,10 +345,52 @@ local function predictAttack(character, kind)
 	end
 end
 
+-- Auto-facing (like platform fighters): the nearest opponent in this match, so you always turn to face
+-- them when standing still or attacking.
+local lastAttackAt = 0
+local function nearestFoe(root, within)
+	if not match or not match.Fighters then
+		return nil
+	end
+	local best, bestDist = nil, within
+	for _, fighter in match.Fighters do
+		local model = fighter.Model
+		local other = not fighter.Out and model and model ~= player.Character and model:FindFirstChild("HumanoidRootPart")
+		if other then
+			local d = (other.Position - root.Position).Magnitude
+			if d < bestDist then
+				best, bestDist = other, d
+			end
+		end
+	end
+	return best
+end
+
+local function faceFoe(root, within)
+	local foe = nearestFoe(root, within)
+	if not foe then
+		return false
+	end
+	local dx = foe.Position.X - root.Position.X
+	if math.abs(dx) < 0.2 then
+		return true
+	end
+	local dir = Vector3.new(dx > 0 and 1 or -1, 0, 0)
+	if root.CFrame.LookVector:Dot(dir) < 0.95 then
+		root.CFrame = CFrame.lookAt(root.Position, root.Position + dir)
+	end
+	return true
+end
+
 local function attack(kind)
 	local character = player.Character
 	if not character or os.clock() < stunUntil or parked then
 		return
+	end
+	local myRoot = character:FindFirstChild("HumanoidRootPart")
+	if match and myRoot then
+		faceFoe(myRoot, 16) -- aim the hit at whoever is close (the server aims it too)
+		lastAttackAt = os.clock()
 	end
 	if (localCool[kind] or 0) > os.clock() then
 		-- Input buffer: pressed a little early? It fires the moment the move is ready.
@@ -651,6 +693,17 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 			root.CFrame = upright
 		end
 		root.AssemblyAngularVelocity = Vector3.zero
+	end
+	-- Standing still (or mid-attack) on the ground: turn to face the nearest opponent.
+	if match and not stunned and not flinching and not parked then
+		local still = humanoid.MoveDirection.Magnitude < 0.15
+		if (still or now - lastAttackAt < 0.35) and humanoid.FloorMaterial ~= Enum.Material.Air then
+			humanoid.AutoRotate = not faceFoe(root, 40)
+		elseif not humanoid.AutoRotate then
+			humanoid.AutoRotate = true
+		end
+	elseif not match and not humanoid.AutoRotate then
+		humanoid.AutoRotate = true
 	end
 	-- Buffered attack: fire it the moment it's ready (within 0.12s of the press).
 	if pendingAttack then
