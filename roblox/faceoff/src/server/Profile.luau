@@ -904,6 +904,12 @@ function Profile.SetupPlayer(player)
 	if data then
 		trophies.Value = data.Trophies
 		wins.Value = data.Wins
+		-- The loading screen's logo color takes turns each visit (gold, electric, fire).
+		data.LogoIndex = (data.LogoIndex or 0) % 3 + 1
+		player:SetAttribute("LogoIndex", data.LogoIndex)
+		player:SetAttribute("TourSeen", data.TourSeen == true)
+	else
+		player:SetAttribute("LogoIndex", math.random(1, 3))
 	end
 end
 

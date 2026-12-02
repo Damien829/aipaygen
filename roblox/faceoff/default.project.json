@@ -27,6 +27,9 @@
         "ChatVersion": "TextChatService"
       }
     },
+    "ReplicatedFirst": {
+      "Loading": { "$path": "src/first/Loading.client.luau" }
+    },
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" }
     },

@@ -20,35 +20,18 @@ local function look(from, at)
 	return CFrame.lookAt(from, at)
 end
 
+-- First-timer tour: the camera visits each activity with one big, plain label (returning players skip
+-- straight to the lobby; the branded loading screen already showed the logo).
+local function stop(at, from, title, caption)
+	return { From = look(at + from, at), To = look(at + from * 0.8 + Vector3.new(from.Z * 0.15, 0, -from.X * 0.15), at), Time = 2.6, Title = title, Caption = caption }
+end
 local SHOTS = {
-	{
-		From = look(Vector3.new(-70, 75, 150), Vector3.new(0, 10, -20)),
-		To = look(Vector3.new(70, 60, 120), Vector3.new(0, 10, -20)),
-		Time = 3.2,
-		Title = "SMASH",
-		Caption = "Build a fighter from parts. Smash everyone off the stage!",
-	},
-	{
-		From = look(Vector3.new(-45, 28, -35), Vector3.new(0, 6, -82)),
-		To = look(Vector3.new(45, 28, -35), Vector3.new(0, 6, -82)),
-		Time = 2.8,
-		Title = "⚔️ BATTLE",
-		Caption = "Step on a pad: 1v1 Ranked or Free-for-All. Climb from Bronze to Champion!",
-	},
-	{
-		From = look(Vector3.new(55, 22, -30), Vector3.new(90, 6, 0)),
-		To = look(Vector3.new(55, 22, 30), Vector3.new(90, 6, 0)),
-		Time = 2.8,
-		Title = "🔧 PART FORGE",
-		Caption = "18 heads, arms and legs. Every combo works. Find your favorite!",
-	},
-	{
-		From = look(Vector3.new(-18, 16, -62), Vector3.new(0, 10, -98)),
-		To = look(Vector3.new(18, 14, -70), Vector3.new(0, 10, -98)),
-		Time = 2.8,
-		Title = "📖 STORY",
-		Caption = "Dr. Junk stole every part in Mix City. Beat his bosses and win them back!",
-	},
+	stop(Vector3.new(0, 6, -82), Vector3.new(-20, 18, 40), "⚔️ FIGHT HERE!", "Step on a glowing pad to start a match."),
+	stop(Vector3.new(88, 5, -4), Vector3.new(-30, 16, 26), "🔧 BUILD YOUR FIGHTER", "Pick heads, arms and legs at the Part Forge."),
+	stop(Vector3.new(22, 4, 22), Vector3.new(-14, 12, 26), "🛒 SHOP & DAILY REWARD", "Grab your free daily chest every day."),
+	stop(Vector3.new(0, 4, 82), Vector3.new(-26, 16, -30), "⭐ STAR ROAD", "Free rewards as you play."),
+	stop(Vector3.new(-80, 4, 6), Vector3.new(26, 14, 30), "🎯 PRACTICE", "Try your moves on the training dummies."),
+	stop(Vector3.new(100, 8, -98), Vector3.new(-50, 26, 40), "🎉 SOCIAL CLUB", "Dance, bounce and play mini-games with friends."),
 }
 
 -- UI ---------------------------------------------------------------------------------------------
@@ -100,11 +83,11 @@ caption.Parent = gui
 local skip = Instance.new("TextButton")
 skip.AnchorPoint = Vector2.new(1, 0.5)
 skip.Position = UDim2.new(1, -16, 0.06, 0)
-skip.Size = UDim2.fromOffset(120, 40)
+skip.Size = UDim2.fromOffset(190, 64) -- big and easy to hit
 skip.BackgroundColor3 = Color3.fromRGB(60, 55, 90)
 skip.TextColor3 = Color3.new(1, 1, 1)
 skip.Font = Enum.Font.GothamBlack
-skip.TextSize = 20
+skip.TextSize = 30
 skip.Text = "Skip ⏭"
 skip.Parent = gui
 local corner = Instance.new("UICorner")
@@ -113,11 +96,14 @@ corner.Parent = skip
 
 -- Flow ---------------------------------------------------------------------------------------------
 local skipped = false
+local touring = false
+local running = true
 local function finish()
-	if not gui.Parent then
+	if not running then
 		return
 	end
-	gui:Destroy()
+	running = false
+	gui.Enabled = false
 	local camera = Workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Custom
 	local character = player.Character
@@ -138,6 +124,9 @@ local function finish()
 		GuiService.TouchControlsEnabled = true
 	end)
 	Remotes.RequestState:FireServer("IntroDone") -- new players start the guided first fight now
+	if touring and player:GetAttribute("TourSeen") ~= true then
+		Remotes.RequestState:FireServer("TourSeen")
+	end
 end
 skip.Activated:Connect(function()
 	skipped = true
@@ -157,20 +146,20 @@ local function showText(t, c)
 	TweenService:Create(titleScale, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
+local playTour -- defined at the bottom
 task.spawn(function()
-	-- Wait for the lobby and your profile (to know whether you're new).
+	-- Wait for the loading screen to finish, then the lobby and your profile (to know whether you're new).
+	local w = 0
+	while player:GetAttribute("Loading") ~= false and w < 45 do
+		w += task.wait(0.1)
+	end
 	local lobby = Workspace:WaitForChild("Lobby", 30)
+	-- The server sets TourSeen on your player as your profile loads (no waiting on the state push).
 	local seenHelp = false
-	local got = false
-	local conn = Remotes.State.OnClientEvent:Connect(function(state)
-		seenHelp = state.SeenHelp == true
-		got = true
-	end)
 	local waited = 0
-	while not got and waited < 6 do
+	while player:GetAttribute("TourSeen") == nil and waited < 3 do
 		waited += task.wait(0.1)
 	end
-	conn:Disconnect()
 	if not lobby or skipped then
 		finish()
 		return
@@ -183,8 +172,39 @@ task.spawn(function()
 	end
 	local camera = Workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	local shots = seenHelp and { SHOTS[1] } or SHOTS
-	for _, shot in shots do
+	if seenHelp or player:GetAttribute("TourSeen") == true then
+		finish() -- returning players go straight to the lobby
+		return
+	end
+	touring = true
+	playTour(camera)
+end)
+
+-- Menu > Help > "Replay tour" sets this attribute: play the activity tour again.
+player:GetAttributeChangedSignal("ReplayTour"):Connect(function()
+	if not player:GetAttribute("ReplayTour") or running then
+		return
+	end
+	player:SetAttribute("ReplayTour", false)
+	running = true
+	skipped = false
+	touring = true
+	gui.Enabled = true
+	player:SetAttribute("IntroPlaying", true)
+	for _, name in { "MixUI", "MixActions" } do
+		local other = player.PlayerGui:FindFirstChild(name)
+		if other then
+			other.Enabled = false
+		end
+	end
+	local camera = Workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable
+	task.spawn(playTour, camera)
+end)
+
+-- (the tour itself; defined below the flow so both the first visit and replays use it)
+playTour = function(camera)
+	for _, shot in SHOTS do
 		if skipped then
 			return
 		end
@@ -208,4 +228,4 @@ task.spawn(function()
 		task.wait(1.4)
 	end
 	finish()
-end)
+end
