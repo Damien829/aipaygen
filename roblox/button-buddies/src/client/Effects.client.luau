@@ -78,7 +78,7 @@ local function tag(character)
 	end
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "BBTag"
-	gui.Size = UDim2.fromOffset(200, 50)
+	gui.Size = UDim2.fromScale(6, 1.4) -- sized in studs: shrinks with distance, never covers the top bar
 	gui.StudsOffset = Vector3.new(0, 2.6, 0)
 	gui.MaxDistance = 80
 	gui.Adornee = head

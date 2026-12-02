@@ -1,5 +1,5 @@
--- Quick chat ("HOLD IT!" and friends: preset phrases only, no typing) and the emote buttons,
--- plus the music with a big mute button. All on the right side, big enough for thumbs.
+-- Quick chat ("HOLD IT!" and friends: preset phrases only, no typing) on the right side, big enough
+-- for thumbs. Emotes and the music switch open from MENU, so the screen stays clear.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -82,10 +82,16 @@ chatButton.Activated:Connect(function()
 	emoteFan.Visible = false
 	chatFan.Visible = not chatFan.Visible
 end)
-local emoteButton = round("😀", Color3.fromRGB(120, 150, 255), UDim2.new(1, -14, 0.6, 0))
-emoteButton.Activated:Connect(function()
+-- Emotes open from MENU > Emotes (one less button on the screen).
+player:GetAttributeChangedSignal("OpenEmotes"):Connect(function()
 	chatFan.Visible = false
-	emoteFan.Visible = not emoteFan.Visible
+	emoteFan.Visible = true
+	local mine = player:GetAttribute("OpenEmotes")
+	task.delay(8, function()
+		if player:GetAttribute("OpenEmotes") == mine then
+			emoteFan.Visible = false
+		end
+	end)
 end)
 
 -- Music: a calm playlist from Roblox's licensed library, with a mute button (top right).
@@ -103,11 +109,9 @@ music.Ended:Connect(function()
 	play()
 end)
 task.delay(3, play)
-local muted = false
-local mute = round("🔊", Color3.fromRGB(70, 64, 110), UDim2.new(1, -14, 0, 150), 58)
-mute.Activated:Connect(function()
-	muted = not muted
-	mute.Text = muted and "🔇" or "🔊"
+-- Mute lives in MENU > Music (sets the MusicMuted attribute).
+player:GetAttributeChangedSignal("MusicMuted"):Connect(function()
+	local muted = player:GetAttribute("MusicMuted") == true
 	TweenService:Create(music, TweenInfo.new(0.4), { Volume = muted and 0 or Config.Music.Volume }):Play()
 end)
 
