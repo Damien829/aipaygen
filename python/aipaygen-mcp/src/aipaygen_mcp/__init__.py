@@ -1,3 +1,3 @@
 """aipaygen-mcp: stdio bridge to the hosted AIPayGen MCP server."""
 
-__version__ = "2.7.0"
+__version__ = "2.7.1"
