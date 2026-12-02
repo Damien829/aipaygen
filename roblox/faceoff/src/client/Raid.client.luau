@@ -155,11 +155,60 @@ local function ring(position, radius, seconds, color, transparency)
 	return part
 end
 
+-- King of the Hill: a score box in the same spot (a match is never both).
+local hillGui = Instance.new("ScreenGui")
+hillGui.Name = "HillHud"
+hillGui.ResetOnSpawn = false
+hillGui.DisplayOrder = 8
+hillGui.Enabled = false
+hillGui.Parent = player:WaitForChild("PlayerGui")
+local hillBox = Instance.new("TextLabel")
+hillBox.AnchorPoint = Vector2.new(0.5, 0)
+hillBox.Position = UDim2.new(0.5, 0, 0, 190)
+hillBox.Size = UDim2.new(0.5, 0, 0, 56)
+hillBox.BackgroundColor3 = Color3.fromRGB(16, 17, 24)
+hillBox.BackgroundTransparency = 0.1
+hillBox.Font = Enum.Font.GothamBlack
+hillBox.TextSize = 20
+hillBox.TextColor3 = Color3.new(1, 1, 1)
+hillBox.RichText = true
+hillBox.Text = ""
+hillBox.Parent = hillGui
+Instance.new("UICorner", hillBox).CornerRadius = UDim.new(0, 12)
+local hillLimit = Instance.new("UISizeConstraint")
+hillLimit.MinSize = Vector2.new(300, 56)
+hillLimit.MaxSize = Vector2.new(640, 56)
+hillLimit.Parent = hillBox
+local hillEdge = Instance.new("UIStroke")
+hillEdge.Color = GOLD
+hillEdge.Thickness = 2
+hillEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+hillEdge.Parent = hillBox
+local inHill = false
+
+local function showHill(msg)
+	local mine, best, bestName = 0, -1, ""
+	for _, s in msg.Scores do
+		if s.Me == player.UserId then
+			mine = s.Score
+		end
+		if s.Score > best then
+			best, bestName = s.Score, s.Name
+		end
+	end
+	local status = msg.Contested and "<font color='#FF6B6B'>CONTESTED!</font>"
+		or (msg.Holder and ("👑 " .. msg.Holder .. " holds the hill") or "The hill is free: get in!")
+	hillBox.Text = status .. "\n<font size='16'>You " .. mine .. "/" .. msg.Target .. "s  ·  Leader: " .. bestName .. " " .. best .. "s</font>"
+	hillEdge.Color = msg.Contested and RED or GOLD
+end
+
 -- Shown only while a raid fight is on (it hides for the results screen).
 local inRaid = false
 Remotes.Match.OnClientEvent:Connect(function(payload)
 	inRaid = payload.Kind == "Raid" and payload.Phase == "Fight"
 	gui.Enabled = inRaid
+	inHill = payload.Mode == "KotH" and payload.Phase == "Fight"
+	hillGui.Enabled = inHill
 end)
 
 Remotes.Notify.OnClientEvent:Connect(function(msg)
@@ -167,6 +216,11 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 	if t == "Results" then
 		inRaid = false
 		gui.Enabled = false
+		inHill = false
+		hillGui.Enabled = false
+	elseif t == "Hill" then
+		hillGui.Enabled = inHill
+		showHill(msg)
 	elseif t == "BossHP" then
 		gui.Enabled = inRaid
 		setHP(msg)

@@ -81,7 +81,8 @@ function Lava.Start(ctx)
 		while not ctx.Done do
 			-- (Studio testing only: a workspace attribute "LavaEvery" makes it come sooner.)
 			local test = game:GetService("RunService"):IsStudio() and Workspace:GetAttribute("LavaEvery")
-			local waitFor = tonumber(test) or rng:NextNumber(Lava.Every[1], Lava.Every[2])
+			local range = ctx.LavaEvery or Lava.Every -- Chaos FFA brings the lava more often
+			local waitFor = tonumber(test) or rng:NextNumber(range[1], range[2])
 			local t0 = os.clock()
 			while os.clock() - t0 < waitFor do
 				task.wait(0.5)
