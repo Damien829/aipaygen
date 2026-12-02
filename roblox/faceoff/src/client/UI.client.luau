@@ -1232,7 +1232,8 @@ playPanel.Refresh = function()
 	modeInfo.Story.Text = "Chapter " .. math.min(state.StoryCleared + 1, #Config.Chapters) .. " of " .. #Config.Chapters
 	modeInfo.Training.Text = "No pressure, no lives lost"
 	modeInfo.Friends.Text = #Players:GetPlayers() - 1 .. " other players here"
-	modeInfo.Modes.Text = state.Featured == "Raid" and "⭐ Boss Raid: +25% XP" or "👹 Boss Raid is live!"
+	local modeNames = { Raid = "Boss Raid", Chaos = "Chaos FFA", KotH = "King of the Hill" }
+	modeInfo.Modes.Text = modeNames[state.Featured] and ("⭐ " .. modeNames[state.Featured] .. ": +25% XP") or "👹 Boss Raid · 🌪️ Chaos · 👑 Hill"
 	if state.Featured == "Ranked" or state.Featured == "FFA" then
 		modeInfo[state.Featured].Text = "⭐ FEATURED: +25% XP"
 	end
@@ -1242,7 +1243,7 @@ end
 
 -- Modes: the rotating modes, each a big card. One mode is "featured" each week (+25% Star XP),
 -- a real calendar rotation that is the same for everyone.
-local modesPanel = makePanel("Modes", "🎲 MODES", Vector2.new(900, 470), Color3.fromRGB(255, 120, 40))
+local modesPanel = makePanel("Modes", "🎲 MODES", Vector2.new(900, 470), Color3.fromRGB(255, 120, 40)) -- 3 tiles x 260
 local modesHeader = label({ Size = UDim2.new(1, 0, 0, 26), Text = "", TextSize = 18, TextColor3 = GOLD, Parent = modesPanel.Body })
 local modesRow = new("Frame", { Size = UDim2.new(1, 0, 1, -34), Position = UDim2.fromOffset(0, 34), BackgroundTransparency = 1, Parent = modesPanel.Body }, {
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -1274,9 +1275,15 @@ end
 modeTile("Raid", 1, "👹", "BOSS RAID", "Team up (1-4 players) against Mega Clank: a giant boss with a health bar and 3 phases.", Color3.fromRGB(230, 80, 40), Color3.fromRGB(90, 20, 10), function()
 	Remotes.Queue:FireServer("Raid")
 end)
+modeTile("Chaos", 2, "🌪️", "CHAOS FFA", "Up to 6 fighters. Weapons rain down and the floor turns to lava often.", Color3.fromRGB(170, 90, 255), Color3.fromRGB(50, 20, 100), function()
+	Remotes.Queue:FireServer("Chaos")
+end)
+modeTile("KotH", 3, "👑", "KING OF THE HILL", "Stand alone in the glowing zone to score. First to 30 seconds wins!", Color3.fromRGB(240, 180, 40), Color3.fromRGB(110, 70, 10), function()
+	Remotes.Queue:FireServer("KotH")
+end)
 modesPanel.Refresh = function()
 	local featured = state.Featured
-	local names = { Raid = "Boss Raid", FFA = "Quick Match", Ranked = "Ranked" }
+	local names = { Raid = "Boss Raid", FFA = "Quick Match", Ranked = "Ranked", Chaos = "Chaos FFA", KotH = "King of the Hill" }
 	modesHeader.Text = "⭐ Featured this week: " .. (names[featured] or "?") .. " (+25% Star XP) · changes every Monday"
 	for key, badge in modeTiles do
 		badge.Text = key == featured and "⭐ FEATURED: +25% XP" or ""
@@ -1285,7 +1292,7 @@ modesPanel.Refresh = function()
 		modeTiles.Raid.Text = "🏆 Boss trophies: " .. (state.BossWins or 0)
 	end
 	local vp = Workspace.CurrentCamera.ViewportSize
-	modesRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 900) - 40) / 860, 0.5, 1)
+	modesRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 900) - 40) / 860, 0.4, 1)
 end
 fightButton.Text = "▶ PLAY"
 fightButton.Activated:Connect(function()
@@ -1611,6 +1618,9 @@ local function showResults(msg)
 		if msg.Featured then
 			table.insert(lines, "<font color='#FFD23C'>⭐ Featured mode: +25% Star XP</font>")
 		end
+		if msg.Hill then
+			table.insert(lines, "👑 Time on the hill: " .. msg.Hill .. "s")
+		end
 		if msg.Rookie then
 			table.insert(lines, "<font color='#8CF0FF'>🐣 ROOKIE BONUS: 2x Star XP (match " .. msg.Rookie.Match .. " of " .. msg.Rookie.Of .. ")</font>")
 		end
@@ -1644,7 +1654,7 @@ local function showResults(msg)
 				invoke(Remotes.StartStory, nextChapter)
 			end
 		end
-	elseif msg.Mode == "Ranked" or msg.Mode == "FFA" or msg.Mode == "Raid" then
+	elseif msg.Mode == "Ranked" or msg.Mode == "FFA" or msg.Mode == "Raid" or msg.Mode == "Chaos" or msg.Mode == "KotH" then
 		resAgain.Text = "▶ PLAY AGAIN"
 		local mode = msg.Mode
 		againAction = function()
@@ -2019,7 +2029,7 @@ RunService.RenderStepped:Connect(function()
 		end
 	end
 	if queueMode then
-		local modeNames = { Ranked = "1v1 Ranked", FFA = "Free-for-All", Raid = "Boss Raid" }
+		local modeNames = { Ranked = "1v1 Ranked", FFA = "Free-for-All", Raid = "Boss Raid", Chaos = "Chaos FFA", KotH = "King of the Hill" }
 		queueText.Text = "In " .. (modeNames[queueMode] or "a") .. " queue · " .. Format.Time(serverNow() - queueSince)
 	end
 end)

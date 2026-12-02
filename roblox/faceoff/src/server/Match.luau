@@ -25,7 +25,17 @@ local MODES = {
 	Ranked = { Max = 2, Title = "1v1 RANKED" },
 	FFA = { Max = F.FFAMax, Title = "FREE-FOR-ALL" },
 	Raid = { Max = Config.Raid.MaxPlayers, Title = "👹 BOSS RAID (co-op)" },
+	Chaos = { Max = Config.Chaos.Max, Title = "🌪️ CHAOS FFA" },
+	KotH = { Max = Config.KotH.Max, Title = "👑 KING OF THE HILL" },
 }
+-- Free-for-all style queues: start WaitSeconds after the 2nd player joins (or when full);
+-- alone for BotFillSeconds? bots fill in.
+local GROUP_MODES = {
+	FFA = { Max = F.FFAMax, SoloBots = 2 },
+	Chaos = { Max = Config.Chaos.Max, SoloBots = Config.Chaos.SoloBots },
+	KotH = { Max = Config.KotH.Max, SoloBots = Config.KotH.SoloBots },
+}
+local readyAt = {} -- [mode] = when the queue reached 2 players
 local CHALLENGE_SECONDS = 20 -- how long a challenge waits for an answer
 local challenges = {} -- [target Player] = { From = Player, At = os.clock() }
 local challengeWait = {} -- [sender Player] = { [target Player] = os.clock() before which they can't challenge again }
@@ -57,10 +67,9 @@ local function bothReady(a, b)
 	return ra ~= nil and rb ~= nil and Combat.Alive(ra) and Combat.Alive(rb)
 end
 
-local queues = { Ranked = {}, FFA = {}, Raid = {} }
+local queues = { Ranked = {}, FFA = {}, Raid = {}, Chaos = {}, KotH = {} }
 local joinedAt = {} -- [Player] = os.clock()
 local queueOf = {} -- [Player] = mode
-local ffaReadyAt = nil -- when the FFA queue reached 2 players
 local entryOf = {} -- [Player] = entry while in a match
 local pads = {} -- [mode] = { Part = BasePart, Label = TextLabel }
 local lobbySpawn = CFrame.new(0, 5, 0)
@@ -270,6 +279,7 @@ local function award(ctx, entry)
 			FriendBonus = summary.FriendBonus,
 			Rookie = summary.Rookie,
 			Featured = summary.Featured,
+			Hill = ctx.Mode == "KotH" and math.floor(entry.Hill or 0) or nil,
 			Before = summary.Before,
 			After = summary.After,
 			Ticks = summary.Ticks,
@@ -323,7 +333,9 @@ local function onKO(ctx, rec, position)
 		return
 	end
 	Match.Park(rec)
-	entry.Stocks -= 1
+	if ctx.Mode ~= "KotH" then -- King of the Hill: a KO just sends you back to the respawn point
+		entry.Stocks -= 1
+	end
 	local killer = rec.LastHitBy
 	if killer and killer ~= rec and killer.Entry and os.clock() - rec.LastHitAt <= F.KOCreditSeconds then
 		killer.Entry.KOs += 1
@@ -352,6 +364,9 @@ local function finish(ctx)
 	ctx.Phase = "Over"
 	local alive = aliveEntries(ctx)
 	table.sort(alive, function(a, b)
+		if ctx.Mode == "KotH" and (a.Hill or 0) ~= (b.Hill or 0) then
+			return (a.Hill or 0) > (b.Hill or 0)
+		end
 		if a.Stocks ~= b.Stocks then
 			return a.Stocks > b.Stocks
 		end
@@ -379,6 +394,60 @@ local function finish(ctx)
 			end
 		end
 		Arena.Release(ctx)
+	end)
+end
+
+-- King of the Hill: a glowing zone in the middle of the stage. Only one fighter inside? They score.
+local function startHill(ctx)
+	local K = Config.KotH
+	local zone = Instance.new("Part")
+	zone.Name = "HillZone"
+	zone.Anchored = true
+	zone.CanCollide = false
+	zone.CanQuery = false
+	zone.CanTouch = false
+	zone.CastShadow = false
+	zone.Material = Enum.Material.Neon
+	zone.Color = Color3.fromRGB(255, 205, 70)
+	zone.Transparency = 0.6
+	zone.Size = Vector3.new(K.ZoneHalf * 2, 0.3, 15)
+	zone.CFrame = CFrame.new(ctx.Origin + Vector3.new(0, 0.2, 0))
+	zone.Parent = ctx.Model or Workspace
+	task.spawn(function()
+		local lastSent = 0
+		while not ctx.Done and zone.Parent do
+			task.wait(0.25)
+			if ctx.Phase ~= "Fight" then
+				continue
+			end
+			local inside = {}
+			for _, entry in ctx.Entries do
+				local rec = entry.Rec
+				local root = rec and rec.Root
+				if root and root.Parent and not entry.Out and Combat.Alive(rec) then
+					local p = root.Position
+					if math.abs(p.X - ctx.Origin.X) <= K.ZoneHalf and p.Y - ctx.Origin.Y > -1 and p.Y - ctx.Origin.Y < 9 then
+						table.insert(inside, entry)
+					end
+				end
+			end
+			local holder = #inside == 1 and inside[1] or nil
+			if holder then
+				holder.Hill = (holder.Hill or 0) + 0.25
+				if holder.Hill >= K.Target then
+					ctx.HillWon = true
+				end
+			end
+			zone.Color = holder and Color3.fromRGB(90, 230, 120) or (#inside > 1 and Color3.fromRGB(255, 80, 80) or Color3.fromRGB(255, 205, 70))
+			if os.clock() - lastSent > 0.5 or ctx.HillWon then
+				lastSent = os.clock()
+				local scores = {}
+				for _, entry in ctx.Entries do
+					table.insert(scores, { Name = entry.Name, Score = math.floor(entry.Hill or 0), Me = entry.Player and entry.Player.UserId or nil })
+				end
+				Combat.NotifyCtx(ctx, { Type = "Hill", Scores = scores, Holder = holder and holder.Name or nil, Contested = #inside > 1, Target = K.Target })
+			end
+		end
 	end)
 end
 
@@ -454,10 +523,21 @@ local function runMatch(slot, mode, players, botCount, holder)
 
 	ctx.Phase = "Fight"
 	ctx.EndsAt = serverNow() + F.MatchSeconds
+	if mode == "Chaos" then
+		ctx.DropEvery = Config.Chaos.DropEvery
+		ctx.MaxDrops = Config.Chaos.MaxDrops
+		ctx.LavaEvery = Config.Chaos.LavaEvery
+		ctx.Banner = "🌪️ CHAOS! Weapons rain down, lava comes often"
+	elseif mode == "KotH" then
+		ctx.Banner = "👑 Stand alone in the glowing zone to score!"
+		startHill(ctx)
+	end
 	if mode ~= "Ranked" then
 		Weapons.StartDrops(ctx) -- weapons drop onto the stage (Ranked stays weapon-free)
 	end
-	Lava.Start(ctx) -- "Floor is Lava!" every 45-60 s
+	if mode ~= "KotH" then
+		Lava.Start(ctx) -- "Floor is Lava!" every 45-60 s (King of the Hill keeps the floor for the hill)
+	end
 	for _, entry in ctx.Entries do
 		if entry.Player then
 			Analytics.MatchStep(entry.Player, 2)
@@ -480,7 +560,7 @@ local function runMatch(slot, mode, players, botCount, holder)
 				humans += 1
 			end
 		end
-		if #alive <= 1 or humans == 0 or serverNow() >= ctx.EndsAt then
+		if #alive <= 1 or humans == 0 or serverNow() >= ctx.EndsAt or ctx.HillWon then
 			break
 		end
 	end
@@ -559,24 +639,26 @@ local function tick()
 		start("Ranked", { ranked[1] }, 1)
 	end
 
-	local ffa = queues.FFA
-	if #ffa >= 2 then
-		ffaReadyAt = ffaReadyAt or t
-	else
-		ffaReadyAt = nil
-	end
-	if #ffa >= F.FFAMax or (ffaReadyAt and t - ffaReadyAt >= F.FFAWaitSeconds) then
-		local group = {}
-		for i = 1, math.min(#ffa, F.FFAMax) do
-			group[i] = ffa[i]
+	for mode, rules in GROUP_MODES do
+		local q = queues[mode]
+		if #q >= 2 then
+			readyAt[mode] = readyAt[mode] or t
+		else
+			readyAt[mode] = nil
 		end
-		if start("FFA", group, 0) then
-			ffaReadyAt = nil
+		if #q >= rules.Max or (readyAt[mode] and t - readyAt[mode] >= F.FFAWaitSeconds) then
+			local group = {}
+			for i = 1, math.min(#q, rules.Max) do
+				group[i] = q[i]
+			end
+			if start(mode, group, 0) then
+				readyAt[mode] = nil
+			end
+		elseif #q == 1 and t - joinedAt[q[1]] >= F.BotFillSeconds then
+			-- (Studio testing only: a workspace attribute "FFABots" sets how many bots fill in.)
+			local testBots = game:GetService("RunService"):IsStudio() and tonumber(Workspace:GetAttribute("FFABots"))
+			start(mode, { q[1] }, testBots and math.clamp(testBots, 1, rules.Max - 1) or rules.SoloBots)
 		end
-	elseif #ffa == 1 and t - joinedAt[ffa[1]] >= F.BotFillSeconds then
-		-- (Studio testing only: a workspace attribute "FFABots" sets how many bots fill in.)
-		local testBots = game:GetService("RunService"):IsStudio() and tonumber(Workspace:GetAttribute("FFABots"))
-		start("FFA", { ffa[1] }, testBots and math.clamp(testBots, 1, F.FFAMax - 1) or 2)
 	end
 
 	-- Boss Raid: co-op, no bots. Starts when 4 are in, or WaitSeconds after the first one joined.
@@ -607,8 +689,8 @@ local function tick()
 		elseif #q == 1 then
 			local left = math.max(0, math.ceil(F.BotFillSeconds - (t - joinedAt[q[1]])))
 			text ..= "\nBot joins in " .. left .. "s"
-		elseif key == "FFA" and ffaReadyAt then
-			text ..= "\nStarts in " .. math.max(0, math.ceil(F.FFAWaitSeconds - (t - ffaReadyAt))) .. "s"
+		elseif readyAt[key] then
+			text ..= "\nStarts in " .. math.max(0, math.ceil(F.FFAWaitSeconds - (t - readyAt[key]))) .. "s"
 		elseif #q == 0 then
 			text ..= "\nStand here to join!"
 		end
@@ -665,7 +747,7 @@ function Match.Init(info)
 		if not character then
 			return
 		end
-		if (mode == "Ranked" or mode == "FFA" or mode == "Raid") and pads[mode] then
+		if MODES[mode] and pads[mode] then
 			local pad = pads[mode].Part
 			character:PivotTo(CFrame.new(pad.Position + Vector3.new(rng:NextNumber(-3, 3), 4, rng:NextNumber(-3, 3))))
 		elseif mode == "Training" then

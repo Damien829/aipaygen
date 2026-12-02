@@ -495,7 +495,13 @@ Config.Raid = {
 }
 
 -- Featured mode of the week: a real weekly rotation (the same for everyone, changes Monday 00:00 UTC).
-Config.FeaturedModes = { "Raid", "FFA", "Ranked" }
+Config.FeaturedModes = { "Raid", "Chaos", "FFA", "KotH", "Ranked" }
+
+-- Chaos FFA: up to 6 fighters, weapons rain down, lava comes often.
+Config.Chaos = { Max = 6, SoloBots = 3, DropEvery = { 3, 5 }, MaxDrops = 4, LavaEvery = { 18, 24 } }
+-- King of the Hill: stand alone in the glowing zone to score. First to Target seconds wins.
+-- Nobody is knocked out of the match: a KO just sends you back to the respawn point.
+Config.KotH = { Max = 4, SoloBots = 3, Target = 30, ZoneHalf = 6 }
 Config.FeaturedXP = 0.25 -- +25% Star XP in the featured mode
 function Config.FeaturedMode(week)
 	return Config.FeaturedModes[(week % #Config.FeaturedModes) + 1]

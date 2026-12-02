@@ -193,7 +193,7 @@ function Weapons.StartDrops(ctx)
 	task.spawn(function()
 		local first = true
 		while not ctx.Released and ctx.Phase ~= "Over" do
-			local every = Config.WeaponDrops.Every
+			local every = ctx.DropEvery or Config.WeaponDrops.Every
 			-- The first weapon lands soon after FIGHT!, the rest every 9-15 seconds.
 			task.wait(first and 5 or rng:NextNumber(every[1], every[2]))
 			first = false
@@ -206,7 +206,7 @@ function Weapons.StartDrops(ctx)
 					count += 1
 				end
 			end
-			if count < Config.WeaponDrops.MaxOnStage then
+			if count < (ctx.MaxDrops or Config.WeaponDrops.MaxOnStage) then
 				local key = Config.WeaponOrder[rng:NextInteger(1, #Config.WeaponOrder)]
 				local half = (ctx.StageHalf or 30) * 0.8
 				local x = ctx.Origin.X + rng:NextNumber(-half, half)

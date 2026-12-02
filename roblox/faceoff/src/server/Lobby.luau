@@ -168,7 +168,7 @@ end
 -- Battle zone: queue pads + story portal -------------------------------------------------------------------
 local function battleZone()
 	local center = Vector3.new(0, 0, -80)
-	P({ Name = "BattleFloor", Size = Vector3.new(150, 0.4, 56), CFrame = CFrame.new(center + Vector3.new(0, 0.2, 0)), Color = rgb(52, 50, 60), Material = Enum.Material.Slate, Parent = root })
+	P({ Name = "BattleFloor", Size = Vector3.new(200, 0.4, 56), CFrame = CFrame.new(center + Vector3.new(-15, 0.2, 0)), Color = rgb(52, 50, 60), Material = Enum.Material.Slate, Parent = root })
 	local pads = {}
 	local function makePad(mode, x, color, title)
 		local pos = center + Vector3.new(x, 0.5, 4)
@@ -184,6 +184,8 @@ local function battleZone()
 	makePad("Ranked", -26, rgb(255, 60, 90), "1v1 RANKED")
 	makePad("FFA", 26, rgb(60, 150, 255), "FREE-FOR-ALL")
 	makePad("Raid", 58, rgb(255, 120, 40), "BOSS RAID")
+	makePad("Chaos", -58, rgb(170, 90, 255), "CHAOS FFA")
+	makePad("KotH", -90, rgb(255, 205, 70), "KING OF THE HILL")
 	Sign(anchor(center + Vector3.new(-26, 17, 4)), "🏆 Win trophies, climb Bronze ➜ Champion", rgb(255, 210, 80), UDim2.fromOffset(360, 36), Vector3.zero, 22)
 	Sign(anchor(center + Vector3.new(26, 17, 4)), "💥 Up to 4 players, last one standing wins", rgb(150, 210, 255), UDim2.fromOffset(360, 36), Vector3.zero, 22)
 
