@@ -167,6 +167,8 @@ and press **Ctrl+C**.
 ---
 
 ## Things to create on the Creator Dashboard
+**Done (Dec 2026):** all 11 items below are created, on sale at these prices (managed pricing off), with icons, and their Ids are in `Config.luau`. The art and the scripts that make it are in `store/`.
+
 Open [create.roblox.com](https://create.roblox.com), go to your experience, then **Monetization**.
 Create each item, then paste its Id into `src/shared/Config.luau` (find the `Id = 0` next to the name).
 Rojo syncs the change while it's connected. Anything left at `Id = 0` is hidden from the shop, the lobby stall and

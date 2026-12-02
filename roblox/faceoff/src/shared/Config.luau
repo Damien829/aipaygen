@@ -930,19 +930,19 @@ Config.BotNames = { "Bot Sparky", "Bot Gizmo", "Bot Rusty", "Bot Nova", "Bot Pix
 -- Monetization -----------------------------------------------------------------------------
 -- Create these on the Creator Dashboard, then paste the Ids here. Id = 0 hides the offer.
 Config.GamePasses = {
-	VIP = { Id = 0, Name = "VIP", Price = 199, Icon = "👑", Desc = "+50% coins and Star XP forever, a gold name, and the Royal paint." },
-	StarBoost = { Id = 0, Name = "Star Boost", Price = 149, Icon = "🌟", Desc = "2x Star XP forever, so you climb the Star Road twice as fast." },
+	VIP = { Id = 2104966933, Name = "VIP", Price = 199, Icon = "👑", Desc = "+50% coins and Star XP forever, a gold name, and the Royal paint." },
+	StarBoost = { Id = 2108272370, Name = "Star Boost", Price = 149, Icon = "🌟", Desc = "2x Star XP forever, so you climb the Star Road twice as fast." },
 }
 
 Config.Products = {
 	-- Also the reward for the optional "watch a short ad" button (Roblox requires the reward to be a
 	-- product you could also buy). Small on purpose so ads never flood the coin economy.
-	CoinsXS = { Id = 0, Name = "Handful of Coins", Price = 15, Icon = "💰", Coins = 150, Desc = "150 coins." },
-	CoinsS = { Id = 0, Name = "Pile of Coins", Price = 49, Icon = "💰", Coins = 600, Desc = "600 coins." },
-	CoinsM = { Id = 0, Name = "Sack of Coins", Price = 129, Icon = "💰", Coins = 1800, Desc = "1,800 coins." },
-	CoinsL = { Id = 0, Name = "Vault of Coins", Price = 349, Icon = "🏦", Coins = 5500, Desc = "5,500 coins." },
+	CoinsXS = { Id = 3738276005, Name = "Handful of Coins", Price = 15, Icon = "💰", Coins = 150, Desc = "150 coins." },
+	CoinsS = { Id = 3738276170, Name = "Pile of Coins", Price = 49, Icon = "💰", Coins = 600, Desc = "600 coins." },
+	CoinsM = { Id = 3738276338, Name = "Sack of Coins", Price = 129, Icon = "💰", Coins = 1800, Desc = "1,800 coins." },
+	CoinsL = { Id = 3738276467, Name = "Vault of Coins", Price = 349, Icon = "🏦", Coins = 5500, Desc = "5,500 coins." },
 	Starter = {
-		Id = 0,
+		Id = 3738276571,
 		Name = "Starter Bundle",
 		Price = 99,
 		Icon = "🎁",
@@ -952,10 +952,10 @@ Config.Products = {
 		OneTime = true,
 		Desc = "Blaster Head + Turbo Wheels + Chrome paint + 1,000 coins. One per account.",
 	},
-	SecondWind = { Id = 0, Name = "Second Wind", Price = 25, Icon = "💨", Revive = 1, Desc = "Refills your 3 lives in a story fight. If you're not in one, it's saved for next time." },
-	PaintGold = { Id = 0, Name = "24K Gold Paint", Price = 79, Icon = "✨", Paint = "Gold", Desc = "Makes all your parts shiny gold." },
-	PaintGalaxy = { Id = 0, Name = "Galaxy Paint", Price = 79, Icon = "🌌", Paint = "Galaxy", Desc = "Glowing purple galaxy parts." },
-	PaintRainbow = { Id = 0, Name = "Rainbow Paint", Price = 99, Icon = "🌈", Paint = "Rainbow", Desc = "Your parts cycle through every color." },
+	SecondWind = { Id = 3738276742, Name = "Second Wind", Price = 25, Icon = "💨", Revive = 1, Desc = "Refills your 3 lives in a story fight. If you're not in one, it's saved for next time." },
+	PaintGold = { Id = 3738276900, Name = "24K Gold Paint", Price = 79, Icon = "✨", Paint = "Gold", Desc = "Makes all your parts shiny gold." },
+	PaintGalaxy = { Id = 3738277024, Name = "Galaxy Paint", Price = 79, Icon = "🌌", Paint = "Galaxy", Desc = "Glowing purple galaxy parts." },
+	PaintRainbow = { Id = 3738277133, Name = "Rainbow Paint", Price = 99, Icon = "🌈", Paint = "Rainbow", Desc = "Your parts cycle through every color." },
 }
 -- Ads: billboards in the lobby and arenas, plus an opt-in rewarded video in the Shop.
 Config.Ads = {
