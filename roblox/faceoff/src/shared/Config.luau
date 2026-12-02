@@ -717,6 +717,7 @@ Config.Arenas.CityRooftop = {
 	PlatformMaterial = "Metal",
 	Platforms = { { -18, 12, 14 }, { 18, 12, 14 } },
 	Future = "SkyCity",
+	Clean = true, -- sample of the clean art style (smooth matte, calm palette)
 	Light = { ClockTime = 14.5, Brightness = 2.4, Ambient = c(110, 115, 130), Outdoor = c(140, 150, 170), Haze = c(170, 205, 245), Density = 0.15, Tint = c(250, 252, 255) },
 }
 Config.Arenas.Dojo = {

@@ -122,3 +122,49 @@ See HANDOFF.md, "Publish checklist".
   - The tutorial card covered the fighters (now at the bottom).
 - **Not testable in Studio:** real DataStore saving (needs publishing with API access), a challenge between 2 real
   players, a real iPad, purchases (need product Ids), and the music by ear.
+
+## Heroes (staying safe from copyright takedowns)
+
+Copyright and trademark protect specific characters: their names, costumes, logos and emblems,
+catchphrases and distinctive designs. They don't protect general archetypes or powers. Marvel, DC and
+others do file DMCA takedowns against Roblox games, so every SMASH hero is our own.
+
+**Never:**
+- Use a real hero's name, or a near-miss of one ("Spider-Dude", "Bat Guy").
+- Copy a signature costume. That rules out a red-and-blue web suit, bat ears with a cape and yellow
+  emblem, red-and-gold armor with a glowing chest reactor, an "S" shield, a green giant, and a
+  star-shield soldier.
+- Copy a franchise logo, emblem or catchphrase.
+
+**Fine, with our own look:** flight, super strength, speed with lightning trails, ice, fire, gadgets,
+energy shields, stretching, teleporting, armor, ninja stealth and cosmic powers.
+
+**Check before adding any hero:** if a kid would look at it and say "that's ___", change the colors,
+silhouette or emblem until they wouldn't.
+
+**Licensed heroes** are only possible through an official license, for example Roblox's own licensing
+programs with rights holders. That's a business deal for the owner, not something we do in code.
+
+### Current roster (Config.Characters): all original
+
+All bodies are Roblox-made avatar bundles, recolored, with our own kits. None copies a franchise
+character.
+
+| Hero | Look | Style | Notes |
+|---|---|---|---|
+| Blaze | Red-orange street brawler, fire glow | Brawler | Generic fire power. Keep it away from gold armor plates. |
+| Volt | Yellow and black, cyan sparks | Kickboxer | Speed and lightning archetype. No bolt-on-chest emblem. |
+| Frost | Ice blue and white | Kung Fu | Ice archetype. Calm martial artist. |
+| Titan | Gray armored tank | Boxer | Generic armor. No chest reactor. |
+| Shade | Dark purple ninja | Ninja | Stealth archetype. No bat ears or cape. |
+| Nova | Pink and purple cosmic | Kickboxer | Cosmic archetype. |
+| Rex | Green dino-bot | Brawler | Original junk-robot dinosaur. |
+| Mecha | Gold champion robot | Boxer | Keep it a robot (visible joints and visor), never a red-gold human armor suit. |
+
+### Ideas for future heroes (original)
+
+- **Volt Runner** (or rename Volt): teal and white speedster with a lightning-in-hexagon emblem.
+- **Ironclad Kid**: copper and green gadget armor with a gear emblem.
+- **Nova Knight**: purple and gold cosmic sword hero.
+- **Shadow Fox**: stealth ninja with a fox mask.
+- **Mega Mama**: super-strength boss with a big pink-and-gold apron mech.

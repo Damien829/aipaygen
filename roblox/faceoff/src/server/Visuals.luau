@@ -290,4 +290,31 @@ function Visuals.SetDamageTag(model, damage, show)
 	end
 end
 
+-- Clean art style (modern Roblox look): smooth matte surfaces in solid colors, no busy default textures
+-- (brick, grass, concrete, wood planks...). Neon, glass and force fields stay as they are (they're the
+-- color pops). Colors are softened a touch toward a calm palette.
+local TEXTURED = {
+	[Enum.Material.Brick] = true, [Enum.Material.Cobblestone] = true, [Enum.Material.Concrete] = true,
+	[Enum.Material.CorrodedMetal] = true, [Enum.Material.DiamondPlate] = true, [Enum.Material.Fabric] = true,
+	[Enum.Material.Granite] = true, [Enum.Material.Grass] = true, [Enum.Material.Ice] = true,
+	[Enum.Material.Marble] = true, [Enum.Material.Pebble] = true, [Enum.Material.Sand] = true,
+	[Enum.Material.Slate] = true, [Enum.Material.Wood] = true, [Enum.Material.WoodPlanks] = true,
+	[Enum.Material.Rock] = true, [Enum.Material.Pavement] = true, [Enum.Material.Basalt] = true,
+	[Enum.Material.Ground] = true, [Enum.Material.Mud] = true, [Enum.Material.Snow] = true,
+	[Enum.Material.Metal] = true, [Enum.Material.Foil] = true, [Enum.Material.Plastic] = true,
+	[Enum.Material.Asphalt] = true, [Enum.Material.Limestone] = true, [Enum.Material.Sandstone] = true,
+	[Enum.Material.CrackedLava] = true, [Enum.Material.Salt] = true, [Enum.Material.LeafyGrass] = true,
+}
+function Visuals.Clean(root, skip)
+	for _, part in root:GetDescendants() do
+		if part:IsA("BasePart") and TEXTURED[part.Material] and not (skip and part:IsDescendantOf(skip)) then
+			local isFighter = part:FindFirstAncestorOfClass("Model") and part:FindFirstAncestorOfClass("Model"):FindFirstChildOfClass("Humanoid")
+			if not isFighter then
+				part.Material = Enum.Material.SmoothPlastic
+				part.Reflectance = 0
+			end
+		end
+	end
+end
+
 return Visuals

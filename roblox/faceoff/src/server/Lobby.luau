@@ -504,7 +504,7 @@ local function landscape()
 	} do
 		terrain:FillBlock(CFrame.new(zone[1]), zone[2], Enum.Material.Ground)
 	end
-	terrain:SetMaterialColor(Enum.Material.Ground, rgb(112, 96, 76))
+	terrain:SetMaterialColor(Enum.Material.Ground, rgb(150, 156, 150)) -- calm gray-green under the play areas (clean style)
 	local rng = Random.new(7)
 	-- Hills in a ring beyond the play areas.
 	for i = 1, 26 do
@@ -564,13 +564,10 @@ local function lamp(position, height)
 end
 
 local function livingLobby()
-	-- Lamps around the plaza and along the paths.
-	for i = 0, 7 do
-		local a = math.rad(i * 45 + 22.5)
+	-- (No lamp posts: the lobby is daytime and uncluttered. Four simple ones mark the plaza corners.)
+	for i = 0, 3 do
+		local a = math.rad(i * 90 + 45)
 		lamp(Vector3.new(math.cos(a) * 38, 0, math.sin(a) * 38), 11)
-	end
-	for _, spot in { Vector3.new(-8, 0, -32), Vector3.new(8, 0, -32), Vector3.new(30, 0, -8), Vector3.new(30, 0, 8), Vector3.new(-30, 0, -8), Vector3.new(-30, 0, 8), Vector3.new(-8, 0, 36), Vector3.new(8, 0, 36) } do
-		lamp(spot, 9)
 	end
 
 	-- Stage spotlights over the battle zone: they sweep (spun on each client for smooth motion).
@@ -657,6 +654,7 @@ function Lobby.Build()
 	livingLobby()
 	sparringRing()
 	Ads.Lobby(root)
+	Visuals.Clean(root) -- clean art style: smooth matte surfaces, no busy textures
 	task.spawn(function()
 		while true do
 			pcall(updateLeaderboard)
