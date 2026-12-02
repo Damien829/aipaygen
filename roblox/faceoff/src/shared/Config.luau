@@ -495,7 +495,16 @@ Config.Raid = {
 }
 
 -- Featured mode of the week: a real weekly rotation (the same for everyone, changes Monday 00:00 UTC).
-Config.FeaturedModes = { "Raid", "Chaos", "FFA", "KotH", "Ranked" }
+Config.FeaturedModes = { "Raid", "Chaos", "FFA", "KotH", "Duo", "Ranked" }
+
+-- Parties: invite players in this server and queue together. +10% Star XP when you share a match.
+Config.Party = {
+	Max = 4,
+	XP = 0.10,
+	QuestGoal = 2, -- daily party bonus quest: play 2 matches together
+	QuestCoins = 150,
+	QuestXP = 80,
+}
 
 -- Chaos FFA: up to 6 fighters, weapons rain down, lava comes often.
 Config.Chaos = { Max = 6, SoloBots = 3, DropEvery = { 3, 5 }, MaxDrops = 4, LavaEvery = { 18, 24 } }

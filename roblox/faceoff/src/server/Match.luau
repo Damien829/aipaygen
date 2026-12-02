@@ -27,6 +27,7 @@ local MODES = {
 	Raid = { Max = Config.Raid.MaxPlayers, Title = "👹 BOSS RAID (co-op)" },
 	Chaos = { Max = Config.Chaos.Max, Title = "🌪️ CHAOS FFA" },
 	KotH = { Max = Config.KotH.Max, Title = "👑 KING OF THE HILL" },
+	Duo = { Max = 4, Title = "👥 2v2 TEAMS" },
 }
 -- Free-for-all style queues: start WaitSeconds after the 2nd player joins (or when full);
 -- alone for BotFillSeconds? bots fill in.
@@ -34,6 +35,7 @@ local GROUP_MODES = {
 	FFA = { Max = F.FFAMax, SoloBots = 2 },
 	Chaos = { Max = Config.Chaos.Max, SoloBots = Config.Chaos.SoloBots },
 	KotH = { Max = Config.KotH.Max, SoloBots = Config.KotH.SoloBots },
+	Duo = { Max = 4, SoloBots = 3, Teams = true }, -- bots always fill both teams up to 2 each
 }
 local readyAt = {} -- [mode] = when the queue reached 2 players
 local CHALLENGE_SECONDS = 20 -- how long a challenge waits for an answer
@@ -67,7 +69,7 @@ local function bothReady(a, b)
 	return ra ~= nil and rb ~= nil and Combat.Alive(ra) and Combat.Alive(rb)
 end
 
-local queues = { Ranked = {}, FFA = {}, Raid = {}, Chaos = {}, KotH = {} }
+local queues = { Ranked = {}, FFA = {}, Raid = {}, Chaos = {}, KotH = {}, Duo = {} }
 local joinedAt = {} -- [Player] = os.clock()
 local queueOf = {} -- [Player] = mode
 local entryOf = {} -- [Player] = entry while in a match
@@ -147,6 +149,7 @@ function Match.Broadcast(ctx)
 			Bot = entry.Player == nil,
 			Boss = entry.Boss,
 			Hero = entry.Player ~= nil,
+			Team = entry.Team ~= "Hero" and entry.Team ~= "Boss" and entry.Team or nil, -- 2v2 Red / Blue
 		})
 	end
 	local payload = {
@@ -231,6 +234,64 @@ end
 Match.Unpark = unpark
 
 -- Results ------------------------------------------------------------------------------------------
+-- Parties ----------------------------------------------------------------------------------------------
+-- Invite anyone in this server (same safety as challenges: their chat settings, rate limits, block list).
+-- The leader picks a mode and the party follows onto the same pad. Sharing a match = +10% Star XP.
+local partyOf = {} -- [Player] = { Members = { Player, ... } } (Members[1] is the leader)
+local partyInvites = {} -- [target Player] = { From = Player, At = os.clock() }
+
+local function partySend(party)
+	local names = {}
+	for _, member in party.Members do
+		table.insert(names, member.DisplayName)
+	end
+	for _, member in party.Members do
+		if member.Parent then
+			Remotes.Notify:FireClient(member, { Type = "Party", Members = names, Leader = party.Members[1].DisplayName })
+		end
+	end
+end
+
+local function leaveParty(player)
+	local party = partyOf[player]
+	if not party then
+		return
+	end
+	partyOf[player] = nil
+	local index = table.find(party.Members, player)
+	if index then
+		table.remove(party.Members, index)
+	end
+	if player.Parent then
+		Remotes.Notify:FireClient(player, { Type = "Party", Members = {} })
+	end
+	if #party.Members == 1 then
+		local last = party.Members[1]
+		partyOf[last] = nil
+		if last.Parent then
+			Remotes.Notify:FireClient(last, { Type = "Party", Members = {} })
+			Profile.Toast(last, "Your party ended.")
+		end
+	elseif #party.Members > 1 then
+		partySend(party)
+	end
+end
+
+-- How many of your party share this match with you.
+function Match.PartyMates(player, ctx)
+	local party = partyOf[player]
+	if not party or not ctx or not ctx.Entries then
+		return 0
+	end
+	local count = 0
+	for _, entry in ctx.Entries do
+		if entry.Player and entry.Player ~= player and partyOf[entry.Player] == party then
+			count += 1
+		end
+	end
+	return count
+end
+
 local function award(ctx, entry)
 	if entry.Rewarded or not entry.Player then
 		return
@@ -257,6 +318,7 @@ local function award(ctx, entry)
 		Private = ctx.Mode == "Private",
 		Friend = entry.WithFriend == true,
 		Mode = ctx.Mode,
+		Party = Match.PartyMates(player, ctx) > 0,
 	})
 	if summary then
 		Remotes.Notify:FireClient(player, {
@@ -280,6 +342,9 @@ local function award(ctx, entry)
 			Rookie = summary.Rookie,
 			Featured = summary.Featured,
 			Hill = ctx.Mode == "KotH" and math.floor(entry.Hill or 0) or nil,
+			PartyBonus = summary.PartyBonus,
+			PartyQuest = summary.PartyQuest,
+			Team = entry.Team,
 			Before = summary.Before,
 			After = summary.After,
 			Ticks = summary.Ticks,
@@ -319,7 +384,7 @@ local function eliminate(ctx, entry)
 	end
 	local remaining = #aliveEntries(ctx)
 	entry.Place = remaining + 1
-	if entry.Player and remaining > 1 then
+	if entry.Player and remaining > 1 and ctx.Mode ~= "Duo" then
 		award(ctx, entry) -- free-for-all: you get your results now and can queue again
 	end
 	if not entry.Player and entry.Rec and entry.Rec.Model.Parent then
@@ -376,6 +441,13 @@ local function finish(ctx)
 	end)
 	for i, entry in alive do
 		entry.Place = i
+	end
+	if ctx.Mode == "Duo" and alive[1] then
+		-- 2v2: the team of the best fighter still standing wins; everyone on it gets the win.
+		local winTeam = alive[1].Team
+		for _, entry in ctx.Entries do
+			entry.Place = entry.Team == winTeam and 1 or 2
+		end
 	end
 	for _, entry in ctx.Entries do
 		if entry.Player and not entry.Left then
@@ -466,11 +538,31 @@ local function runMatch(slot, mode, players, botCount, holder)
 		onKO(ctx, rec, position)
 	end
 
+	-- 2v2: party mates go on the same team (fighters 1-2 = Red, 3-4 = Blue).
+	local function teamFor(index)
+		if mode ~= "Duo" then
+			return nil
+		end
+		return index <= 2 and "Red" or "Blue"
+	end
+	if mode == "Duo" then
+		table.sort(players, function(a, b)
+			local pa, pb = partyOf[a], partyOf[b]
+			if pa ~= pb then
+				return tostring(pa) < tostring(pb)
+			end
+			return a.UserId < b.UserId
+		end)
+		ctx.Banner = "👥 2v2 TEAMS: RED vs BLUE"
+	end
 	for i, player in players do
-		local entry = { Player = player, Name = player.DisplayName, Stocks = F.Stocks, MaxStocks = F.Stocks, KOs = 0, Ctx = ctx, SpawnIndex = i }
+		local entry = { Player = player, Name = player.DisplayName, Stocks = F.Stocks, MaxStocks = F.Stocks, KOs = 0, Ctx = ctx, SpawnIndex = i, Team = teamFor(i) }
 		table.insert(ctx.Entries, entry)
 		entryOf[player] = entry
 		Match.Place(entry, ctx, ctx.Spawns[i])
+		if entry.Team then
+			Profile.Toast(player, (entry.Team == "Red" and "🔴 You're on the RED team" or "🔵 You're on the BLUE team") .. ". Don't hit your teammate, they're safe!")
+		end
 	end
 	-- Playing with a Roblox friend gives a small coin bonus (co-play is what keeps games alive).
 	local friendEntries = {}
@@ -509,8 +601,9 @@ local function runMatch(slot, mode, players, botCount, holder)
 			local trophies = data and data.Trophies or 0
 			def.Skill = 0.4 + math.clamp(trophies / 2000, 0, 1) * 0.45
 		end
-		local entry = { Name = def.Name, Stocks = F.Stocks, MaxStocks = F.Stocks, KOs = 0, Ctx = ctx }
-		local rec = Npc.Spawn(ctx, def, ctx.Spawns[#players + b])
+		local team = teamFor(#players + b)
+		local entry = { Name = def.Name, Stocks = F.Stocks, MaxStocks = F.Stocks, KOs = 0, Ctx = ctx, Team = team }
+		local rec = Npc.Spawn(ctx, def, ctx.Spawns[#players + b], team)
 		rec.Entry = entry
 		entry.Rec = rec
 		Combat.SetLocked(rec, true)
@@ -560,7 +653,15 @@ local function runMatch(slot, mode, players, botCount, holder)
 				humans += 1
 			end
 		end
-		if #alive <= 1 or humans == 0 or serverNow() >= ctx.EndsAt or ctx.HillWon then
+		local teams = {}
+		local teamCount = 0
+		for _, entry in alive do
+			if entry.Team and not teams[entry.Team] then
+				teams[entry.Team] = true
+				teamCount += 1
+			end
+		end
+		if #alive <= 1 or humans == 0 or serverNow() >= ctx.EndsAt or ctx.HillWon or (ctx.Mode == "Duo" and teamCount <= 1) then
 			break
 		end
 	end
@@ -651,7 +752,7 @@ local function tick()
 			for i = 1, math.min(#q, rules.Max) do
 				group[i] = q[i]
 			end
-			if start(mode, group, 0) then
+			if start(mode, group, rules.Teams and (rules.Max - #group) or 0) then
 				readyAt[mode] = nil
 			end
 		elseif #q == 1 and t - joinedAt[q[1]] >= F.BotFillSeconds then
@@ -716,6 +817,8 @@ end
 
 function Match.ClearPlayer(player)
 	leaveQueue(player, true)
+	leaveParty(player)
+	partyInvites[player] = nil
 	challenges[player] = nil
 	challengeWait[player] = nil
 	for _, waits in challengeWait do
@@ -750,6 +853,17 @@ function Match.Init(info)
 		if MODES[mode] and pads[mode] then
 			local pad = pads[mode].Part
 			character:PivotTo(CFrame.new(pad.Position + Vector3.new(rng:NextNumber(-3, 3), 4, rng:NextNumber(-3, 3))))
+			-- Party leader picked a mode: everyone in the party who is free comes along.
+			local party = partyOf[player]
+			if party and party.Members[1] == player then
+				for _, member in party.Members do
+					local c = member.Character
+					if member ~= player and c and not Profile.GetActivity(member) then
+						c:PivotTo(CFrame.new(pad.Position + Vector3.new(rng:NextNumber(-3, 3), 4, rng:NextNumber(-3, 3))))
+						Profile.Toast(member, "👥 Following your party leader to " .. MODES[mode].Title .. "!")
+					end
+				end
+			end
 		elseif mode == "Training" then
 			leaveQueue(player)
 			character:PivotTo(CFrame.lookAt(Vector3.new(-84, 4, -2), Vector3.new(-66, 4, 16))) -- facing the sparring ring
@@ -761,14 +875,83 @@ function Match.Init(info)
 	end)
 	-- Challenges: pick anyone in the server for a private 1v1 (no bots, no trophies).
 	Remotes.Challenge.OnServerEvent:Connect(function(player, action, userId)
-		if not Guard.Allow(player, "Challenge") or type(action) ~= "string" or type(userId) ~= "number" then
+		if not Guard.Allow(player, "Challenge") or type(action) ~= "string" then
+			return
+		end
+		if action == "PartyLeave" then
+			leaveParty(player)
+			return
+		end
+		if type(userId) ~= "number" then
 			return
 		end
 		local other = Players:GetPlayerByUserId(userId)
 		if not other or other == player then
 			return
 		end
-		if action == "Send" then
+		if action == "Party" then
+			local mine = partyOf[player]
+			if mine and #mine.Members >= Config.Party.Max then
+				Profile.Toast(player, "Your party is full (" .. Config.Party.Max .. " players).")
+				return
+			end
+			if partyOf[other] then
+				Profile.Toast(player, other.DisplayName .. " is already in a party.")
+				return
+			end
+			local log = sentLog[player] or {}
+			sentLog[player] = log
+			while log[1] and os.clock() - log[1] > SENDER_WINDOW do
+				table.remove(log, 1)
+			end
+			if #log >= SENDER_MAX then
+				Profile.Toast(player, "That's a lot of invites! Take a short break and try again.")
+				return
+			end
+			if (lastPopup[other] and os.clock() - lastPopup[other] < TARGET_GAP) or (partyInvites[other] and os.clock() - partyInvites[other].At < CHALLENGE_SECONDS) then
+				Profile.Toast(player, other.DisplayName .. " just got an invite. Try again in a moment!")
+				return
+			end
+			if not canInteract(player, other) then
+				Profile.Toast(player, "You can't invite " .. other.DisplayName .. " because of their settings.")
+				return
+			end
+			table.insert(log, os.clock())
+			if isBlocked(player, other) then
+				Profile.Toast(player, "Party invite sent to " .. other.DisplayName .. "!")
+				return
+			end
+			lastPopup[other] = os.clock()
+			partyInvites[other] = { From = player, At = os.clock() }
+			Remotes.Notify:FireClient(other, { Type = "PartyInvite", FromName = player.DisplayName, FromId = player.UserId, Seconds = CHALLENGE_SECONDS })
+			Profile.Toast(player, "Party invite sent to " .. other.DisplayName .. "!")
+		elseif action == "PartyAccept" or action == "PartyDecline" then
+			local invite = partyInvites[player]
+			if not invite or invite.From ~= other or os.clock() - invite.At > CHALLENGE_SECONDS then
+				return
+			end
+			partyInvites[player] = nil
+			if action == "PartyDecline" then
+				Profile.Toast(other, player.DisplayName .. " said no thanks this time.")
+				return
+			end
+			local party = partyOf[other]
+			if not party then
+				party = { Members = { other } }
+				partyOf[other] = party
+			end
+			if #party.Members >= Config.Party.Max then
+				Profile.Toast(player, "That party is full.")
+				return
+			end
+			leaveParty(player)
+			table.insert(party.Members, player)
+			partyOf[player] = party
+			partySend(party)
+			for _, member in party.Members do
+				Profile.Toast(member, "👥 " .. player.DisplayName .. " joined the party! +10% Star XP when you play together.")
+			end
+		elseif action == "Send" then
 			local waits = challengeWait[player]
 			if waits and waits[other] and os.clock() < waits[other] then
 				Profile.Toast(player, "You just asked " .. other.DisplayName .. ". Give them a moment!")
