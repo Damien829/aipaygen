@@ -1465,8 +1465,10 @@ local vsModels = {}
 local touchOnlyDevice = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local tutorialCard = new("Frame", {
 	Size = UDim2.fromOffset(600, 132),
-	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -18), -- bottom center: between the thumbstick and the move buttons, never over the fighters
+	-- PC: bottom center, under the fighters. Touch: the bottom belongs to the thumbstick and the move buttons
+	-- (the card covered Dodge on iPad), so it sits up top, just under the health bars.
+	AnchorPoint = touchOnlyDevice and Vector2.new(0.5, 0) or Vector2.new(0.5, 1),
+	Position = touchOnlyDevice and UDim2.fromScale(0.5, 0.24) or UDim2.new(0.5, 0, 1, -18),
 	BackgroundColor3 = BG,
 	BackgroundTransparency = 0.08,
 	Visible = false,

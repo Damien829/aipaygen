@@ -8,8 +8,13 @@ local Workspace = game:GetService("Workspace")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
+local GuiService = game:GetService("GuiService")
+
 local player = Players.LocalPlayer
 player:SetAttribute("IntroPlaying", true) -- the UI waits for this before opening any panel
+pcall(function()
+	GuiService.TouchControlsEnabled = false -- no thumbstick / jump button over the intro movie on phones and iPads
+end)
 
 local function look(from, at)
 	return CFrame.lookAt(from, at)
@@ -129,6 +134,9 @@ local function finish()
 		actions.Enabled = true
 	end
 	player:SetAttribute("IntroPlaying", false)
+	pcall(function()
+		GuiService.TouchControlsEnabled = true
+	end)
 	Remotes.RequestState:FireServer("IntroDone") -- new players start the guided first fight now
 end
 skip.Activated:Connect(function()
