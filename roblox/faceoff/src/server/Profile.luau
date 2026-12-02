@@ -260,6 +260,74 @@ end
 -- Hook set by Main: re-applies combat stats after an equip.
 Profile.OnLoadoutChanged = nil
 
+function Profile.OwnsSkin(data, charKey, variant)
+	for _, v in Config.SkinVariants do
+		if v.Key == variant then
+			return (data.FighterWins[charKey] or 0) >= v.Wins
+		end
+	end
+	return false
+end
+
+function Profile.OwnsKOEffect(data, key)
+	local def = Config.KOEffects[key]
+	if not def or not data then
+		return false
+	end
+	if def.Level then
+		return data.StarTier >= def.Level
+	end
+	if def.BossWins then
+		return data.BossWins >= def.BossWins
+	end
+	return true
+end
+
+-- The KO effect a player shows when they KO someone (nil = classic).
+function Profile.KOEffect(player)
+	local data = DataService.Get(player)
+	if data and data.KOEffect ~= "Confetti" and Profile.OwnsKOEffect(data, data.KOEffect) then
+		return data.KOEffect
+	end
+	return nil
+end
+
+-- Collection book: equip a trail, skin or KO effect you own ("None" takes a trail off).
+function Profile.SetCosmetic(player, kind, key, variant)
+	local data = DataService.Get(player)
+	if not data or type(kind) ~= "string" or type(key) ~= "string" then
+		return false
+	end
+	if kind == "Trail" then
+		if key ~= "None" and not Profile.OwnsTrail(data, key) then
+			return false
+		end
+		data.Trail = (data.Trail == key) and "None" or key -- tap again to take it off
+	elseif kind == "Skin" then
+		if not Config.Characters[key] then
+			return false
+		end
+		if type(variant) ~= "string" or not Profile.OwnsSkin(data, key, variant) then
+			return false
+		end
+		if data.Skin[key] == variant then
+			data.Skin[key] = nil -- tap again for the normal colors
+		else
+			data.Skin[key] = variant
+		end
+	elseif kind == "KOEffect" then
+		if not Profile.OwnsKOEffect(data, key) then
+			return false
+		end
+		data.KOEffect = key
+	else
+		return false
+	end
+	Profile.DressCharacter(player)
+	Profile.Push(player)
+	return true
+end
+
 function Profile.OwnsTrail(data, key)
 	local trail = Config.Trails[key]
 	if not trail or not data then
@@ -279,6 +347,16 @@ function Profile.DressCharacter(player)
 	end
 	Visuals.Dress(character, data.Loadout, data.Paint)
 	local look = Config.Characters[data.Character]
+	-- An equipped skin recolors the fighter's kit (gold, shadow, ...).
+	local skinKey = look and data.Skin[data.Character]
+	if skinKey and Profile.OwnsSkin(data, data.Character, skinKey) then
+		for _, v in Config.SkinVariants do
+			if v.Key == skinKey then
+				look = table.clone(look)
+				look.Color, look.Second, look.Glow = v.Color, v.Second, v.Glow
+			end
+		end
+	end
 	if look and look.Kit then
 		Npc.AddKit(character, look) -- glowing eyes, armor and gadgets of the chosen character
 	end
@@ -824,6 +902,17 @@ function Profile.MatchResult(player, r)
 		data.Wins += 1
 		data.WinStreak += 1
 		firstWinGift(player, data)
+		-- Wins as this fighter unlock its skins.
+		local char = data.Character
+		local def = Config.Characters[char]
+		if def and def.Kit then
+			data.FighterWins[char] = (data.FighterWins[char] or 0) + 1
+			for _, v in Config.SkinVariants do
+				if data.FighterWins[char] == v.Wins then
+					Profile.Celebrate(player, "NEW SKIN!", v.Name .. " " .. def.Name .. " unlocked!\nWear it from MENU › Collection.", def.Icon or "🎨")
+				end
+			end
+		end
 		data.BestStreak = math.max(data.BestStreak, data.WinStreak)
 		streakBonus = math.min((data.WinStreak - 1) * R.StreakStep, R.StreakMax)
 	else
@@ -1088,6 +1177,9 @@ local function snapshot(player, data)
 		SeenHelp = data.SeenHelp,
 		SavingOff = player:GetAttribute("SavingOff") == true,
 		Trail = data.Trail,
+		FighterWins = data.FighterWins,
+		Skin = data.Skin,
+		KOEffect = data.KOEffect,
 		Trails = (function()
 			local list = {}
 			for key in Config.Trails do

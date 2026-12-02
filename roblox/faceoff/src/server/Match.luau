@@ -407,7 +407,8 @@ local function onKO(ctx, rec, position)
 	end
 	local b = ctx.Bounds
 	local spot = Vector3.new(math.clamp(position.X, b.MinX, b.MaxX), math.clamp(position.Y, b.MinY, b.MaxY), ctx.PlaneZ)
-	Combat.NotifyCtx(ctx, { Type = "KO", Position = spot, Name = entry.Name, Model = rec.Model, Left = entry.Stocks })
+	local effect = killer and killer.Entry and killer.Entry.Player and Profile.KOEffect(killer.Entry.Player) or nil
+	Combat.NotifyCtx(ctx, { Type = "KO", Position = spot, Name = entry.Name, Model = rec.Model, Left = entry.Stocks, Effect = effect })
 	if entry.Stocks <= 0 then
 		eliminate(ctx, entry)
 		Match.Broadcast(ctx)
