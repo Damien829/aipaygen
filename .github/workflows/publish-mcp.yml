@@ -118,3 +118,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.check.outputs.version }}
         run: gh release create "$GITHUB_REF_NAME" --title "aipaygen-mcp ${VERSION}" --generate-notes --repo "$GITHUB_REPOSITORY"
+
+  mcpb:
+    # The Claude Desktop bundle rides along with every mcp-v* release (a release made with GITHUB_TOKEN does not start mcpb-release.yml).
+    # mcpb/manifest.json must carry the same version as npm/aipaygen-mcp/package.json: mcpb/build.mjs fails the build if not.
+    needs: [release]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: "Build aipaygen.mcpb"
+        run: node mcpb/build.mjs "$RUNNER_TEMP/aipaygen.mcpb"
+      - name: "Attach it to the release"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/aipaygen.mcpb" --clobber --repo "$GITHUB_REPOSITORY"
