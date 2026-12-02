@@ -126,13 +126,30 @@ local function plaza()
 	for _, p in paths do
 		P({ Name = "Path", Size = p[2], CFrame = CFrame.new(p[1]), Color = p[3], Material = Enum.Material.Slate, Transparency = 0, Parent = root })
 	end
-	local title = anchor(Vector3.new(0, 26, -30))
-	local label = Sign(title, "SMASH", Color3.new(1, 1, 1), UDim2.fromOffset(700, 140), Vector3.zero)
-	local gold = Instance.new("UIGradient") -- one bold gold-to-orange logo color
-	gold.Color = ColorSequence.new(Color3.fromRGB(255, 236, 90), Color3.fromRGB(255, 120, 30))
-	gold.Rotation = 90
-	gold.Parent = label
-	local sub = anchor(Vector3.new(0, 20, -30))
+	-- The SMASH logo over the plaza, taking turns between its three colors.
+	local title = anchor(Vector3.new(0, 30, -30))
+	local board = Instance.new("BillboardGui")
+	board.Name = "Logo"
+	board.Size = UDim2.fromScale(30, 20)
+	board.LightInfluence = 0
+	board.MaxDistance = 500
+	board.Adornee = title
+	board.Parent = title
+	local logo = Instance.new("ImageLabel")
+	logo.Size = UDim2.fromScale(1, 1)
+	logo.BackgroundTransparency = 1
+	logo.ScaleType = Enum.ScaleType.Fit
+	logo.Image = Config.Logos[1]
+	logo.Parent = board
+	task.spawn(function()
+		local i = 1
+		while board.Parent do
+			task.wait(12)
+			i = i % #Config.Logos + 1
+			logo.Image = Config.Logos[i]
+		end
+	end)
+	local sub = anchor(Vector3.new(0, 19, -30))
 	Sign(sub, "Build your fighter from parts. Smash everyone off the stage!", rgb(230, 230, 255), UDim2.fromOffset(700, 40), Vector3.zero, 40)
 	-- Signposts
 	local posts = {

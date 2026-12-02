@@ -56,6 +56,8 @@ local DEFAULT = {
 	Quests = {}, -- { Day = n, List = { { Id, Progress, Claimed }, ... } }
 	Weekly = {}, -- { Week = n, List = { { Id, Progress, Claimed }, ... } } (resets every Monday)
 	TutorialDone = false, -- finished (or skipped) the guided first fight
+	LogoIndex = 0, -- which of the 3 SMASH logos the loading screen showed last (they take turns)
+	TourSeen = false, -- saw the first-timer lobby tour
 	LastSave = 0,
 	LastDaily = 0,
 	DailyStreak = 0,
@@ -92,6 +94,8 @@ end
 DataService.Owns = owns
 
 local function sanitize(data)
+	data.LogoIndex = math.clamp(math.floor(tonumber(data.LogoIndex) or 0), 0, 3)
+	data.TourSeen = data.TourSeen == true
 	for _, slot in Config.Slots do
 		local key = data.Loadout[slot]
 		local part = type(key) == "string" and Config.Parts[key]

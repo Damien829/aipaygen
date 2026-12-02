@@ -455,6 +455,10 @@ Config.Emotes = {
 	{ Key = "EmoteSpin", Name = "Spin", Icon = "🌀" },
 }
 
+-- The three SMASH logos (gold, electric, fire): they take turns on the loading screen and lobby sign.
+-- (The loading screen keeps its own copy of these ids: it runs before Shared has loaded.)
+Config.Logos = { "rbxassetid://131520776002128", "rbxassetid://138708936175699", "rbxassetid://77247476882187" }
+
 Config.Ranks = {
 	{ Name = "Bronze", Min = 0, Icon = "🥉", Color = c(205, 127, 50) },
 	{ Name = "Silver", Min = 150, Icon = "🥈", Color = c(200, 205, 215) },

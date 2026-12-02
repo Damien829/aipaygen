@@ -234,11 +234,17 @@ local function pill(order, width, color)
 	local text = label({ Size = UDim2.new(1, -12, 1, 0), Position = UDim2.fromOffset(6, 0), TextSize = 18, Text = "", TextColor3 = WHITE, Parent = frame })
 	return frame, text
 end
-local _, coinText = pill(1, 120, GOLD)
+local coinFrame, coinText = pill(1, 160, GOLD)
+coinText.TextSize = 24
+coinFrame.Size = UDim2.fromOffset(160, 44)
+-- Coins only at the top: rank, Star Road tier and streaks live in their own screens (Menu).
 local starFrame, starText = pill(2, 170, Color3.fromRGB(255, 230, 110))
+starFrame.Visible = false
 local starBar = new("Frame", { Size = UDim2.fromOffset(0, 4), Position = UDim2.new(0, 14, 1, -7), BackgroundColor3 = GOLD, BorderSizePixel = 0, Parent = starFrame }, { corner(2) })
-local _, rankText = pill(3, 150, ACCENT)
-local _, streakText = pill(4, 110, Color3.fromRGB(255, 130, 50))
+local rankFrame, rankText = pill(3, 150, ACCENT)
+local streakFrame, streakText = pill(4, 110, Color3.fromRGB(255, 130, 50))
+rankFrame.Visible = false
+streakFrame.Visible = false
 local savingOff = label({
 	Size = UDim2.fromOffset(520, 26),
 	AnchorPoint = Vector2.new(1, 1),
@@ -715,6 +721,11 @@ end
 local helpPanel = makePanel("Help", "❓ HOW TO PLAY", Vector2.new(720, 600), ACCENT)
 local helpScroll = scroller(helpPanel.Body)
 new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = helpScroll })
+local replayTour = button("🗺️ REPLAY THE LOBBY TOUR", ACCENT, UDim2.new(1, -16, 0, 56), helpScroll, { LayoutOrder = -1, TextSize = 22 })
+replayTour.Activated:Connect(function()
+	closePanels()
+	player:SetAttribute("ReplayTour", true)
+end)
 do
 	local ranks = {}
 	for _, r in Config.Ranks do
@@ -951,40 +962,61 @@ end
 -- On touch screens the menu is 2 columns at the top-left, so it never covers the thumbstick
 -- (bottom-left) and every button stays thumb-sized.
 local touchMenu = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+-- One big MENU button (top-left) instead of a column of small tiles: it opens a grid of big, clearly
+-- labeled cards. Few and big beats many and small (easier to read, easier to tap).
 local menu = new("Frame", {
-	Size = UDim2.fromOffset(touchMenu and 148 or 74, 0),
-	AutomaticSize = Enum.AutomaticSize.Y,
-	AnchorPoint = Vector2.new(0, touchMenu and 0 or 0.5),
-	Position = touchMenu and UDim2.fromOffset(8, 60) or UDim2.new(0, 8, 0.5, 0),
+	Size = UDim2.fromOffset(150, 64),
+	Position = UDim2.fromOffset(10, 58),
 	BackgroundTransparency = 1,
 	Parent = gui,
-}, {
-	touchMenu and new("UIGridLayout", { CellSize = UDim2.fromOffset(70, 58), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder })
-		or new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+local menuButton = button("📋 MENU", Color3.fromRGB(60, 70, 110), UDim2.fromScale(1, 1), menu, { TextSize = 26 })
+local menuDot = new("Frame", { Size = UDim2.fromOffset(20, 20), Position = UDim2.new(1, -14, 0, -6), BackgroundColor3 = RED, Visible = false, Parent = menuButton }, { corner(10), stroke(WHITE, 2) })
+local menuPanel = makePanel("Menu", "📋 MENU", Vector2.new(820, 560), Color3.fromRGB(150, 170, 255))
+local menuGrid = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = menuPanel.Body }, {
+	new("UIGridLayout", { CellSize = UDim2.new(0.25, -10, 0.5, -10), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
 })
 local dots = {}
 local menuItems = {
-	{ "Build", "🔧", "Build", Color3.fromRGB(255, 160, 50) },
-	{ "Story", "📖", "Story", PURPLE },
-	{ "StarRoad", "⭐", "Stars", Color3.fromRGB(230, 180, 30) },
-	{ "Quests", "📜", "Quests", GREEN },
-	{ "Shop", "🛒", "Shop", PINK },
-	{ "Daily", "📅", "Daily", Color3.fromRGB(255, 120, 60) },
 	{ "Fighters", "🧑", "Fighters", Color3.fromRGB(255, 120, 60) },
+	{ "Build", "🔧", "Build", Color3.fromRGB(255, 160, 50) },
+	{ "Shop", "🛒", "Shop", PINK },
+	{ "Quests", "📜", "Quests", GREEN },
+	{ "Story", "📖", "Story", PURPLE },
+	{ "StarRoad", "⭐", "Star Road", Color3.fromRGB(230, 180, 30) },
 	{ "Ranked", "🏆", "Ranked", Color3.fromRGB(230, 70, 90) },
-	{ "Help", "❓", "Help", ACCENT },
+	{ "Help", "❓", "Help & Tour", ACCENT },
+	{ "Daily", "📅", "Daily", Color3.fromRGB(255, 120, 60) }, -- hidden card: Daily pops up on its own
 }
 for i, item in menuItems do
-	local b = button(item[2] .. "\n" .. item[3], item[4], UDim2.fromOffset(70, 58), menu, { LayoutOrder = i, TextSize = 15 })
-	b.Activated:Connect(function()
-		if openName == item[1] then
-			closePanels()
-		else
-			openPanel(item[1])
-		end
+	local tile = button("", item[4], UDim2.fromScale(1, 1), menuGrid, { LayoutOrder = i, Visible = item[1] ~= "Daily" })
+	label({ Size = UDim2.fromScale(1, 0.55), Position = UDim2.fromScale(0, 0.06), Text = item[2], TextScaled = true, Parent = tile })
+	label({ Size = UDim2.new(1, -8, 0.3, 0), Position = UDim2.new(0, 4, 0.64, 0), Text = item[3], TextScaled = true, Font = Enum.Font.GothamBlack, Parent = tile })
+	tile.Activated:Connect(function()
+		openPanel(item[1])
 	end)
-	dots[item[1]] = new("Frame", { Size = UDim2.fromOffset(16, 16), Position = UDim2.new(1, -12, 0, -4), BackgroundColor3 = RED, Visible = false, Parent = b }, { corner(8), stroke(WHITE, 2) })
+	dots[item[1]] = new("Frame", { Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -16, 0, -6), BackgroundColor3 = RED, Visible = false, Parent = tile }, { corner(11), stroke(WHITE, 2) })
 end
+menuButton.Activated:Connect(function()
+	if openName == "Menu" then
+		closePanels()
+	else
+		openPanel("Menu")
+	end
+end)
+-- The MENU button gets a red dot only when something inside is really ready to claim.
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		local any = false
+		for _, d in dots do
+			if d.Visible then
+				any = true
+			end
+		end
+		menuDot.Visible = any
+	end
+end)
 
 -- Shrink the tall menu and the wide Daily row on small (phone) screens so nothing is cut off.
 local menuScale = new("UIScale", { Parent = menu })
@@ -995,12 +1027,7 @@ local function fitScreen()
 		return
 	end
 	local vp = camera.ViewportSize
-	if touchMenu then
-		-- 5 rows of 64: keep the menu in the top 60% of the screen (the thumbstick lives below).
-		menuScale.Scale = math.clamp((vp.Y * 0.6 - 60) / 320, 0.7, 1.15)
-	else
-		menuScale.Scale = math.clamp((vp.Y - 150) / 450, 0.5, 1)
-	end
+	menuScale.Scale = math.clamp(vp.Y / 700, 0.8, 1.15)
 	dailyScale.Scale = math.clamp((math.min(vp.X * 0.94, 760) - 24) / 690, 0.4, 1)
 end
 fitScreen()
@@ -1720,7 +1747,7 @@ local function refresh()
 	end
 	dots.Quests.Visible = questReady
 	dots.Daily.Visible = state.CanClaimDaily
-	dots.Story.Visible = state.StoryCleared < #Config.Chapters
+	dots.Story.Visible = false -- red dots only for things that are really ready to claim
 	if openName and panels[openName].Refresh then
 		panels[openName].Refresh()
 	end

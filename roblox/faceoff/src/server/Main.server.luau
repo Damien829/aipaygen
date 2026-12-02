@@ -118,6 +118,12 @@ Remotes.RequestState.OnServerEvent:Connect(function(player, what)
 		Tutorial.MaybeStart(player) -- brand-new players go straight into the guided first fight
 	elseif what == "SkipTutorial" then
 		Tutorial.Skip(player)
+	elseif what == "TourSeen" then
+		local data = DataService.Get(player)
+		if data then
+			data.TourSeen = true
+			player:SetAttribute("TourSeen", true)
+		end
 	end
 	Profile.Push(player)
 end)

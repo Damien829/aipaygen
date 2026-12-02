@@ -1232,12 +1232,12 @@ end
 
 local labelClock = 0
 RunService.Heartbeat:Connect(function(dt)
-	bar.Visible = (match ~= nil or touch) and not player:GetAttribute("PanelOpen")
+	bar.Visible = match ~= nil and not player:GetAttribute("PanelOpen") -- fight buttons only in fights (a clean lobby)
 	if touch then
-		-- Ours everywhere: Roblox's sat right under our Jab button in the lobby (two buttons stacked).
+		-- In fights our Jump button (in the action bar); in the lobby Roblox's own (our bar is hidden there).
 		local jump = defaultJumpButton()
 		if jump then
-			jump.Visible = false
+			jump.Visible = not bar.Visible
 		end
 		if buttons.Jump then
 			buttons.Jump.Button.Visible = true
