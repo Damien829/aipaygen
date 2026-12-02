@@ -4,15 +4,16 @@
 Claude Code, VS Code, Windsurf and others. It relays to the hosted server at
 `https://mcp.aipaygen.com/mcp` and has no dependencies.
 
-**Read pages that charge AI agents.** `paid_fetch` buys a page that answers HTTP 402 (x402) for your agent from
-credit you top up (card or USDC), so your agent needs no wallet. It costs the site's price plus 15%, plus $0.001 a call; set
-`AIPAYGEN_API_KEY` to your key. One free key per person, with up to $0.05 of trial credit for tools (not for paying sites):
-`curl -X POST https://aipaygen.com/v1/keys`. `ai_terms` (free) says what a site's AI Terms allow before you read.
+**Remote server, 111 tools.** Most cost $0.001 to $0.01 per call. Pay per call with x402 (USDC on Base) or from
+prepaid credit (top up by card or USDC). Set `AIPAYGEN_API_KEY` to your key. A free key comes with $0.25 of trial
+credit (about 50 to 250 calls on the cheaper tools, no card): `curl -X POST https://aipaygen.com/v1/keys`. A few
+keyless free calls a day work on `page_to_markdown` and `web_search`.
 
-**Plus 100+ tools for AI agents**, most paid per call: web search and page-to-markdown, company and domain
-data (DNS, WHOIS, SSL, tech stack, email security), crypto and DeFi data, image, speech and document
-tools, plus memory, watches, schedules and notifications for agents. Search 140,000+ APIs and MCP
-servers for free with `search_marketplace`.
+Tools cover web and company intelligence (`domain_report` is one-call site due diligence), AI text and media
+(`generate_image` is $0.005), crypto data and safety (`token_report`, `token_security`, `sanctions_check`) and
+reference data. `paid_fetch` buys pages from x402 sites with your credit, no wallet needed, and
+`check_before_paying` is free. `find_tool` and `search_marketplace` search the marketplace for free. `ai_terms` reads
+a site's AI Terms.
 
 ## Install
 
@@ -44,7 +45,7 @@ Prefer a remote server? Point your client at `https://mcp.aipaygen.com/mcp` dire
 
 - **No key:** 3 calls a day are free on tools up to $0.005. Paid tools answer with an
   [x402](https://aipaygen.com/x402) price your agent can pay in USDC on Base, wallet to wallet.
-- **Prepaid key:** add `"env": { "AIPAYGEN_API_KEY": "apg_..." }`. One free key per person, with up to $0.05 of
+- **Prepaid key:** add `"env": { "AIPAYGEN_API_KEY": "apg_..." }`. One free key per person, with $0.25 of
   trial credit for tools (not for paying sites), from the `create_api_key` tool or at [aipaygen.com/tools](https://aipaygen.com/tools); top up at
   [aipaygen.com/billing](https://aipaygen.com/billing). Prepaid credit is held by us until you spend it.
 

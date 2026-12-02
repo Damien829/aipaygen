@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Damien829/aipaygen",
   "title": "AIPayGen",
-  "description": "Read x402-priced pages with paid_fetch from credit you top up (card or USDC); AI Terms; 100+ tools",
-  "version": "2.7.1",
+  "description": "100+ pay-per-call tools: web and company intel, AI media, crypto. x402 or credit; free trial key.",
+  "version": "2.7.2",
   "repository": {
     "url": "https://github.com/Damien829/aipaygen",
     "source": "github"
@@ -43,7 +43,7 @@
     {
       "registryType": "npm",
       "identifier": "aipaygen-mcp",
-      "version": "2.7.1",
+      "version": "2.7.2",
       "transport": {
         "type": "stdio"
       },
@@ -64,7 +64,7 @@
     {
       "registryType": "pypi",
       "identifier": "aipaygen-mcp",
-      "version": "2.7.1",
+      "version": "2.7.2",
       "transport": {
         "type": "stdio"
       },

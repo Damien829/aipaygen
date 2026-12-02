@@ -1,7 +1,7 @@
 {
   "name": "aipaygen-mcp",
-  "version": "2.7.1",
-  "description": "AIPayGen MCP server for stdio clients (Claude Desktop, Cursor, VS Code...): paid_fetch reads pages that charge AI agents (x402) from credit you top up (card or USDC), no agent wallet; ai_terms checks a site's AI Terms; plus 100+ tools, most paid per call. No dependencies.",
+  "version": "2.7.2",
+  "description": "AIPayGen MCP server for stdio clients (Claude Desktop, Cursor, VS Code...): 100+ pay-per-call tools for web and company intelligence, AI text and media, and crypto data. Pay with x402 or prepaid credit; a free key includes $0.25 of trial credit. No dependencies.",
   "bin": { "aipaygen-mcp": "bin/aipaygen-mcp.js" },
   "files": ["bin/", "README.md", "LICENSE"],
   "type": "module",
