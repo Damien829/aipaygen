@@ -384,7 +384,7 @@ local function maglev(model, origin, theme, rng)
 	-- Glass city behind, a park below, tunnel portals at the ends.
 	for i = 1, 14 do
 		local x = origin.X - 220 + i * 30 + rng:NextNumber(-6, 6)
-		tower(model, Vector3.new(x, origin.Y - 80, origin.Z - 110 - rng:NextNumber(0, 60)), rng:NextNumber(16, 26), rng:NextNumber(70, 150), 16, theme.Accent, rng, i % 2 == 0)
+		tower(model, Vector3.new(x, origin.Y - 80, origin.Z - 110 - rng:NextNumber(0, 60)), rng:NextNumber(16, 26), rng:NextNumber(70, 150), 16, theme.Accent, rng, i % 2 == 0, theme.Clean == true)
 	end
 	box(model, Vector3.new(600, 2, 300), CFrame.new(origin + Vector3.new(0, -82, -90)), rgb(110, 170, 90), M.Grass)
 	for _ = 1, 12 do
