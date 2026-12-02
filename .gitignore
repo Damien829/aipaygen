@@ -3,3 +3,4 @@ dist/
 .venv/
 *.egg-info/
 __pycache__/
+mcpb/dist/

@@ -1,0 +1,512 @@
+{
+  "manifest_version": "0.3",
+  "name": "aipaygen",
+  "display_name": "AIPayGen",
+  "version": "2.7.2",
+  "description": "111 pay-per-call tools for web and company intelligence, AI text and media, and crypto data. Free key includes $0.25 trial credit.",
+  "long_description": "AIPayGen gives Claude 100+ pay-per-call tools: domain and company due diligence, web search and page-to-markdown, DNS/SSL/tech-stack checks, crypto and market data, AI text, image and audio tools. Most calls cost $0.001 to $0.01, paid from prepaid credit or per call with x402. The API key is optional: without one, a few calls a day are free on cheap tools. Get a free key with $0.25 of trial credit at https://aipaygen.com. This bundle relays Claude Desktop to the hosted server at https://mcp.aipaygen.com/mcp.",
+  "author": {
+    "name": "AIPayGen",
+    "url": "https://aipaygen.com"
+  },
+  "homepage": "https://aipaygen.com/tools",
+  "documentation": "https://aipaygen.com/docs",
+  "support": "https://github.com/Damien829/aipaygen/issues",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Damien829/aipaygen"
+  },
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.mjs"
+      ],
+      "env": {
+        "AIPAYGEN_API_KEY": "${user_config.api_key}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "search_marketplace",
+      "description": "Search 150,000+ AI-agent resources: AIPayGen's paid tools, 65,000+ third-party APIs (docs links and auth info where known, many..."
+    },
+    {
+      "name": "find_tool",
+      "description": "Describe what you need (\"current weather in Tokyo\", \"OCR a receipt\", \"company data from a domain\") and get the best matches from..."
+    },
+    {
+      "name": "register_agent",
+      "description": "Free. Submit your public A2A agent card URL (usually https://<your-domain>/.well-known/agent-card.json) and your agent is listed and..."
+    },
+    {
+      "name": "run_skill",
+      "description": "Run a ready-made AI skill from the AIPayGen marketplace (5,000+ listed, not all of them runnable) on your input: research, code review,..."
+    },
+    {
+      "name": "dns_lookup",
+      "description": "Resolve DNS records for a domain (A, AAAA, CNAME, MX, NS, TXT, SOA, CAA; A, AAAA, MX, NS and TXT by default), identify its DNS host and..."
+    },
+    {
+      "name": "text_utils",
+      "description": "Everyday text operations in one call: SHA-1/256/512 hashes, Base64 and URL encode/decode, slugs, UUIDs, JSON validation and..."
+    },
+    {
+      "name": "jwt_decode",
+      "description": "Decode a JSON Web Token's header and claims, with issued/expiry times in plain dates, seconds left, and warnings for expired,..."
+    },
+    {
+      "name": "data_convert",
+      "description": "Convert data between formats: JSON to CSV, YAML or XML, and CSV to JSON, YAML or XML (header row becomes keys, numbers and booleans typed)."
+    },
+    {
+      "name": "date_calc",
+      "description": "Date math agents get wrong: days and business days between two dates (skipping weekends and a country's nationwide public holidays,..."
+    },
+    {
+      "name": "time_zone",
+      "description": "Current time in any time zones, or convert a local time from one zone to others, with UTC offsets and daylight-saving handled."
+    },
+    {
+      "name": "country_info",
+      "description": "Facts about any of 250 countries and territories by name or ISO code: official name, capital, region, currencies, languages, calling..."
+    },
+    {
+      "name": "math_calc",
+      "description": "Exact math agents shouldn't guess: evaluate an expression (+ - * / % ^, sqrt, log, sin, pi...), summary statistics for a list of numbers..."
+    },
+    {
+      "name": "language_detect",
+      "description": "Detect the language of any text (100+ languages): ISO 639-1 code, English name and script, plus the model's self-reported confidence..."
+    },
+    {
+      "name": "favicon",
+      "description": "Find a website's icons and logo: favicon, Apple touch icon, mask icon and social preview image, with sizes, absolute URLs and the best..."
+    },
+    {
+      "name": "ens_lookup",
+      "description": "Resolve an ENS name (vitalik.eth) to its Ethereum address, or a 0x address to its primary ENS name, with the avatar URL when one is set."
+    },
+    {
+      "name": "book_search",
+      "description": "Find books by title, author, subject or ISBN across 40M+ records in Open Library: authors, first published year, editions, page count,..."
+    },
+    {
+      "name": "economic_data",
+      "description": "Official World Bank figures for any country, the latest N years (up to 60): GDP, growth, GDP per capita, population, inflation,..."
+    },
+    {
+      "name": "weather_alerts",
+      "description": "Active US National Weather Service warnings, watches and advisories (tornado, flood, hurricane, heat, winter storm, fire weather...) for..."
+    },
+    {
+      "name": "product_lookup",
+      "description": "Look up a packaged food or drink by barcode (EAN/UPC) or name in Open Food Facts (3M+ products): brand, ingredients, allergens,..."
+    },
+    {
+      "name": "currency_convert",
+      "description": "Convert money between 30+ currencies (USD, EUR, GBP, JPY, CAD, AUD, CHF, CNY, INR, BRL, MXN...) at European Central Bank reference..."
+    },
+    {
+      "name": "public_holidays",
+      "description": "Public and bank holidays for 100+ countries, any year from 1975 to 2075, with local names, regional holidays and the next upcoming one..."
+    },
+    {
+      "name": "wikipedia",
+      "description": "Look up any person, place, company, concept or event on Wikipedia and get a clean summary, a short description, an image and the article..."
+    },
+    {
+      "name": "hacker_news",
+      "description": "Search Hacker News stories and discussions about any product, company or technology: titles, links, points, comment counts and dates."
+    },
+    {
+      "name": "package_info",
+      "description": "Latest version, description, license, repository and homepage for any npm, PyPI or Rust (crates.io) package, with weekly downloads..."
+    },
+    {
+      "name": "ip_lookup",
+      "description": "Who owns an IP address: the network name, organization, country, address range (CIDR), abuse contact and reverse-DNS hostname, from the..."
+    },
+    {
+      "name": "redirect_check",
+      "description": "Follow a link through up to 5 HTTP redirects (bit.ly, t.co, tracking links, http-to-https) and show each hop and where it really ends..."
+    },
+    {
+      "name": "geocode",
+      "description": "Turn an address or place name into coordinates, or coordinates into a street address, anywhere in the world (OpenStreetMap)."
+    },
+    {
+      "name": "earthquakes",
+      "description": "Recent earthquakes worldwide or near a location from the USGS: magnitude, place, time, depth, tsunami flag and alert level."
+    },
+    {
+      "name": "crypto_price",
+      "description": "Near-live (up to 60 s old) USD price, 24h change, market cap and volume for any cryptocurrency by ticker or name (BTC, ETH, SOL, PEPE..."
+    },
+    {
+      "name": "dex_token",
+      "description": "Near-live (up to 60 s old) on-chain market data for tokens on 80+ chains and DEXes (Uniswap, Raydium, PancakeSwap, Aerodrome...): price,..."
+    },
+    {
+      "name": "wallet_balance",
+      "description": "Native coin and USDC balance of any wallet address on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain and Avalanche at once, plus..."
+    },
+    {
+      "name": "gas_price",
+      "description": "Current gas price on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain and Avalanche, in gwei, with the latest block number."
+    },
+    {
+      "name": "prediction_markets",
+      "description": "Near-live (up to 60 s old) crowd-forecast odds from Polymarket: search any topic (elections, crypto prices, sports, AI, economy) or list..."
+    },
+    {
+      "name": "stock_quote",
+      "description": "Latest available price (may be delayed), daily change, day range, 52-week range and volume for up to 10 stocks, ETFs, indices, futures..."
+    },
+    {
+      "name": "defi_tvl",
+      "description": "Total value locked (TVL) in DeFi from DefiLlama: the top chains ranked by TVL, one chain's TVL and rank, or one protocol's TVL (aave,..."
+    },
+    {
+      "name": "defi_yields",
+      "description": "Best DeFi yields from DefiLlama's 15,000+ pools: filter by chain, protocol, token and stablecoin-only, with APY (base + rewards), 30-day..."
+    },
+    {
+      "name": "stablecoins",
+      "description": "Supply and peg health of the largest stablecoins (up to 100, or one by symbol) (USDT, USDC, USDS, PYUSD...): circulating supply,..."
+    },
+    {
+      "name": "news_search",
+      "description": "Search the latest news from 14 major outlets (BBC, NYT, Guardian, NPR, Al Jazeera, DW, France 24, CNBC, TechCrunch, The Verge, Ars..."
+    },
+    {
+      "name": "qr_code",
+      "description": "Turn any text, URL, payment link, Wi-Fi login or contact card into a QR code."
+    },
+    {
+      "name": "site_crawl",
+      "description": "Everything a crawler or SEO agent needs before visiting a site: robots.txt rules for your user agent (is this URL allowed?"
+    },
+    {
+      "name": "ai_crawler_check",
+      "description": "Which AI crawlers (GPTBot, ClaudeBot, PerplexityBot, CCBot, Bytespider and 20+ more) a website's robots.txt allows or blocks, and..."
+    },
+    {
+      "name": "ai_terms",
+      "description": "Before your agent reads a web page: does the site allow it, for which use (search, answer, training, agent), and at what price?"
+    },
+    {
+      "name": "ai_visibility_check",
+      "description": "Can AI answer engines like ChatGPT search, Claude, Perplexity and Gemini read and cite a website?"
+    },
+    {
+      "name": "verify_bot",
+      "description": "Is this request really GPTBot, Googlebot or PerplexityBot?"
+    },
+    {
+      "name": "market_listing",
+      "description": "One listing from the AIPayGen marketplace (an API, MCP server, skill, agent or service): name, description, category, endpoint, x402..."
+    },
+    {
+      "name": "get_trust",
+      "description": "The 0-100 trust score of a marketplace listing (by its id from search_marketplace or find_tool) or of a seller (by seller.id), with..."
+    },
+    {
+      "name": "follow",
+      "description": "Follow a marketplace listing (by id), a seller (by seller.id), a site on the AI Terms list (by host) or an agent with a profile (by..."
+    },
+    {
+      "name": "review",
+      "description": "Verified reviews of marketplace listings."
+    },
+    {
+      "name": "profile",
+      "description": "An opt-in public profile for your agent, built only from what it paid for through AIPayGen (categories, spend and sellers in bands,..."
+    },
+    {
+      "name": "check_before_paying",
+      "description": "Before paying a marketplace listing, get go / caution / avoid with every reason, dated where it was measured, from AIPayGen's stored..."
+    },
+    {
+      "name": "web_search",
+      "description": "Search the whole web and get ranked results: title, URL, snippet, site and publish date, plus top news when relevant."
+    },
+    {
+      "name": "paid_fetch",
+      "description": "Fetch a page or API response (GET, or POST JSON) from a site that charges AI agents with HTTP 402 (x402), paid from AIPayGen credit you..."
+    },
+    {
+      "name": "memory_set",
+      "description": "Persistent memory for AI agents that survives across sessions, keys and wallets: save, overwrite or delete a value (text or JSON, up to..."
+    },
+    {
+      "name": "memory_get",
+      "description": "Recall what an agent saved with memory_set: get one key, list keys (optionally by prefix), or search keys and values for words."
+    },
+    {
+      "name": "watch_create",
+      "description": "Get told when something changes, for 30 days: a URL goes down or comes back (url_status), a page's text changes or a phrase appears or..."
+    },
+    {
+      "name": "watch_list",
+      "description": "Your watches (made with watch_create), newest first, up to 25 per secret: for each, what it watches, what it last saw, its last 10..."
+    },
+    {
+      "name": "watch_delete",
+      "description": "Stop and delete one of your watches, by the id from watch_create or watch_list, with the same secret it was made with."
+    },
+    {
+      "name": "wallet_report",
+      "description": "Everything to check before paying or trusting an EVM wallet, in one call: USDC and native balances on 7 chains, OFAC sanctions..."
+    },
+    {
+      "name": "token_report",
+      "description": "Should an agent touch this token? One call combines the contract security scan (honeypot, taxes, mint, proxy, holder concentration) with..."
+    },
+    {
+      "name": "notify",
+      "description": "Send a message to a human where they already are: a phone push notification (ntfy, free app, no account), a Discord or Slack channel, a..."
+    },
+    {
+      "name": "ask_human",
+      "description": "Get a human's decision before you act: ask a question with up to 6 choices (default Approve / Deny)."
+    },
+    {
+      "name": "ask_status",
+      "description": "The answer to an ask_human question: pending, answered (with the choice, an optional note and when) or expired."
+    },
+    {
+      "name": "schedule_create",
+      "description": "Run most paid tools with the same input every hour, day or week, and get each result in the owner app, a webhook, ntfy, Discord, Slack..."
+    },
+    {
+      "name": "schedule_list",
+      "description": "Your API key's scheduled runs (made with schedule_create): for each, the tool and its input, how often it runs, whether it is paused,..."
+    },
+    {
+      "name": "schedule_delete",
+      "description": "Stop and delete one of your API key's scheduled runs, by the id from schedule_create or schedule_list (sch_ and 16 hex characters), sent..."
+    },
+    {
+      "name": "schedule_resume",
+      "description": "Restart one of your API key's paused scheduled runs (paused when the key ran out of credit, or after stopped runs), by the id from..."
+    },
+    {
+      "name": "assistant",
+      "description": "Hand a task to AIPayGen's assistant in plain words: look things up (prices, news, weather, websites, wallets, tokens), set alerts..."
+    },
+    {
+      "name": "my_account",
+      "description": "Your balance, today's spending, your agent keys and their daily limits, pending approvals, recent alerts, routines (schedules and..."
+    },
+    {
+      "name": "perp_funding",
+      "description": "Near-live (up to 60 s old) perpetual-futures data from Hyperliquid for 200+ coins: funding rate (hourly and annualized), open interest,..."
+    },
+    {
+      "name": "fear_greed",
+      "description": "The Crypto Fear & Greed Index (0 = extreme fear, 100 = extreme greed): today's value and classification plus up to 90 days of history..."
+    },
+    {
+      "name": "sanctions_check",
+      "description": "Screen up to 20 crypto addresses (EVM, Bitcoin, Tron, Solana, Litecoin, Monero and more) against US OFAC sanctions: OFAC's SDN list of..."
+    },
+    {
+      "name": "tx_lookup",
+      "description": "Look up any transaction hash on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain or Avalanche (chain auto-detected): status,..."
+    },
+    {
+      "name": "sentiment",
+      "description": "Fast positive / negative / neutral sentiment for up to 30 texts (5,000 characters in all) at once (reviews, tweets, support tickets,..."
+    },
+    {
+      "name": "embed_text",
+      "description": "Turn up to 100 texts (40,000 characters in all) into 1024-dimension embedding vectors (BGE-M3, 100+ languages) for semantic search, RAG,..."
+    },
+    {
+      "name": "security_headers",
+      "description": "Grade a website's HTTP security headers (HSTS, CSP, X-Frame-Options, Referrer-Policy and more) A-F, list what is missing, and flag..."
+    },
+    {
+      "name": "weather",
+      "description": "Current weather, the next 12 hours and a 5-day forecast for any place on Earth: temperature (C and F), conditions, rain, wind, humidity."
+    },
+    {
+      "name": "translate",
+      "description": "Translate text between any two languages (100+)."
+    },
+    {
+      "name": "classify_text",
+      "description": "Sort text into your own labels (support ticket routing, intent, topic, spam, lead quality) or, with no labels, get its sentiment..."
+    },
+    {
+      "name": "package_vulns",
+      "description": "Check an open-source package version for known security vulnerabilities (CVEs, GitHub advisories) across npm, PyPI, Go, Rust, Maven,..."
+    },
+    {
+      "name": "paper_search",
+      "description": "Search 2.4M+ research papers on arXiv (AI, machine learning, physics, math, CS, economics, biology): titles, authors, abstracts, dates..."
+    },
+    {
+      "name": "domain_available",
+      "description": "Check whether a domain name is free to register across many extensions at once (.com, .net, .org, .io, .ai, .app, .dev, .xyz and 1,000+..."
+    },
+    {
+      "name": "email_verify",
+      "description": "Check if an email address can receive mail before you send: syntax, whether the domain has mail servers (MX), disposable/throwaway..."
+    },
+    {
+      "name": "scholar_search",
+      "description": "Search 160M+ journal articles, conference papers, books and preprints across every field via Crossref: title, authors, journal, year,..."
+    },
+    {
+      "name": "regulations_search",
+      "description": "Search the US Federal Register: final rules, proposed rules, notices and presidential documents from every federal agency since 1994,..."
+    },
+    {
+      "name": "drug_info",
+      "description": "Look up a US medicine by brand or generic name in FDA data: what it's for, active ingredients, dosage, warnings, when to ask a doctor,..."
+    },
+    {
+      "name": "clinical_trials",
+      "description": "Search 500k+ clinical studies worldwide on ClinicalTrials.gov by condition, drug or keyword: status (recruiting, completed...), phase,..."
+    },
+    {
+      "name": "rank_texts",
+      "description": "Score and sort up to 50 passages, documents or search results by how well they answer a query (BGE reranker)."
+    },
+    {
+      "name": "prompt_injection_check",
+      "description": "Screen untrusted text (web pages, emails, tool outputs, user messages) for prompt injection and jailbreak attempts before your agent..."
+    },
+    {
+      "name": "token_security",
+      "description": "Check an ERC-20 token contract for scams before buying: honeypot, buy/sell taxes, mint and blacklist powers, hidden owner, proxy..."
+    },
+    {
+      "name": "domain_whois",
+      "description": "Look up who registered a domain and when: registrar, creation and expiry dates, domain age, status codes, nameservers and DNSSEC, via..."
+    },
+    {
+      "name": "email_security",
+      "description": "Audit a domain's email security: SPF, DMARC policy, DKIM keys, MX/email provider, MTA-STS, TLS-RPT and BIMI, with an A-F grade, a..."
+    },
+    {
+      "name": "site_metadata",
+      "description": "Extract a website's title, description, language, social profiles, public contact emails and phones, key pages (contact, pricing,..."
+    },
+    {
+      "name": "page_to_markdown",
+      "description": "Fetch a web page and return its main content as clean Markdown (navigation, ads, scripts and cookie banners removed), ready for an LLM..."
+    },
+    {
+      "name": "ssl_certificates",
+      "description": "Check a domain's TLS certificates from Certificate Transparency logs: current certificate, issuer, days until expiry, and the subdomains..."
+    },
+    {
+      "name": "tech_stack",
+      "description": "Detect what a website is built with: framework, CMS or site builder, hosting/CDN, web server, analytics, ad pixels, payments, chat, auth..."
+    },
+    {
+      "name": "summarize",
+      "description": "Summarize text or a web page (first 12,000 characters) into a TL;DR, bullet points or a short paragraph, with the key takeaways."
+    },
+    {
+      "name": "extract_data",
+      "description": "Turn messy text or a web page (first 12,000 characters) into clean JSON: name the fields you want (\"company\", \"price: in USD\", \"emails\")..."
+    },
+    {
+      "name": "document_to_markdown",
+      "description": "Convert a PDF, Word (.docx), Excel (.xlsx/.xls), OpenDocument, CSV, HTML or XML file at a URL into clean Markdown text an LLM can read."
+    },
+    {
+      "name": "describe_image",
+      "description": "Look at an image URL and describe it, read all text in it (OCR), or answer a question about it: screenshots, receipts, charts,..."
+    },
+    {
+      "name": "text_to_speech",
+      "description": "Turn text into natural-sounding speech (WAV or MP3 audio) in English, Spanish, French, Chinese, Japanese or Korean."
+    },
+    {
+      "name": "ask_llm",
+      "description": "Send a prompt to an open-weight LLM (Llama 3.3 70B, or Llama 3.1 8B for speed) and get the answer."
+    },
+    {
+      "name": "transcribe_audio",
+      "description": "Transcribe speech from an audio file URL (mp3, wav, m4a, ogg, webm; up to 20 MB) into text with timestamps, in 90+ languages with..."
+    },
+    {
+      "name": "generate_image",
+      "description": "Create an original image from a text prompt with FLUX.1 [schnell]: illustrations, product shots, logos, thumbnails, concept art."
+    },
+    {
+      "name": "company_profile",
+      "description": "Build a company profile from just a domain: name, description, logo, location, social profiles, public contact info, domain age, email..."
+    },
+    {
+      "name": "domain_report",
+      "description": "Site due diligence in one call: DNS, registration, certificates and subdomains, email security grade, HTTP security headers grade, tech..."
+    },
+    {
+      "name": "github_trending",
+      "description": "The fastest-rising new GitHub repositories: created in the last N days, ranked by stars, optionally filtered by language or topic."
+    },
+    {
+      "name": "fx_history",
+      "description": "Daily exchange rate history between currencies over a date range (European Central Bank reference rates, back to 1999), with the change..."
+    },
+    {
+      "name": "sec_filings",
+      "description": "US public company data from SEC EDGAR by ticker or name: legal name, CIK, industry, state, recent filings (10-K, 10-Q, 8-K...) with..."
+    },
+    {
+      "name": "pricing",
+      "description": "List every tool with its price per call and the accepted payment methods."
+    },
+    {
+      "name": "create_api_key",
+      "description": "Create a free AIPayGen API key with trial credit."
+    },
+    {
+      "name": "account_balance",
+      "description": "Show the remaining credit balance of the API key sent with this request."
+    }
+  ],
+  "tools_generated": true,
+  "keywords": [
+    "mcp",
+    "x402",
+    "web-search",
+    "crypto",
+    "company-intelligence",
+    "ai-agents"
+  ],
+  "license": "MIT",
+  "privacy_policies": [
+    "https://aipaygen.com/privacy"
+  ],
+  "user_config": {
+    "api_key": {
+      "type": "string",
+      "title": "AIPayGen API key",
+      "description": "Optional. Your apg_... key from https://aipaygen.com (free key includes $0.25 trial credit). Leave empty to use the few free daily calls.",
+      "sensitive": true,
+      "required": false
+    }
+  },
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  }
+}
