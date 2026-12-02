@@ -60,6 +60,8 @@ local DEFAULT = {
 	TourSeen = false, -- saw the first-timer lobby tour
 	Controls = { Size = 1, Opacity = 0.1, Offsets = {} }, -- touch/fight button settings (Menu > Controls)
 	Trail = "None", -- equipped trail (Config.Trails; unlocked by Star Road level)
+	Trails = {}, -- ["Inferno"] = true: trails earned outside the Star Road (Boss Raid)
+	BossWins = 0, -- Boss Raids won
 	LastSave = 0,
 	LastDaily = 0,
 	DailyStreak = 0,

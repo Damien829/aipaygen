@@ -260,6 +260,17 @@ end
 -- Hook set by Main: re-applies combat stats after an equip.
 Profile.OnLoadoutChanged = nil
 
+function Profile.OwnsTrail(data, key)
+	local trail = Config.Trails[key]
+	if not trail or not data then
+		return false
+	end
+	if trail.Level then
+		return data.StarTier >= trail.Level
+	end
+	return data.Trails[key] == true
+end
+
 function Profile.DressCharacter(player)
 	local data = DataService.Get(player)
 	local character = player.Character
@@ -281,7 +292,7 @@ function Profile.DressCharacter(player)
 			end
 		end
 		local trail = Config.Trails[data.Trail]
-		if trail and (trail.Level or 0) <= data.StarTier then
+		if trail and Profile.OwnsTrail(data, data.Trail) then
 			local a = Instance.new("Attachment")
 			a.Name = "SmashTrailA"
 			a.Position = Vector3.new(0, 1, 0.4)
@@ -737,6 +748,16 @@ end
 
 -- Match and story results --------------------------------------------------------------------------------
 -- r = { Won, Placement, Players, KOs, Ranked, Bots }
+-- First win ever (any mode): a free fighter, with a big reveal.
+local function firstWinGift(player, data)
+	local gift = Config.FirstWinFighter
+	if data.Wins == 1 and gift and Config.Characters[gift] and not data.Characters[gift] then
+		data.Characters[gift] = true
+		local def = Config.Characters[gift]
+		Profile.Celebrate(player, "FIRST WIN!", def.Icon .. " " .. def.Name .. " joins your team, free!\nPick " .. def.Name .. " in MENU › Fighters.", "🏆")
+	end
+end
+
 function Profile.MatchResult(player, r)
 	local data = DataService.Get(player)
 	if not data then
@@ -763,6 +784,10 @@ function Profile.MatchResult(player, r)
 	if rookie then
 		xp *= Config.RookieXP
 	end
+	local featured = r.Mode ~= nil and not r.Private and Config.FeaturedMode(Calendar.Week(os.time())) == r.Mode
+	if featured then
+		xp = math.floor(xp * (1 + Config.FeaturedXP))
+	end
 
 	-- Private (challenge) matches don't count toward wins, streaks or quests, so two accounts can't farm them.
 	local streakBonus = 0
@@ -771,13 +796,7 @@ function Profile.MatchResult(player, r)
 	elseif r.Won then
 		data.Wins += 1
 		data.WinStreak += 1
-		-- First win ever: a free fighter, with a big reveal.
-		local gift = Config.FirstWinFighter
-		if data.Wins == 1 and gift and Config.Characters[gift] and not data.Characters[gift] then
-			data.Characters[gift] = true
-			local def = Config.Characters[gift]
-			Profile.Celebrate(player, "FIRST WIN!", def.Icon .. " " .. def.Name .. " joins your team, free!\nPick " .. def.Name .. " in MENU › Fighters.", "🏆")
-		end
+		firstWinGift(player, data)
 		data.BestStreak = math.max(data.BestStreak, data.WinStreak)
 		streakBonus = math.min((data.WinStreak - 1) * R.StreakStep, R.StreakMax)
 	else
@@ -842,6 +861,7 @@ function Profile.MatchResult(player, r)
 	end
 	return {
 		Rookie = rookie and { Match = played + 1, Of = Config.RookieMatches } or nil,
+		Featured = featured,
 		Before = before,
 		After = { Tier = data.StarTier, XP = data.StarXP, Need = Config.StarXPFor(math.min(data.StarTier + 1, #Config.StarRoad)) },
 		Ticks = ticks,
@@ -852,6 +872,79 @@ function Profile.MatchResult(player, r)
 		StreakBonus = streakBonus,
 		FriendBonus = friendBonus > 0,
 		Rank = newRank.Name,
+	}
+end
+
+-- Boss Raid payout: something for trying, more for winning; the first win adds a title and a trail.
+function Profile.RaidResult(player, r)
+	local data = DataService.Get(player)
+	if not data then
+		return nil
+	end
+	local R = Config.Raid
+	local coins = r.Won and R.WinCoins or R.LoseCoins
+	local xp = r.Won and R.WinXP or R.LoseXP
+	local played = data.Wins + data.Losses
+	local rookie = played < Config.RookieMatches
+	if rookie then
+		xp *= Config.RookieXP
+	end
+	local featured = Config.FeaturedMode(Calendar.Week(os.time())) == "Raid"
+	if featured then
+		xp = math.floor(xp * (1 + Config.FeaturedXP))
+	end
+	coins = math.floor(coins * Profile.CoinMult(player))
+	data.Coins += coins
+	Analytics.CoinsEarned(player, coins, data.Coins, "Gameplay", "Raid")
+	local firstClear = false
+	if r.Won then
+		data.Wins += 1
+		firstWinGift(player, data)
+		data.BossWins += 1
+		if data.BossWins == 1 then
+			firstClear = true
+			Profile.GrantTitle(player, R.FirstClearTitle)
+			data.Trails[R.FirstClearTrail] = true
+			data.Trail = R.FirstClearTrail
+			Profile.DressCharacter(player)
+			Profile.Celebrate(player, "BOSS DEFEATED!", "🏆 Boss trophy #1\n🏷️ title \"" .. R.FirstClearTitle .. "\"\n✨ " .. Config.Trails[R.FirstClearTrail].Name .. " trail", "👹")
+		end
+		Profile.Feed(player.DisplayName .. "'s team beat " .. R.Boss.Name .. "! 👹", Color3.fromRGB(255, 140, 60))
+	else
+		data.Losses += 1
+	end
+	data.KOs += r.KOs or 0
+	local before = { Tier = data.StarTier, XP = data.StarXP, Need = Config.StarXPFor(math.min(data.StarTier + 1, #Config.StarRoad)) }
+	local questBefore = {}
+	for i, q in (data.Quests and data.Quests.List) or {} do
+		questBefore[i] = q.Progress
+	end
+	local xpGained = Profile.AddXP(player, xp)
+	Profile.Quest(player, "Play", 1)
+	if r.Won then
+		Profile.Quest(player, "Win", 1)
+	end
+	if (r.KOs or 0) > 0 then
+		Profile.Quest(player, "KO", r.KOs)
+	end
+	Profile.Push(player)
+	local ticks = {}
+	for i, q in (data.Quests and data.Quests.List) or {} do
+		local def = questDef(q.Id)
+		if def and questBefore[i] and q.Progress > questBefore[i] then
+			table.insert(ticks, { Text = def.Text, From = questBefore[i], To = math.min(q.Progress, def.Goal), Goal = def.Goal })
+		end
+	end
+	return {
+		Coins = coins,
+		XP = xpGained,
+		BossWins = data.BossWins,
+		FirstClear = firstClear,
+		Featured = featured,
+		Rookie = rookie and { Match = played + 1, Of = Config.RookieMatches } or nil,
+		Before = before,
+		After = { Tier = data.StarTier, XP = data.StarXP, Need = Config.StarXPFor(math.min(data.StarTier + 1, #Config.StarRoad)) },
+		Ticks = ticks,
 	}
 end
 
@@ -961,6 +1054,15 @@ local function snapshot(player, data)
 		SeenHelp = data.SeenHelp,
 		SavingOff = player:GetAttribute("SavingOff") == true,
 		Trail = data.Trail,
+		Trails = (function()
+			local list = {}
+			for key in Config.Trails do
+				list[key] = Profile.OwnsTrail(data, key)
+			end
+			return list
+		end)(),
+		BossWins = data.BossWins,
+		Featured = Config.FeaturedMode(Calendar.Week(os.time())),
 	}
 end
 

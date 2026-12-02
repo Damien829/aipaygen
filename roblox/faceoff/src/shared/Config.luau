@@ -468,6 +468,39 @@ end
 Config.StarOverflowXP = 300 -- after tier 30, every 300 XP gives a coin bonus
 Config.StarOverflowCoins = 100
 
+-- Boss Raid (co-op): 1-4 players against one giant boss with a health bar and 3 phases. ------------
+Config.Raid = {
+	Arena = "Warehouse", -- Solar Core: wide stage, two platforms to dodge slams on
+	Boss = { Kit = "Tank", Style = "Brawler", Name = "Mega Clank", Loadout = { Head = "Thunder", Arms = "Hammer", Legs = "Treads" }, Color = c(200, 70, 60), Scale = 2.6, Weight = 0.3, Stocks = 1, Speed = 0.85, Skill = 0.6, Boss = true },
+	Minion = { Name = "Junk Bot", Loadout = { Head = "Bolt", Arms = "Gloves", Legs = "Sneakers" }, Color = c(150, 120, 90), Scale = 0.95, Weight = 1.25, Stocks = 1, Speed = 0.8, Skill = 0.35 },
+	BaseHP = 160, -- boss health = BaseHP + HPPerPlayer x players
+	HPPerPlayer = 140,
+	KOHit = 0.12, -- knocking the boss off the stage takes 12% of its health
+	MaxBossDamage = 45, -- the boss never gets light enough to fly far
+	Phase2 = 0.66, -- below 66% health: ENRAGED (faster, ground slams)
+	Phase3 = 0.33, -- below 33%: LAST STAND (faster slams, two Junk Bots join)
+	SlamEvery = { 7, 4.5 }, -- seconds between ground slams in phase 2 and 3
+	SlamRadius = 10,
+	SlamWarn = 1.1, -- seconds of red warning ring before it lands
+	SlamDamage = 10,
+	MaxPlayers = 4,
+	WaitSeconds = 12, -- the raid starts this long after the first player joins (or when 4 are in)
+	TimeLimit = 240,
+	WinCoins = 120,
+	WinXP = 120,
+	LoseCoins = 30,
+	LoseXP = 40,
+	FirstClearTitle = "Boss Breaker",
+	FirstClearTrail = "Inferno",
+}
+
+-- Featured mode of the week: a real weekly rotation (the same for everyone, changes Monday 00:00 UTC).
+Config.FeaturedModes = { "Raid", "FFA", "Ranked" }
+Config.FeaturedXP = 0.25 -- +25% Star XP in the featured mode
+function Config.FeaturedMode(week)
+	return Config.FeaturedModes[(week % #Config.FeaturedModes) + 1]
+end
+
 -- Ranked (1v1 vs real players only) --------------------------------------------------------
 -- Emotes: preset moves anyone can do in the lobby (emote pads in the Social Club, or the 😀 button).
 -- No text: players say hi with moves, not messages.
@@ -493,6 +526,7 @@ end
 Config.Trails = {
 	Spark = { Name = "Spark", Color = c(255, 215, 80), Level = 5, Order = 1 },
 	Comet = { Name = "Comet", Color = c(90, 220, 255), Level = 9, Order = 2 },
+	Inferno = { Name = "Inferno", Color = c(255, 80, 30), Color2 = c(255, 220, 80), Order = 3, Source = "Beat the Boss Raid" },
 }
 
 -- First-session rewards.
