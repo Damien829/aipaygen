@@ -1,0 +1,34 @@
+# Builds the Claude Desktop bundle aipaygen.mcpb and attaches it to a GitHub release, so
+# https://github.com/Damien829/aipaygen/releases/latest/download/aipaygen.mcpb works.
+# Runs when a release is published, or by hand with a tag name. No secrets: only the built-in GITHUB_TOKEN.
+name: MCPB release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach aipaygen.mcpb to (for example mcp-v2.7.2)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  mcpb:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+      - name: "Build aipaygen.mcpb"
+        run: node mcpb/build.mjs "$RUNNER_TEMP/aipaygen.mcpb"
+      - name: "Upload to the release"
+        run: gh release upload "$TAG" "$RUNNER_TEMP/aipaygen.mcpb" --clobber --repo "$GITHUB_REPOSITORY"
