@@ -3,7 +3,7 @@
   "name": "io.github.Damien829/aipaygen",
   "title": "AIPayGen",
   "description": "Read x402-priced pages with paid_fetch from credit you top up (card or USDC); AI Terms; 100+ tools",
-  "version": "2.6.3",
+  "version": "2.7.0",
   "repository": {
     "url": "https://github.com/Damien829/aipaygen",
     "source": "github"
@@ -43,7 +43,7 @@
     {
       "registryType": "npm",
       "identifier": "aipaygen-mcp",
-      "version": "2.1.1",
+      "version": "2.7.0",
       "transport": {
         "type": "stdio"
       },
@@ -64,7 +64,7 @@
     {
       "registryType": "pypi",
       "identifier": "aipaygen-mcp",
-      "version": "2.1.1",
+      "version": "2.7.0",
       "transport": {
         "type": "stdio"
       },
