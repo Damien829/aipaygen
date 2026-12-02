@@ -448,6 +448,10 @@ local function onJump()
 		end
 		return
 	end
+	if not match and not inAir then
+		humanoid.Jump = true -- lobby: a normal Roblox jump (our touch Jump button is used here too)
+		return
+	end
 	if not inAir then
 		return
 	end
@@ -1177,12 +1181,13 @@ local labelClock = 0
 RunService.Heartbeat:Connect(function(dt)
 	bar.Visible = (match ~= nil or touch) and not player:GetAttribute("PanelOpen")
 	if touch then
+		-- Ours everywhere: Roblox's sat right under our Jab button in the lobby (two buttons stacked).
 		local jump = defaultJumpButton()
 		if jump then
-			jump.Visible = match == nil -- lobby: Roblox's jump; fights: ours
+			jump.Visible = false
 		end
 		if buttons.Jump then
-			buttons.Jump.Button.Visible = match ~= nil
+			buttons.Jump.Button.Visible = true
 		end
 	end
 	if not bar.Visible then
