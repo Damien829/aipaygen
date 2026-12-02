@@ -736,6 +736,12 @@ function Profile.MatchResult(player, r)
 		data.Trophies += trophyDelta
 	end
 	local newRank = Config.RankFor(data.Trophies)
+	-- For the results screen: the level bar fills from where it was, and the quests that moved tick up.
+	local before = { Tier = data.StarTier, XP = data.StarXP, Need = Config.StarXPFor(math.min(data.StarTier + 1, #Config.StarRoad)) }
+	local questBefore = {}
+	for i, q in (data.Quests and data.Quests.List) or {} do
+		questBefore[i] = q.Progress
+	end
 	local xpGained = Profile.AddXP(player, xp)
 
 	if not r.Private then
@@ -756,7 +762,17 @@ function Profile.MatchResult(player, r)
 	end
 	Profile.RefreshTag(player)
 	Profile.Push(player)
+	local ticks = {}
+	for i, q in (data.Quests and data.Quests.List) or {} do
+		local def = questDef(q.Id)
+		if def and questBefore[i] and q.Progress > questBefore[i] then
+			table.insert(ticks, { Text = def.Text, From = questBefore[i], To = math.min(q.Progress, def.Goal), Goal = def.Goal })
+		end
+	end
 	return {
+		Before = before,
+		After = { Tier = data.StarTier, XP = data.StarXP, Need = Config.StarXPFor(math.min(data.StarTier + 1, #Config.StarRoad)) },
+		Ticks = ticks,
 		Coins = coins,
 		XP = xpGained,
 		Trophies = trophyDelta,

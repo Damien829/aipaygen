@@ -263,6 +263,9 @@ local function award(ctx, entry)
 			Mode = ctx.Mode,
 			Private = ctx.Mode == "Private",
 			FriendBonus = summary.FriendBonus,
+			Before = summary.Before,
+			After = summary.After,
+			Ticks = summary.Ticks,
 		})
 	end
 	if entry.Rec then

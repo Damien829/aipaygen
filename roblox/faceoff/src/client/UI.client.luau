@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Goals = require(ReplicatedStorage.Shared.Goals)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local player = Players.LocalPlayer
@@ -257,6 +258,47 @@ local savingOff = label({
 	Visible = false,
 	Parent = gui,
 })
+
+-- Next goal: ONE big, readable goal with a progress bar ("1 more win → quest done"). Shown in the lobby
+-- under the coins and on the results screen, so there is always a clear next thing to do.
+local function goalCard(parent, props)
+	local card = new("Frame", {
+		Size = UDim2.new(0.9, 0, 0, 62),
+		BackgroundColor3 = BG,
+		BackgroundTransparency = 0.08,
+		Parent = parent,
+	}, { corner(14), stroke(GOLD, 2), new("UISizeConstraint", { MaxSize = Vector2.new(460, 62) }) })
+	for k, v in props or {} do
+		card[k] = v
+	end
+	local icon = label({ Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(6, 5), Text = "", TextSize = 34, Parent = card })
+	local text = label({
+		Size = UDim2.new(1, -72, 0, 28),
+		Position = UDim2.fromOffset(62, 5),
+		Text = "",
+		TextSize = 19,
+		TextScaled = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = card,
+	})
+	new("UITextSizeConstraint", { MaxTextSize = 20, Parent = text })
+	local barBack = new("Frame", { Size = UDim2.new(1, -140, 0, 14), Position = UDim2.fromOffset(62, 38), BackgroundColor3 = Color3.fromRGB(50, 52, 66), BorderSizePixel = 0, Parent = card }, { corner(7) })
+	local fill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD, BorderSizePixel = 0, Parent = barBack }, { corner(7) })
+	local count = label({ Size = UDim2.fromOffset(70, 20), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 35), Text = "", TextSize = 16, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right, Parent = card })
+	local function update(goal)
+		card:SetAttribute("HasGoal", goal ~= nil)
+		if not goal then
+			return
+		end
+		icon.Text = goal.Icon
+		text.Text = goal.Text
+		local k = goal.Max > 0 and math.clamp(goal.Progress / goal.Max, 0, 1) or 0
+		TweenService:Create(fill, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(k, 1) }):Play()
+		count.Text = goal.Max > 1 and (Format.Number(math.floor(goal.Progress)) .. "/" .. Format.Number(goal.Max)) or ""
+	end
+	return card, update
+end
+local lobbyGoal, setLobbyGoal = goalCard(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 58), Size = UDim2.new(1, -360, 0, 62), Visible = false }) -- clear of the MENU button
 
 -- Panels -----------------------------------------------------------------------------------------------------
 local panels = {}
@@ -1326,11 +1368,30 @@ challengeNo.Activated:Connect(function()
 	end
 end)
 
-local results = popupFrame(GOLD, 330)
-results.Size = UDim2.new(0.92, 0, 0, 330)
+local RES_H = 410
+local results = popupFrame(GOLD, RES_H)
+results.Size = UDim2.new(0.92, 0, 0, RES_H)
+local resScale = new("UIScale", { Parent = results }) -- shrinks on short (phone) screens
+local function fitResults()
+	local h = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize.Y or 800
+	resScale.Scale = math.clamp((h - 70) / RES_H, 0.6, 1)
+end
+fitResults()
+if Workspace.CurrentCamera then
+	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitResults)
+end
 local resTitle = label({ Size = UDim2.new(1, -20, 0, 56), Position = UDim2.fromOffset(10, 10), Text = "", TextSize = 42, Parent = results })
 local resSub = label({ Size = UDim2.new(1, -20, 0, 24), Position = UDim2.fromOffset(10, 66), Text = "", TextSize = 17, TextColor3 = Color3.fromRGB(220, 220, 240), Parent = results })
-local resLines = label({ Size = UDim2.new(1, -40, 0, 170), Position = UDim2.fromOffset(20, 96), Text = "", TextSize = 19, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = results })
+-- Big count-up row: coins and Star XP earned.
+local resCoins = label({ Size = UDim2.new(0.5, -20, 0, 36), Position = UDim2.fromOffset(20, 96), Text = "", TextSize = 28, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = results })
+local resXP = label({ Size = UDim2.new(0.5, -20, 0, 36), Position = UDim2.new(0.5, 0, 0, 96), Text = "", TextSize = 28, TextColor3 = Color3.fromRGB(255, 230, 110), TextXAlignment = Enum.TextXAlignment.Right, Parent = results })
+-- Level bar that fills up (and flashes LEVEL UP when it tops out).
+local resLevel = label({ Size = UDim2.fromOffset(110, 24), Position = UDim2.fromOffset(20, 138), Text = "", TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, Parent = results })
+local resBarBack = new("Frame", { Size = UDim2.new(1, -150, 0, 18), Position = UDim2.fromOffset(130, 141), BackgroundColor3 = Color3.fromRGB(50, 52, 66), BorderSizePixel = 0, Parent = results }, { corner(9) })
+local resBar = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(255, 220, 80), BorderSizePixel = 0, Parent = resBarBack }, { corner(9) })
+local resLevelUp = label({ Size = UDim2.fromScale(1, 1), Text = "", TextSize = 16, Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.2, Parent = resBarBack })
+local resLines = label({ Size = UDim2.new(1, -40, 0, 112), Position = UDim2.fromOffset(20, 170), Text = "", TextSize = 19, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left, Parent = results })
+local resGoal, setResGoal = goalCard(results, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -72), Size = UDim2.new(1, -30, 0, 62) })
 local resOk = button("LOBBY", GRAY, UDim2.fromOffset(150, 48), results, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 8, 1, -14), TextSize = 20 })
 local resAgain = button("▶ PLAY AGAIN", GREEN, UDim2.fromOffset(200, 48), results, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, -8, 1, -14), TextSize = 20 })
 -- What PLAY AGAIN does for this result (re-queue the same mode, next/retry story chapter). It runs
@@ -1358,17 +1419,78 @@ resAgain.Activated:Connect(function()
 	end)
 end)
 local resToken = 0
+-- Numbers that count up (0 -> +50) with a little tick sound: earning feels like earning.
+local function countUp(target, token, render)
+	task.spawn(function()
+		local steps = math.clamp(math.floor(target / 3), 1, 24)
+		for i = 1, steps do
+			if resToken ~= token then
+				return
+			end
+			render(math.floor(target * i / steps + 0.5))
+			if i % 3 == 0 then
+				sound(1.4 + i / steps * 0.6, 0.15)
+			end
+			task.wait(0.9 / steps)
+		end
+		render(target)
+	end)
+end
+-- The level bar fills from where it was; on a level up it tops out, flashes, then fills the new level.
+local function animateLevel(before, after, token)
+	if not before or not after then
+		resLevel.Visible, resBarBack.Visible = false, false
+		return
+	end
+	resLevel.Visible, resBarBack.Visible = true, true
+	resLevelUp.Text = ""
+	resLevel.Text = "⭐ Level " .. before.Tier
+	resBar.Size = UDim2.fromScale(math.clamp(before.XP / math.max(before.Need, 1), 0, 1), 1)
+	task.spawn(function()
+		task.wait(0.4)
+		if after.Tier > before.Tier then
+			local t1 = TweenService:Create(resBar, TweenInfo.new(0.7, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(1, 1) })
+			t1:Play()
+			t1.Completed:Wait()
+			if resToken ~= token then
+				return
+			end
+			resLevelUp.Text = "LEVEL UP!"
+			resLevel.Text = "⭐ Level " .. after.Tier
+			sound(2, 0.5)
+			task.wait(0.6)
+			resBar.Size = UDim2.fromScale(0, 1)
+		end
+		if resToken ~= token then
+			return
+		end
+		local k = after.Need > 0 and math.clamp(after.XP / after.Need, 0, 1) or 1
+		TweenService:Create(resBar, TweenInfo.new(0.7, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(k, 1) }):Play()
+	end)
+end
 local function showResults(msg)
 	resToken += 1
 	local token = resToken
 	local lines = {}
+	resCoins.Text, resXP.Text = "", ""
+	if (msg.Coins or 0) > 0 then
+		countUp(msg.Coins, token, function(n)
+			resCoins.Text = "💰 +" .. Format.Number(n)
+		end)
+	end
+	if (msg.XP or 0) > 0 then
+		countUp(msg.XP, token, function(n)
+			resXP.Text = "+" .. n .. " ⭐ XP"
+		end)
+	end
+	animateLevel(msg.Before, msg.After, token)
+	setResGoal(Goals.Pick(state))
+	resGoal.Visible = resGoal:GetAttribute("HasGoal") == true
 	if msg.Story then
 		resTitle.Text = msg.Won and "CHAPTER CLEARED!" or "DEFEATED"
 		resTitle.TextColor3 = msg.Won and GOLD or RED
 		resSub.Text = "Chapter " .. msg.Chapter .. ": " .. msg.ChapterName
 		if msg.Won then
-			table.insert(lines, "💰 +" .. Format.Number(msg.Coins) .. " coins")
-			table.insert(lines, "⭐ +" .. msg.XP .. " Star XP")
 			if msg.Part then
 				local part = Config.Parts[msg.Part]
 				table.insert(lines, part.Icon .. " <font color='#FFD23C'>NEW PART: " .. part.Name .. "</font>")
@@ -1390,8 +1512,14 @@ local function showResults(msg)
 		end
 		resSub.Text = msg.Private and "Friendly challenge · 60% rewards, no trophies"
 			or ((msg.Ranked and "1v1 Ranked" or "Casual") .. (msg.RankedBot and " · vs a ranked bot (half trophies)" or (msg.Bots and " · vs bots (60% rewards, no trophies)" or "")))
-		table.insert(lines, "💰 +" .. Format.Number(msg.Coins) .. " coins" .. ((msg.StreakBonus or 0) > 0 and (" (🔥 +" .. math.floor(msg.StreakBonus * 100 + 0.5) .. "% streak bonus)") or ""))
-		table.insert(lines, "⭐ +" .. msg.XP .. " Star XP")
+		if (msg.StreakBonus or 0) > 0 then
+			table.insert(lines, "🔥 +" .. math.floor(msg.StreakBonus * 100 + 0.5) .. "% streak bonus on coins")
+		end
+		-- Quests that moved this match tick up, so every match shows progress.
+		for _, q in msg.Ticks or {} do
+			local done = q.To >= q.Goal
+			table.insert(lines, (done and "<font color='#6CFF9A'>✅ " or "📜 ") .. q.Text .. ": " .. q.To .. "/" .. q.Goal .. (done and " DONE!</font>" or ""))
+		end
 		if msg.FriendBonus then
 			table.insert(lines, "👥 +20% coins for playing with a friend!")
 		end
@@ -1793,7 +1921,21 @@ RunService.RenderStepped:Connect(function()
 	end
 end)
 
+-- The lobby goal card hides during fights, menus, the intro tour and the results pop-up.
+local function updateLobbyGoal()
+	lobbyGoal.Visible = state ~= nil
+		and match == nil
+		and lobbyGoal:GetAttribute("HasGoal") == true
+		and not player:GetAttribute("PanelOpen")
+		and not player:GetAttribute("IntroPlaying")
+		and not results.Visible
+end
+player:GetAttributeChangedSignal("PanelOpen"):Connect(updateLobbyGoal)
+player:GetAttributeChangedSignal("IntroPlaying"):Connect(updateLobbyGoal)
+results:GetPropertyChangedSignal("Visible"):Connect(updateLobbyGoal)
+
 local function refreshVisibility()
+	updateLobbyGoal()
 	local inFight = match ~= nil
 	hud.Visible = inFight
 	menu.Visible = not inFight
@@ -1814,6 +1956,13 @@ local function refresh()
 		return
 	end
 	coinText.Text = "💰 " .. Format.Number(state.Coins)
+	local goal = Goals.Pick(state)
+	setLobbyGoal(goal)
+	if results.Visible then
+		setResGoal(goal) -- the new state (after the match) usually lands just after the results
+		resGoal.Visible = resGoal:GetAttribute("HasGoal") == true
+	end
+	updateLobbyGoal()
 	local total = #Config.StarRoad
 	starText.Text = "⭐ Tier " .. state.StarTier .. (state.StarTier >= total and " MAX" or "")
 	starBar.Size = UDim2.new(state.StarTier >= total and 1 or math.clamp(state.StarXP / state.StarNeed, 0, 1), -28, 0, 4)
