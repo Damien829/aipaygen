@@ -4,7 +4,7 @@ Style (what the top Roblox thumbnails do): one big action moment from real gamep
 a slight tilt, an impact burst right where the hit lands, speed lines, and ONE short hook ("KO!",
 "150%"). Very little text. All art is SMASH's own (shots are from our game in Studio).
 
-Run:  py marketing/make_thumbs.py     (inputs: marketing/shots/*.jpg, store/logo_rainbow.png)
+Run:  py marketing/make_thumbs.py     (inputs: marketing/shots/*.jpg, the gold SMASH wordmark)
 Writes marketing/thumb_<n>.png and marketing/icon_512.png.
 """
 import math
@@ -135,7 +135,8 @@ def tilt(img, deg):
 
 
 def logo(width):
-    lg = Image.open(os.path.join(STORE, "logo_rainbow.png")).convert("RGBA")
+    """The SMASH logo: one bold gold-to-orange wordmark with a dark outline."""
+    lg = outlined_text("SMASH", 200, (255, 236, 90), (255, 120, 30), outline=18)
     lg = lg.crop(lg.getbbox())
     return lg.resize((width, int(lg.height * width / lg.width)), Image.LANCZOS)
 

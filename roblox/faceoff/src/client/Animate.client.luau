@@ -21,6 +21,27 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local A, P = Pack.A, Pack.P
 local JOINTS, UPPER, LAG = Pack.Joints, Pack.Upper, Pack.Lag
 local AIR, TUMBLE, ANIMS = Pack.Air, Pack.Tumble, Pack.Anims
+
+-- Moves that already pose the legs a lot (kicks, knees, sweeps) or are emotes: the whole-body "drive"
+-- below is only added to the others (punches, specials), so every punch also uses the legs.
+local LEG_HEAVY = {}
+for key, frames in ANIMS do
+	if string.sub(key, 1, 5) == "Emote" then
+		LEG_HEAVY[key] = true
+	else
+		for _, frame in frames do
+			for _, j in { "RH", "LH", "RK", "LK" } do
+				local cf = frame[2][j]
+				if cf then
+					local x = cf:ToEulerAnglesXYZ()
+					if math.abs(x) > math.rad(j:sub(2, 2) == "H" and 45 or 60) then
+						LEG_HEAVY[key] = true
+					end
+				end
+			end
+		end
+	end
+end
 local STYLES = Pack.Styles
 
 local function styleOf(model)
@@ -354,6 +375,15 @@ local function animateModel(model, dt, now)
 	local zeta = anim and 0.6 or 0.78
 	local fallArms = layer == "Air" and math.clamp(-v.Y * 0.45, 0, 28) or 0
 	local steps = dt > 1 / 50 and 2 or 1
+	-- Whole-body drive: as a punch lunges forward (the hips' forward shift in the keyframes), the lead
+	-- knee bends to take the weight, the rear heel lifts and the thigh pushes back, the body dips and the
+	-- chest follows the fist. Real punches start from the feet; this makes the legs work with the arms.
+	local drive = 0
+	if fighting and anim and layer == "Ground" and not LEG_HEAVY[anim.Key] then
+		local hips = sample(anim.Frames, t, "Root", IDENTITY)
+		drive = math.clamp(-hips.Position.Z / 0.3, 0, 1)
+		drive = math.max(drive, math.clamp((-hips.Position.Y - 0.1) / 0.3, 0, 1) * 0.6) -- sinking moves load the legs too
+	end
 
 	for joint, motor in set do
 		local base = animatorPose(s, joint, motor, owned)
@@ -382,6 +412,23 @@ local function animateModel(model, dt, now)
 				end
 			end
 			local goal = anim and sample(anim.Frames, t - (LAG[joint] or 0), joint, layerPose) or layerPose
+			if drive > 0.01 then
+				if joint == "LK" then
+					goal = goal * A(-16 * drive)
+				elseif joint == "LH" then
+					goal = goal * A(9 * drive)
+				elseif joint == "RK" then
+					goal = goal * A(-24 * drive)
+				elseif joint == "RH" then
+					goal = goal * A(-12 * drive)
+				elseif joint == "Root" then
+					goal = goal * P(0, -0.12 * drive, 0)
+				elseif joint == "W" then
+					goal = goal * A(-6 * drive)
+				elseif joint == "N" then
+					goal = goal * A(5 * drive)
+				end
+			end
 			local smoothed = s.Pose[joint]
 			if not smoothed then
 				smoothed = goal

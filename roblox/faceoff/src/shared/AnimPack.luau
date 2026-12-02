@@ -557,9 +557,9 @@ Pack.Styles = {
 	Boxer = {
 		Name = "Boxer",
 		Icon = "🥊",
-		Desc = "Tight guard, quick hands: jab, cross, lead hook, rear hook.",
+		Desc = "Tight guard, quick hands and a snapping knee: jab, cross, lead hook, rear hook, knee.",
 		Guard = Pack.Guard,
-		Combo = { "Jab", "Cross", "LeadHook", "RearHook" },
+		Combo = { "Jab", "Cross", "LeadHook", "RearHook", "FlyingKnee" },
 		Idle = { Rate = 4.4, Bounce = 0.06, Sway = 0.035, Twist = 3, Breathe = 1.5, Arms = 3, Look = 2 },
 	},
 	Kickboxer = {
@@ -582,9 +582,9 @@ Pack.Styles = {
 	Brawler = {
 		Name = "Brawler",
 		Icon = "💥",
-		Desc = "Wild and wide: two haymakers, a headbutt and a double-fist smash.",
+		Desc = "Wild and wide: two haymakers, a big front kick, a headbutt and a double-fist smash.",
 		Guard = BR_GUARD,
-		Combo = { "Haymaker", "HaymakerR", "Headbutt", "DoubleSmash" },
+		Combo = { "Haymaker", "HaymakerR", "Teep", "Headbutt", "DoubleSmash" },
 		Idle = { Rate = 2.4, Bounce = 0.035, Sway = 0.1, Twist = 8, Breathe = 2.5, Arms = 6, Look = 6 },
 	},
 	Ninja = {
