@@ -198,12 +198,15 @@ function Arena.Build(slot, themeKey)
 	local wallColor = future and theme.Accent or Color3.fromRGB(255, 40, 90)
 	local wallMaterial = future and Enum.Material.ForceField or Enum.Material.Neon
 	for _, x in { bounds.MinX, bounds.MaxX } do
-		P({ Name = "BlastWall", Size = Vector3.new(1, height, 24), CFrame = CFrame.new(x, midY, origin.Z), Color = wallColor, Material = wallMaterial, Transparency = future and 0.4 or 0.82, CanCollide = false, CanQuery = false, CastShadow = false, Parent = model })
+		P({ Name = "BlastWall", Size = Vector3.new(1, height, 24), CFrame = CFrame.new(x, midY, origin.Z), Color = wallColor, Material = wallMaterial, Transparency = future and 0.78 or 0.82, CanCollide = false, CanQuery = false, CastShadow = false, Parent = model })
 	end
-	P({ Name = "BlastFloor", Size = Vector3.new(bounds.MaxX - bounds.MinX, 1, 24), CFrame = CFrame.new(origin.X, bounds.MinY, origin.Z), Color = wallColor, Material = wallMaterial, Transparency = future and 0.4 or 0.7, CanCollide = false, CanQuery = false, CastShadow = false, Parent = model })
+	P({ Name = "BlastFloor", Size = Vector3.new(bounds.MaxX - bounds.MinX, 1, 24), CFrame = CFrame.new(origin.X, bounds.MinY, origin.Z), Color = wallColor, Material = wallMaterial, Transparency = future and 0.78 or 0.7, CanCollide = false, CanQuery = false, CastShadow = false, Parent = model })
 
 	-- Name sign above the stage
 
+	if theme.Clean then
+		Visuals.Clean(model) -- clean art style: smooth matte surfaces, no busy textures
+	end
 	model.Parent = folder
 
 	local spawns = {

@@ -221,7 +221,8 @@ playTour = function(camera)
 	local character = player.Character or player.CharacterAdded:Wait()
 	local root = character:WaitForChild("HumanoidRootPart", 5)
 	if root then
-		showText("LET'S GO!", "Click to jab · E heavy · Q special · F dodge")
+		local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		showText("LET'S GO!", touchOnly and "Left thumb: move · Right side: big attack buttons" or "Click or J: jab · E/K: heavy · Q/L: special · F/Shift: dodge")
 		local behind = root.CFrame * CFrame.new(0, 4, 12)
 		local tween = TweenService:Create(camera, TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.lookAt(behind.Position, root.Position + Vector3.new(0, 2, 0)) })
 		tween:Play()

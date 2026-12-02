@@ -8,7 +8,7 @@
       },
       "Terrain": {
         "$properties": {
-          "Decoration": true,
+          "Decoration": false,
           "GrassLength": 0.35
         }
       }
@@ -40,6 +40,9 @@
       "Server": { "$path": "src/server" }
     },
     "StarterPlayer": {
+      "$properties": {
+        "DevTouchMovementMode": "DynamicThumbstick"
+      },
       "StarterPlayerScripts": {
         "Client": { "$path": "src/client" }
       }

@@ -455,15 +455,17 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 	local key = input.KeyCode
 	local t = input.UserInputType
-	if t == Enum.UserInputType.MouseButton1 or key == Enum.KeyCode.ButtonX then
+	-- Keys: click / J = jab, E / K = heavy, Q / L = special, F / Shift = dodge, R = Super.
+	-- Gamepad: X jab, Y heavy, B special, R1 / L2 dodge, L1 / R2 Super, A jump.
+	if t == Enum.UserInputType.MouseButton1 or key == Enum.KeyCode.ButtonX or (key == Enum.KeyCode.J and match) then
 		attack("Light")
-	elseif key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonY or (t == Enum.UserInputType.MouseButton2 and match) then
+	elseif key == Enum.KeyCode.E or key == Enum.KeyCode.K or key == Enum.KeyCode.ButtonY or (t == Enum.UserInputType.MouseButton2 and match) then
 		attack("Heavy")
-	elseif key == Enum.KeyCode.Q or key == Enum.KeyCode.ButtonB then
+	elseif key == Enum.KeyCode.Q or key == Enum.KeyCode.L or key == Enum.KeyCode.ButtonB then
 		attack("Special")
-	elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonR1 then
+	elseif key == Enum.KeyCode.F or key == Enum.KeyCode.LeftShift or key == Enum.KeyCode.ButtonR1 or key == Enum.KeyCode.ButtonL2 then
 		dodge()
-	elseif (key == Enum.KeyCode.R or key == Enum.KeyCode.ButtonL1) and match then
+	elseif (key == Enum.KeyCode.R or key == Enum.KeyCode.ButtonL1 or key == Enum.KeyCode.ButtonR2) and match then
 		attack("Super")
 	end
 end)

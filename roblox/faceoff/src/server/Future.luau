@@ -99,13 +99,19 @@ local LEAF = rgb(96, 172, 84)
 
 -- A modern tower: sky-blue reflective glass, white floor slabs and corner fins, a white crown.
 -- detail=false (far layers) keeps it to two parts. Some towers are round.
-local function tower(parent, base, w, h, d, accent, rng, detail)
-	local glass = GLASS:Lerp(rgb(52, 98, 172), rng:NextNumber(0, 0.7))
+-- soft = the clean art style: pale matte towers that sit back, so the fighters and stage stand out.
+local function tower(parent, base, w, h, d, accent, rng, detail, soft)
+	local glass = soft and rgb(196, 212, 232):Lerp(rgb(176, 196, 224), rng:NextNumber()) or GLASS:Lerp(rgb(52, 98, 172), rng:NextNumber(0, 0.7))
+	local material = soft and M.SmoothPlastic or M.Glass
+	local reflect = soft and 0 or 0.3
 	local round = rng:NextNumber() < 0.3
 	if round then
-		cyl(parent, h, w, CFrame.new(base + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, R90), glass, M.Glass, { Reflectance = 0.3 })
+		cyl(parent, h, w, CFrame.new(base + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, R90), glass, material, { Reflectance = reflect })
 	else
-		box(parent, Vector3.new(w, h, d), CFrame.new(base + Vector3.new(0, h / 2, 0)), glass, M.Glass, { Reflectance = 0.3 })
+		box(parent, Vector3.new(w, h, d), CFrame.new(base + Vector3.new(0, h / 2, 0)), glass, material, { Reflectance = reflect })
+	end
+	if soft then
+		detail = false -- no busy window bands
 	end
 	if detail then
 		for k = 1, 4 do
@@ -195,6 +201,11 @@ end
 -- Trims on the stage top: one thin bright front edge and small corner posts.
 local function stageTrim(model, origin, width, accent)
 	local half = width / 2
+	-- A dark outline along the stage's top edges: the edge reads clearly against any background.
+	box(model, Vector3.new(width + 0.6, 0.5, 0.5), CFrame.new(origin + Vector3.new(0, -0.45, 8.15)), rgb(28, 32, 48), M.SmoothPlastic)
+	for _, side in { -1, 1 } do
+		box(model, Vector3.new(0.5, 0.5, 16.6), CFrame.new(origin + Vector3.new(side * (half + 0.15), -0.45, 0)), rgb(28, 32, 48), M.SmoothPlastic)
+	end
 	neon(model, Vector3.new(width + 0.2, 0.25, 0.25), CFrame.new(origin + Vector3.new(0, -0.15, 8.05)), accent)
 	for _, side in { -1, 1 } do
 		neon(model, Vector3.new(0.3, 6, 0.3), CFrame.new(origin + Vector3.new(side * (half + 0.05), -3.2, 8.05)), accent, { Transparency = 0.2 })
@@ -208,14 +219,15 @@ local function skyCity(model, origin, theme, rng)
 	-- Helipad ring painted on the roof.
 	cyl(model, 0.06, 18, CFrame.new(origin + Vector3.new(0, 0.03, 0)) * CFrame.Angles(0, 0, R90), WHITE, M.SmoothPlastic, { Transparency = 0.2 })
 	local accents = { theme.Accent, rgb(255, 170, 60), rgb(120, 220, 140) }
+	local soft = theme.Clean == true
 	for layer = 1, 3 do
-		local z = origin.Z - 40 - layer * 40
+		local z = origin.Z - (soft and 80 or 40) - layer * (soft and 50 or 40)
 		local x = origin.X - 240
 		while x < origin.X + 240 do
 			local w = rng:NextNumber(14, 24)
 			local h = rng:NextNumber(60, 140) + layer * 25
-			tower(model, Vector3.new(x + w / 2, origin.Y - 110, z + rng:NextNumber(-6, 6)), w, h, 14, accents[rng:NextInteger(1, 3)], rng, layer == 1)
-			x += w + rng:NextNumber(4, 10)
+			tower(model, Vector3.new(x + w / 2, origin.Y - 110, z + rng:NextNumber(-6, 6)), w, h, 14, accents[rng:NextInteger(1, 3)], rng, layer == 1, soft)
+			x += w + rng:NextNumber(soft and 10 or 4, soft and 22 or 10)
 		end
 	end
 	-- Parks and a river far below.
@@ -229,8 +241,8 @@ local function skyCity(model, origin, theme, rng)
 	-- Hover traffic: three lanes at different depths and heights.
 	local lanes = { { -30, 14, 20 }, { -46, 30, -26 }, { -62, 4, 34 } }
 	for li, lane in lanes do
-		for k = 1, 4 do
-			flyer(model, origin + Vector3.new(0, lane[2], lane[1]), accents[(li + k) % 3 + 1], lane[3], origin.X - 200, origin.X + 200, k * 100, 1.2)
+		for k = 1, 2 do -- a calm sky: a couple of cars per lane, not a swarm
+			flyer(model, origin + Vector3.new(0, lane[2], lane[1]), accents[(li + k) % 3 + 1], lane[3], origin.X - 200, origin.X + 200, k * 200, 1.2)
 		end
 	end
 	for _ = 1, 8 do

@@ -198,6 +198,66 @@ RunService:BindToRenderStep("OffScreenBubbles", Enum.RenderPriority.Camera.Value
 	end
 end)
 
+-- Readability in fights: every fighter gets a clean outline (yours gold), and the background is softly
+-- blurred (depth of field focused on the fight) so the fighters pop. Off again in the lobby.
+local Lighting = game:GetService("Lighting")
+local outlined = {} -- [Model] = Highlight
+local lobbyDof = nil
+RunService.Heartbeat:Connect(function()
+	local camera = Workspace.CurrentCamera
+	local dof = Lighting:FindFirstChildOfClass("DepthOfFieldEffect")
+	if match and match.Fighters then
+		local seen = {}
+		for _, fighter in match.Fighters do
+			local model = fighter.Model
+			if model and model.Parent and not fighter.Out then
+				seen[model] = true
+				if not outlined[model] or not outlined[model].Parent then
+					local h = Instance.new("Highlight")
+					h.Name = "FighterOutline"
+					h.FillTransparency = 1
+					h.OutlineTransparency = 0.15
+					h.OutlineColor = model == player.Character and GOLD or Color3.new(1, 1, 1)
+					h.DepthMode = Enum.HighlightDepthMode.Occluded
+					h.Parent = model
+					outlined[model] = h
+				end
+			end
+		end
+		for model, h in outlined do
+			if not seen[model] then
+				h:Destroy()
+				outlined[model] = nil
+			end
+		end
+		if dof and dof.Enabled and camera then
+			lobbyDof = lobbyDof or { dof.FocusDistance, dof.InFocusRadius, dof.FarIntensity }
+			local sum, n = Vector3.zero, 0
+			for model in seen do
+				local root = model:FindFirstChild("HumanoidRootPart")
+				if root then
+					sum += root.Position
+					n += 1
+				end
+			end
+			if n > 0 then
+				dof.FocusDistance = (camera.CFrame.Position - sum / n).Magnitude
+			end
+			dof.InFocusRadius = 24
+			dof.FarIntensity = 0.32
+		end
+	else
+		for model, h in outlined do
+			h:Destroy()
+			outlined[model] = nil
+		end
+		if dof and lobbyDof then
+			dof.FocusDistance, dof.InFocusRadius, dof.FarIntensity = lobbyDof[1], lobbyDof[2], lobbyDof[3]
+			lobbyDof = nil
+		end
+	end
+end)
+
 -- A fighter's body can change between matches (new loadout, respawn): rebuild its mini-view then.
 Remotes.Match.OnClientEvent:Connect(function(state)
 	if state.Phase == "None" then
