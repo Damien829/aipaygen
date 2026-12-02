@@ -829,7 +829,7 @@ dailyPanel.Refresh = function()
 		label({ Size = UDim2.new(1, -6, 0, 50), Position = UDim2.fromOffset(3, 82), Text = reward.Coins .. " coins" .. (reward.XP and ("\n+" .. reward.XP .. " XP") or ""), TextSize = 14, TextWrapped = true, Parent = c })
 	end
 	if state.CanClaimDaily then
-		dailyInfo.Text = "Day " .. state.DailyNext .. " of your streak! Missing a day starts you back at Day 1." .. (state.VIP and " (VIP: +50% coins)" or "")
+		dailyInfo.Text = "Day " .. state.DailyNext .. " of your streak! Missed a day? Your streak just waits for you." .. (state.VIP and " (VIP: +50% coins)" or "")
 		claimButton.Text = "CLAIM!"
 		claimButton.BackgroundColor3 = GOLD
 	else
@@ -1720,6 +1720,12 @@ local function showResults(msg)
 		end
 		if msg.PartyBonus then
 			table.insert(lines, "<font color='#6CFF9A'>👥 Party bonus: +10% Star XP</font>")
+		end
+		-- Come back tomorrow: the real next daily reward.
+		if state and not state.CanClaimDaily then
+			local nextDay = (state.DailyStreak or 0) + 1
+			local reward = Config.Daily[(nextDay - 1) % #Config.Daily + 1]
+			table.insert(lines, "📅 Tomorrow: Day " .. nextDay .. " = 💰 " .. reward.Coins .. (reward.XP and (" + ⭐ " .. reward.XP .. " XP") or ""))
 		end
 		if msg.PartyQuest then
 			table.insert(lines, "👥 Party quest: " .. msg.PartyQuest.Count .. "/" .. msg.PartyQuest.Goal .. " matches together" .. (msg.PartyQuest.Done and " ✅" or ""))

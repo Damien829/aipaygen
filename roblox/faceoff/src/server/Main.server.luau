@@ -113,6 +113,7 @@ Remotes.SetTitle.OnServerInvoke = guarded(Profile.SetTitle)
 Remotes.SetStyle.OnServerInvoke = guarded(Profile.SetStyle)
 Remotes.SetCharacter.OnServerInvoke = guarded(Profile.SetCharacter)
 Remotes.SetCosmetic.OnServerInvoke = guarded(Profile.SetCosmetic)
+Remotes.Spin.OnServerInvoke = guarded(Profile.Spin)
 -- Control settings: only known buttons, small numbers; saved with the profile.
 local CONTROL_KINDS = { Light = true, Heavy = true, Special = true, Jump = true, Dodge = true, Super = true }
 Remotes.SetControls.OnServerInvoke = guarded(function(player, prefs)

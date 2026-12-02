@@ -23,4 +23,13 @@ return function(t)
 		expect.truthy(R.BaseHP + R.HPPerPlayer * 4 > R.BaseHP + R.HPPerPlayer)
 		expect.truthy(Config.Characters ~= nil and Config.Trails[R.FirstClearTrail] ~= nil)
 	end)
+
+	t.test("free daily spin odds add up to 100% and nothing is paid", function()
+		local total = 0
+		for _, prize in Config.Spin do
+			total += prize.Weight
+			expect.truthy(prize.Product == nil and prize.Pass == nil)
+		end
+		expect.equal(total, 100)
+	end)
 end
