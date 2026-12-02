@@ -541,7 +541,11 @@ Config.Raid = {
 }
 
 -- Featured mode of the week: a real weekly rotation (the same for everyone, changes Monday 00:00 UTC).
-Config.FeaturedModes = { "Raid", "Chaos", "FFA", "KotH", "Duo", "Ranked" }
+Config.FeaturedModes = { "Raid", "Tag", "Chaos", "FFA", "KotH", "Duo", "Ranked" }
+
+-- Tag Team (2v2 with a friend): one fighter per team on stage, the partner waits behind the stage.
+-- TAG swaps you in place (your damage % stays with you). The team shares its lives.
+Config.TagTeam = { Stocks = 4, Cooldown = 4, BotTagAt = 85 }
 
 -- Parties: invite players in this server and queue together. +10% Star XP when you share a match.
 Config.Party = {
@@ -615,6 +619,15 @@ Config.Spin = {
 	{ Name = "150 Star XP", Icon = "🌟", XP = 150, Weight = 7 },
 	{ Name = "Lucky trail", Icon = "🍀", Trail = "Lucky", Coins = 300, Weight = 3 }, -- already have it? 300 coins instead
 }
+
+-- Playtime gift: play 10 minutes in a day = a small coin gift (once a day, real time played).
+Config.PlaytimeGoal = 600
+Config.PlaytimeCoins = 100
+
+-- In-game Avatar Shop (UGC): catalog asset IDs of the creator's own published UGC items. Empty = the
+-- kiosk stays hidden. Add IDs here once the items are live on the Marketplace; purchases go through
+-- Roblox's own prompt (MarketplaceService:PromptPurchase).
+Config.UGCItems = {}
 
 -- First-session rewards.
 Config.FirstWinFighter = "Frost" -- your first win unlocks this fighter for free

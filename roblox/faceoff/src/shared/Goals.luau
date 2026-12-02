@@ -94,6 +94,16 @@ function Goals.Pick(state)
 			Bias = 0.02,
 		})
 	end
+	if state.PlayPaid == false and (state.PlayMinutes or 0) < 10 then
+		table.insert(options, {
+			Icon = "⏱️",
+			Text = "Play 10 minutes today → 💰 " .. (Config.PlaytimeCoins or 100) .. " coins",
+			Progress = state.PlayMinutes or 0,
+			Max = 10,
+			Kind = "Playtime",
+			Bias = 0.01,
+		})
+	end
 	local fighter = nextFighter(state)
 	if fighter then
 		table.insert(options, {

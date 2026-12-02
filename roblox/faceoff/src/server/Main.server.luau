@@ -34,6 +34,7 @@ local lobbyInfo = Lobby.Build()
 Match.Init(lobbyInfo)
 require(script.Parent.Club).Build(workspace:FindFirstChild("Lobby"), Match.LiveFights) -- the Social Club hangout
 require(script.Parent.LavaRoom).Build(workspace:FindFirstChild("Lobby")) -- "Floor is Lava" parkour mini-game
+require(script.Parent.AvatarShop).Build(workspace:FindFirstChild("Lobby"), Vector3.new(60, 2.1, -40)) -- hidden until Config.UGCItems has IDs
 require(script.Parent.Visuals).TrimShadows(workspace:FindFirstChild("Lobby")) -- fewer shadow draw calls (iPad)
 Story.Init()
 local Raid = require(script.Parent.Raid)
@@ -114,6 +115,40 @@ Remotes.SetStyle.OnServerInvoke = guarded(Profile.SetStyle)
 Remotes.SetCharacter.OnServerInvoke = guarded(Profile.SetCharacter)
 Remotes.SetCosmetic.OnServerInvoke = guarded(Profile.SetCosmetic)
 Remotes.Spin.OnServerInvoke = guarded(Profile.Spin)
+-- Analytics steps from the UI (whitelisted).
+Remotes.Track.OnServerEvent:Connect(function(player, kind, detail)
+	if not Guard.Allow(player, "Track") or type(kind) ~= "string" then
+		return
+	end
+	detail = type(detail) == "string" and string.sub(detail, 1, 40) or ""
+	if kind == "PlayView" then
+		Analytics.PlayView(player, detail)
+	elseif kind == "PlayClick" then
+		Analytics.PlayClick(player, detail)
+	elseif kind == "FriendsOpen" then
+		Analytics.PartyStep(player, 1)
+	end
+end)
+-- Play time: once a minute (10-minute gift, session-length funnel).
+Players.PlayerAdded:Connect(function(player)
+	Analytics.SessionStep(player, 1)
+	task.spawn(function()
+		local minutes = 0
+		while player.Parent do
+			task.wait(60)
+			if not player.Parent then
+				break
+			end
+			minutes += 1
+			Profile.TickPlaytime(player, minutes)
+		end
+	end)
+end)
+Remotes.Tag.OnServerEvent:Connect(function(player)
+	if Guard.Allow(player, "Emote") then
+		Match.RequestTag(player)
+	end
+end)
 -- Control settings: only known buttons, small numbers; saved with the profile.
 local CONTROL_KINDS = { Light = true, Heavy = true, Special = true, Jump = true, Dodge = true, Super = true }
 Remotes.SetControls.OnServerInvoke = guarded(function(player, prefs)

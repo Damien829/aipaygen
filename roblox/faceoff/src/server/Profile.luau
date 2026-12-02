@@ -1186,6 +1186,8 @@ local function snapshot(player, data)
 		SavingOff = player:GetAttribute("SavingOff") == true,
 		Trail = data.Trail,
 		CanSpin = Calendar.CanClaimDaily(data.LastSpin, os.time()),
+		PlayMinutes = (data.PlayDay == Calendar.Day(os.time())) and math.floor(data.PlayToday / 60) or 0,
+		PlayPaid = data.PlayDay == Calendar.Day(os.time()) and data.PlayPaid or false,
 		FighterWins = data.FighterWins,
 		Skin = data.Skin,
 		KOEffect = data.KOEffect,
@@ -1296,6 +1298,31 @@ function Profile.Spin(player)
 	end
 	Profile.Push(player)
 	return { Index = index, Text = text or prize.Name }
+end
+
+-- Called once a minute per player: today's play time, the 10-minute gift and the session funnel.
+function Profile.TickPlaytime(player, sessionMinutes)
+	local data = DataService.Get(player)
+	if not data then
+		return
+	end
+	local today = Calendar.Day(os.time())
+	if data.PlayDay ~= today then
+		data.PlayDay, data.PlayToday, data.PlayPaid = today, 0, false
+	end
+	data.PlayToday += 60
+	if data.PlayToday >= Config.PlaytimeGoal and not data.PlayPaid then
+		data.PlayPaid = true
+		local coins = math.floor(Config.PlaytimeCoins * Profile.CoinMult(player))
+		data.Coins += coins
+		Analytics.CoinsEarned(player, coins, data.Coins, "TimedReward", "Playtime")
+		Profile.Celebrate(player, "10 MINUTES PLAYED!", "+" .. coins .. " coins. Thanks for playing today!", "⏱️")
+	end
+	local step = ({ [5] = 2, [10] = 3, [15] = 4 })[sessionMinutes]
+	if step then
+		Analytics.SessionStep(player, step)
+	end
+	Profile.Push(player)
 end
 
 function Profile.MarkHelpSeen(player)

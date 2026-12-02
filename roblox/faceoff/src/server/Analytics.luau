@@ -4,7 +4,7 @@
 --   MatchFlow:   every match from queue to results (where do players drop out?).
 --   Custom:      MatchOutcome (mode/map/result), WeaponPickup, SuperUsed.
 -- Server only. Calls from Studio playtests are dropped by Roblox, so this is silent until published.
--- Limits respected: 1 currency, 1 extra funnel, 3 custom event names, at most 3 custom fields each.
+-- Limits respected: 1 currency, 5 funnels (limit 10), 5 custom event names (limit 100), at most 3 custom fields each.
 local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
 
@@ -123,9 +123,51 @@ function Analytics.SuperUsed(player, move)
 	safe(AnalyticsService.LogCustomEvent, AnalyticsService, player, "SuperUsed", 1, { [CF1] = "Move - " .. tostring(move) })
 end
 
+-- Extra funnels (Roblox allows 10 funnels and 100 custom event names) ------------------------------
+-- PlayScreen (recurring, one per time you see a Play screen): 1 saw it, 2 clicked a play button.
+-- Party (one-time per player): 1 opened the friends screen, 2 sent a party invite, 3 party formed,
+--   4 played a match with the party.
+-- Session (one per visit): 1 joined, 2 played 5 min, 3 10 min (Creator Rewards count 10+ min/day), 4 15 min.
+local playView = {} -- [player] = { Id, Clicked }
+local sessionId = {} -- [player] = id
+local viewCounter = 0
+
+function Analytics.PlayView(player, where)
+	viewCounter += 1
+	local id = player.UserId .. ":view" .. viewCounter
+	playView[player] = { Id = id, Clicked = false }
+	safe(AnalyticsService.LogFunnelStepEvent, AnalyticsService, player, "PlayScreen", id, 1, "Saw a Play screen", { [CF1] = "Where - " .. tostring(where) })
+end
+
+function Analytics.PlayClick(player, card)
+	local v = playView[player]
+	if v and not v.Clicked then
+		v.Clicked = true
+		safe(AnalyticsService.LogFunnelStepEvent, AnalyticsService, player, "PlayScreen", v.Id, 2, "Clicked a play button")
+	end
+	safe(AnalyticsService.LogCustomEvent, AnalyticsService, player, "PlayCardClick", 1, { [CF1] = "Card - " .. tostring(card) })
+end
+
+local PARTY_STEPS = { "Opened friends screen", "Sent party invite", "Party formed", "Played with party" }
+function Analytics.PartyStep(player, step)
+	safe(AnalyticsService.LogFunnelStepEvent, AnalyticsService, player, "Party", nil, step, PARTY_STEPS[step])
+end
+
+local SESSION_STEPS = { "Joined", "Played 5 minutes", "Played 10 minutes", "Played 15 minutes" }
+function Analytics.SessionStep(player, step)
+	local id = sessionId[player]
+	if not id then
+		id = player.UserId .. ":" .. os.time()
+		sessionId[player] = id
+	end
+	safe(AnalyticsService.LogFunnelStepEvent, AnalyticsService, player, "Session", id, step, SESSION_STEPS[step])
+end
+
 Players.PlayerRemoving:Connect(function(player)
 	onboarded[player] = nil
 	matchSession[player] = nil
+	playView[player] = nil
+	sessionId[player] = nil
 end)
 
 return Analytics

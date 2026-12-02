@@ -15,6 +15,7 @@ Guard.Limits = {
 	Emote = { Rate = 0.6, Burst = 2 },
 	Club = { Rate = 8, Burst = 10 }, -- arcade target taps
 	Block = { Rate = 2, Burst = 6 },
+	Track = { Rate = 1, Burst = 6 }, -- analytics steps from the UI
 	Shop = { Rate = 4, Burst = 8 }, -- every menu RemoteFunction (equip, buy, claim...)
 }
 

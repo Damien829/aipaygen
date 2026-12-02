@@ -16,6 +16,8 @@ local EVENTS = {
 	"WatchAd", -- client -> server: the player chose to watch a rewarded video; server -> client: result
 	"Challenge", -- client -> server: ("Send", userId) | ("Accept", userId) | ("Decline", userId)
 	"Emote", -- client -> server: emote key from Config.Emotes (played on everyone's screen)
+	"Tag", -- client -> server: Tag Team swap request
+	"Track", -- client -> server: a UI step for the analytics funnels (whitelisted names only)
 	"Block", -- client -> server: ("Sync", {userIds}) | ("Add", userId) | ("Remove", userId): challenges from them are ignored
 }
 local FUNCTIONS = { "Equip", "BuyPart", "BuyPaint", "SetPaint", "ClaimDaily", "StartStory", "ClaimQuest", "ClaimWeekly", "SetTitle", "SetStyle", "SetCharacter", "SetControls", "SetCosmetic", "Spin" }
