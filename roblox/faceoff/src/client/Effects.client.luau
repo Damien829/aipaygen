@@ -371,6 +371,24 @@ local function damageNumber(position, amount, power)
 end
 
 Remotes.Notify.OnClientEvent:Connect(function(msg)
+	if msg.Type == "Burn" then
+		-- Lava: a fire burst, an "OUCH!" pop and the damage number (no instant KO, ever).
+		local pos = msg.Position or Vector3.zero
+		impact(pos, Color3.fromRGB(255, 120, 30), 70)
+		burst(pos, Color3.fromRGB(255, 160, 40), 0.9, 12, 10)
+		if msg.Model then
+			floatText(msg.Model, "OUCH!", Color3.fromRGB(255, 150, 40))
+			hitFlash(msg.Model)
+			if msg.Model == localPlayer.Character then
+				hurtFlash(60)
+			end
+		end
+		if (msg.Amount or 12) > 0 then
+			damageNumber(pos + Vector3.new(0, 2, 0), msg.Amount or 12, 70)
+		end
+		sfx("Slam", pos, 0.5, 1.2)
+		return
+	end
 	if msg.Type == "Hit" then
 		if msg.Amount then
 			damageNumber(msg.Position, msg.Amount, msg.Power or 30)

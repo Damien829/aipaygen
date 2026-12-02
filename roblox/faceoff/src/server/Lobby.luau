@@ -500,6 +500,7 @@ local function landscape()
 		{ Vector3.new(-45, -4, 0), Vector3.new(34, 8, 14) },
 		{ Vector3.new(0, -4, 42), Vector3.new(14, 8, 20) },
 		{ Vector3.new(103, -4, -98), Vector3.new(80, 8, 74) }, -- social club
+		{ Vector3.new(-100, -4, 85), Vector3.new(44, 8, 60) }, -- lava parkour room
 		{ Vector3.new(58, -4, -80), Vector3.new(20, 8, 12) }, -- club path
 	} do
 		terrain:FillBlock(CFrame.new(zone[1]), zone[2], Enum.Material.Ground)
@@ -537,10 +538,12 @@ local function landscape()
 	end
 	-- Keep the Social Club (x 60..146, z -138..-58) clear of hills and trees.
 	terrain:FillBlock(CFrame.new(103, 30, -98), Vector3.new(86, 60, 80), Enum.Material.Air)
+	terrain:FillBlock(CFrame.new(-100, 30, 85), Vector3.new(48, 60, 64), Enum.Material.Air)
+	terrain:FillBlock(CFrame.new(-100, -4, 85), Vector3.new(48, 8, 64), Enum.Material.Ground)
 	terrain:FillBlock(CFrame.new(103, -4, -98), Vector3.new(86, 8, 80), Enum.Material.Ground)
 	for i = #spots, 1, -1 do
 		local p = spots[i]
-		if p.X > 56 and p.X < 150 and p.Z > -142 and p.Z < -54 then
+		if (p.X > 56 and p.X < 150 and p.Z > -142 and p.Z < -54) or (p.X > -128 and p.X < -72 and p.Z > 50 and p.Z < 120) then
 			table.remove(spots, i)
 		end
 	end
