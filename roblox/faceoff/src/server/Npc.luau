@@ -38,6 +38,8 @@ local KITS = {
 	Tank = { Height = 1.1, Width = 1.3, Depth = 1.25, Head = 0.9, Material = "DiamondPlate", Eye = "Visor", Pads = true, Pack = true },
 	Scout = { Height = 0.92, Width = 0.95, Depth = 0.95, Head = 1.15, Material = "SmoothPlastic", Eye = "Visor", Antenna = true, Pack = true },
 	Gremlin = { Height = 0.85, Width = 1.0, Depth = 1.0, Head = 1.35, Material = "Metal", Eye = "Cyclops", Antenna = true, Core = true },
+	-- Superheroes: an athletic suit with a mask, cape, emblem, belt and boots (def.Cape/Emblem/Belt).
+	Hero = { Height = 1.06, Width = 1.0, Depth = 0.95, Head = 1.0, Material = "SmoothPlastic", Eye = "Mask", Hero = true },
 }
 local KIT_ORDER = { "Brawler", "Speedster", "Tank", "Scout", "Gremlin" }
 Npc.KitOrder = KIT_ORDER
@@ -79,6 +81,88 @@ local function gadget(model, body, size, offset, color, material, shape)
 	return part
 end
 
+-- Superhero look: mask with white eye lenses, a cape hanging off the shoulders, a chest emblem,
+-- belt, boots and gloves. Shapes are our own (disc, diamond, ring, twin bars), never a franchise emblem.
+local function heroKit(model, def)
+	model:SetAttribute("HeroSuit", true)
+	local parts = model:FindFirstChild("MixParts")
+	if parts then
+		for _, piece in parts:GetChildren() do
+			if piece:GetAttribute("Slot") == "Head" then
+				piece:Destroy()
+			end
+		end
+	end
+	local suit = def.Color or Color3.fromRGB(220, 220, 230)
+	local dark = def.Second or suit:Lerp(Color3.new(0, 0, 0), 0.4)
+	local glow = def.Glow or Color3.new(1, 1, 1)
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+			part.Material = Enum.Material.SmoothPlastic
+		end
+	end
+	local head = model:FindFirstChild("Head")
+	local torso = model:FindFirstChild("UpperTorso")
+	local lower = model:FindFirstChild("LowerTorso")
+	if head then
+		local face = head:FindFirstChildOfClass("Decal")
+		if face then
+			face:Destroy()
+		end
+		if def.Skin then
+			head.Color = def.Skin -- a real face under the mask
+		end
+		local s = head.Size
+		gadget(model, head, Vector3.new(s.X * 1.02, s.Y * 0.26, s.Z * 1.02), CFrame.new(0, s.Y * 0.12, 0), dark, Enum.Material.SmoothPlastic) -- mask band
+		if def.Hair ~= false then
+			-- Swept-back hair (or a smooth helmet top): our own simple shape.
+			local hair = def.Hair or dark:Lerp(Color3.new(0, 0, 0), 0.3)
+			gadget(model, head, Vector3.new(s.X * 1.06, s.Y * 0.32, s.Z * 1.08), CFrame.new(0, s.Y * 0.42, s.Z * 0.04), hair, Enum.Material.SmoothPlastic)
+			gadget(model, head, Vector3.new(s.X * 0.9, s.Y * 0.22, s.Z * 0.5), CFrame.new(0, s.Y * 0.5, -s.Z * 0.3) * CFrame.Angles(math.rad(-20), 0, 0), hair, Enum.Material.SmoothPlastic)
+		end
+		for _, x in { -0.22, 0.22 } do
+			gadget(model, head, Vector3.new(s.X * 0.26, s.Y * 0.13, 0.1), CFrame.new(s.X * x, s.Y * 0.12, -s.Z * 0.51), Color3.new(1, 1, 1), Enum.Material.Neon) -- eye lenses
+		end
+	end
+	if torso then
+		local s = torso.Size
+		local e = def.Emblem or "Disc"
+		local front = CFrame.new(0, s.Y * 0.12, -s.Z * 0.5 - 0.03)
+		if e == "Disc" then
+			gadget(model, torso, Vector3.new(0.08, s.Y * 0.42, s.Y * 0.42), front * CFrame.Angles(0, math.rad(90), 0), glow, Enum.Material.Neon, Enum.PartType.Cylinder)
+		elseif e == "Ring" then
+			gadget(model, torso, Vector3.new(0.08, s.Y * 0.44, s.Y * 0.44), front * CFrame.Angles(0, math.rad(90), 0), glow, Enum.Material.Neon, Enum.PartType.Cylinder)
+			gadget(model, torso, Vector3.new(0.1, s.Y * 0.26, s.Y * 0.26), front * CFrame.new(0, 0, -0.02) * CFrame.Angles(0, math.rad(90), 0), dark, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		elseif e == "Diamond" then
+			gadget(model, torso, Vector3.new(s.Y * 0.3, s.Y * 0.3, 0.08), front * CFrame.Angles(0, 0, math.rad(45)), glow, Enum.Material.Neon)
+		else -- "Twin": two short glowing bars
+			for _, x in { -0.12, 0.12 } do
+				gadget(model, torso, Vector3.new(s.X * 0.1, s.Y * 0.36, 0.08), front * CFrame.new(s.X * x, 0, 0), glow, Enum.Material.Neon)
+			end
+		end
+		if def.Cape then
+			-- The cape: hangs from the shoulders, angled out a little (cosmetic, never collides).
+			gadget(model, torso, Vector3.new(s.X * 1.05, s.Y * 2.1, 0.08), CFrame.new(0, -s.Y * 0.55, s.Z * 0.5 + 0.18) * CFrame.Angles(math.rad(10), 0, 0), def.Cape, Enum.Material.Fabric)
+			gadget(model, torso, Vector3.new(s.X * 1.1, 0.2, s.Z * 0.5), CFrame.new(0, s.Y * 0.45, s.Z * 0.3), def.Cape, Enum.Material.Fabric) -- shoulder clasp
+		end
+		if def.Big then
+			for _, x in { -1, 1 } do -- rocky shoulder slabs
+				gadget(model, torso, Vector3.new(s.X * 0.4, s.Y * 0.3, s.Z * 1.1), CFrame.new(s.X * 0.5 * x, s.Y * 0.42, 0), dark, Enum.Material.Slate)
+			end
+		end
+	end
+	if lower then
+		local s = lower.Size
+		gadget(model, lower, Vector3.new(s.X * 1.04, s.Y * 0.35, s.Z * 1.06), CFrame.new(0, s.Y * 0.25, 0), def.Belt or dark, Enum.Material.SmoothPlastic) -- belt
+	end
+	for _, name in { "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot", "LeftHand", "RightHand" } do
+		local limb = model:FindFirstChild(name)
+		if limb then
+			limb.Color = dark -- boots and gloves
+		end
+	end
+end
+
 -- Adds the eyes, armor and gadgets for the bot's build (after any scaling).
 local function addKit(model, def)
 	local kit = KITS[kitFor(def)]
@@ -87,6 +171,10 @@ local function addKit(model, def)
 	folder.Parent = model
 	if def.Bundle and bundleCache[def.Bundle] then
 		return -- a real skin: no robot paint or gadgets on top
+	end
+	if kit.Hero then
+		heroKit(model, def)
+		return
 	end
 	local color = def.Color or Color3.fromRGB(200, 200, 210)
 	local trim = color:Lerp(Color3.new(1, 1, 1), 0.55)

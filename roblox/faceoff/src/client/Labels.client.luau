@@ -89,6 +89,34 @@ task.spawn(function()
 	end
 end)
 
+-- The SMASH logo over the plaza: a drawn copy sits behind the image and shows whenever the image
+-- can't load for this player (otherwise the sign would be empty).
+task.spawn(function()
+	local lobby = Workspace:WaitForChild("Lobby", 60)
+	local board = lobby and lobby:FindFirstChild("Logo", true)
+	if not board then
+		return
+	end
+	local LogoArt = require(game:GetService("ReplicatedFirst"):WaitForChild("LogoArt"))
+	local image = board:FindFirstChildOfClass("ImageLabel")
+	local art, setTheme = LogoArt.Build(board, 1)
+	local function check()
+		-- Always the drawn logo: the same for every player, never a broken image.
+		art.Visible = true
+		if image then
+			image.Visible = false
+		end
+	end
+	check()
+	local i = 1
+	while board.Parent do
+		task.wait(12)
+		i = i % 3 + 1
+		setTheme(i) -- the three colors take turns, like the images
+		check()
+	end
+end)
+
 -- Your own name tag: hidden in the lobby, shown in fights (where it helps to see the % and who's who).
 RunService.Heartbeat:Connect(function()
 	local character = player.Character

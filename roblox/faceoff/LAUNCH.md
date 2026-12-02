@@ -193,6 +193,12 @@ character.
 
 | Grapple Fox | Orange and cream, fox mask, teal energy rope | Ninja | Signature: Energy Rope (pull). No webs, no red-and-blue suit. |
 | Zip | Teal and white, bolt-in-hexagon badge | Kickboxer | Signature: Lightning Dash (multi-hit rush). No red suit or lightning-bolt chest emblem. |
+| Comet Kid | White suit, teal cape, orange disc badge | Boxer | Flying-strongman archetype. Signature: Meteor Punch. Never blue-and-red, never a letter shield. |
+| Duskwing | Deep teal and copper, copper glider cape, diamond badge | Ninja | Night-guardian archetype. No ears on the mask, no black-and-yellow, no bat shapes. |
+| Tidecaller | Aqua and navy, foam-white cape, ring badge | Kung Fu | Water archetype. Signature: Wave Crash. No trident, no orange-and-green. |
+| Stoneheart | Sandstone with amber core and twin bars | Brawler | Rock-giant archetype. Not orange, no blue shorts. |
+| Gravity Gem | Lilac and silver, silver cape, diamond badge | Kickboxer | Gravity archetype. Signature: Gravity Well. |
+| Sparkplug | Lime and charcoal, twin battery bars | Kickboxer | Electric archetype. Signature: Chain Zap. No red suit, no lightning-bolt chest emblem. |
 | Snowdrift | White and lilac ice skater | Kung Fu | Signature: Ice Spike (freezing projectile). No ice-princess gown. |
 
 ### Ideas for future heroes (original)

@@ -375,7 +375,7 @@ Config.StylePrices = { Boxer = 0, Kickboxer = 0, KungFu = 600, Brawler = 600, Ni
 
 -- Characters: playable fighters with their own body, look and signature style (or play as your
 -- own Roblox avatar). Looks only: every character can use every part and style.
-Config.CharacterOrder = { "Avatar", "Blaze", "Volt", "Frost", "Titan", "Shade", "Nova", "Rex", "Mecha", "GrappleFox", "Zip", "Snowdrift" }
+Config.CharacterOrder = { "Avatar", "Blaze", "Volt", "Frost", "Titan", "Shade", "Nova", "Rex", "Mecha", "GrappleFox", "Zip", "Snowdrift", "CometKid", "Duskwing", "Tidecaller", "Stoneheart", "GravityGem", "Sparkplug" }
 -- Bundle = a Roblox-made body bundle (a full skin: body, head, clothes). Kit/Color are the
 -- fallback robot body used if the bundle can't load.
 Config.Characters = {
@@ -412,6 +412,52 @@ Config.Characters.Snowdrift = {
 	Kit = "Scout", Style = "KungFu", Color = c(235, 240, 255), Second = c(180, 160, 230), Glow = c(160, 220, 255),
 	Unlock = "Coins", Price = 2500,
 	Signature = { Anim = "Frost", Move = { Name = "Ice Spike", Type = "Projectile", Damage = 9, Base = 22, Growth = 0.35, Angle = 25, Speed = 80, Radius = 2.6, Life = 1.0, Freeze = 1.1, Windup = 0.14, Cooldown = 2.4, Color = c(160, 220, 255), Sound = "Ice" } },
+}
+
+-- Superheroes on the "Hero" build: mask, cape, belt, boots and their own chest emblem (all our own
+-- shapes and colors; see LAUNCH.md "Heroes"). No body bundle, so each one has a look nobody else has.
+-- Cape = cape color (nil = no cape). Emblem = "Disc" | "Diamond" | "Ring" | "Twin".
+Config.Characters.CometKid = {
+	Name = "Comet Kid", Icon = "☄️",
+	Desc = "Flies faster than a falling star. White suit, teal cape, orange comet badge. Signature: Meteor Punch.",
+	Kit = "Hero", Style = "Boxer", Color = c(240, 244, 250), Second = c(30, 150, 160), Glow = c(255, 150, 40), Cape = c(30, 170, 180), Emblem = "Disc", Belt = c(255, 150, 40), Hair = c(90, 60, 40), Skin = c(255, 214, 170),
+	Unlock = "Coins", Price = 2500,
+	Signature = { Anim = "Rocket", Move = { Name = "Meteor Punch", Type = "Melee", Damage = 15, Base = 40, Growth = 0.9, Angle = 40, Range = 6, Radius = 4.5, Windup = 0.3, Cooldown = 1.6, Color = c(255, 150, 40), Sound = "Explosion" } },
+}
+Config.Characters.Duskwing = {
+	Name = "Duskwing", Icon = "🪽",
+	Desc = "A glider-cape night guardian in deep teal and copper. Signature: Smoke Dash, a blur of quick hits.",
+	Kit = "Hero", Style = "Ninja", Color = c(30, 70, 80), Second = c(20, 30, 36), Glow = c(240, 150, 80), Cape = c(200, 110, 60), Emblem = "Diamond", Belt = c(200, 110, 60), Skin = c(140, 95, 70),
+	Unlock = "Coins", Price = 3000,
+	Signature = { Anim = "Drill", Move = { Name = "Smoke Dash", Type = "Multi", Damage = 4, Hits = 4, Interval = 0.08, Base = 30, Growth = 0.65, Angle = 35, Range = 7, Radius = 4.2, Windup = 0.1, Cooldown = 1.8, Color = c(170, 170, 190), Sound = "Punch" } },
+}
+Config.Characters.Tidecaller = {
+	Name = "Tidecaller", Icon = "🌊",
+	Desc = "Calls the waves in navy and aqua with a foam-white cape. Signature: Wave Crash knocks everyone back.",
+	Kit = "Hero", Style = "KungFu", Color = c(40, 190, 220), Second = c(20, 40, 90), Glow = c(200, 250, 255), Cape = c(235, 250, 255), Emblem = "Ring", Belt = c(20, 40, 90), Skin = c(205, 150, 110),
+	Unlock = "Coins", Price = 2500,
+	Signature = { Anim = "Frost", Move = { Name = "Wave Crash", Type = "Burst", Damage = 11, Base = 34, Growth = 0.55, Angle = 50, Radius = 9, Windup = 0.24, Cooldown = 2.4, Color = c(80, 200, 255), Sound = "Ice" } },
+}
+Config.Characters.Stoneheart = {
+	Name = "Stoneheart", Icon = "🪨",
+	Desc = "A gentle giant of sandstone with a glowing amber core. Signature: Boulder Toss.",
+	Kit = "Hero", Style = "Brawler", Color = c(170, 155, 130), Second = c(110, 95, 80), Glow = c(255, 170, 40), Emblem = "Twin", Big = true, Hair = false,
+	Unlock = "Coins", Price = 2500,
+	Signature = { Anim = "Hammer", Move = { Name = "Boulder Toss", Type = "Projectile", Damage = 14, Base = 36, Growth = 0.8, Angle = 30, Speed = 60, Radius = 3, Life = 1.2, Windup = 0.26, Cooldown = 2.2, Color = c(170, 155, 130), Sound = "Slam" } },
+}
+Config.Characters.GravityGem = {
+	Name = "Gravity Gem", Icon = "💠",
+	Desc = "Bends gravity in lilac and silver. Signature: Gravity Well pulls foes straight to her.",
+	Kit = "Hero", Style = "Kickboxer", Color = c(190, 160, 240), Second = c(70, 60, 110), Glow = c(220, 200, 255), Cape = c(200, 205, 215), Emblem = "Diamond", Belt = c(200, 205, 215), Hair = c(245, 240, 255), Skin = c(250, 220, 200),
+	Unlock = "Coins", Price = 2500,
+	Signature = { Anim = "Magnet", Move = { Name = "Gravity Well", Type = "Pull", Damage = 6, Radius = 22, Pull = 60, Windup = 0.2, Cooldown = 2.6, Color = c(200, 160, 255), Sound = "Zap" } },
+}
+Config.Characters.Sparkplug = {
+	Name = "Sparkplug", Icon = "🔋",
+	Desc = "An electric kid in lime and charcoal with a battery badge. Signature: Chain Zap from the sky.",
+	Kit = "Hero", Style = "Kickboxer", Color = c(150, 230, 60), Second = c(40, 44, 50), Glow = c(255, 245, 120), Emblem = "Twin", Belt = c(255, 245, 120), Hair = c(255, 230, 90), Skin = c(120, 80, 55),
+	Unlock = "Coins", Price = 2000,
+	Signature = { Anim = "Thunder", Move = { Name = "Chain Zap", Type = "Strike", Damage = 13, Base = 34, Growth = 0.55, Angle = 75, Range = 44, Radius = 5, Windup = 0.15, Delay = 0.5, Cooldown = 3, Color = c(255, 245, 120), Sound = "Thunder" } },
 }
 
 -- Paints (cosmetic only: they recolor your parts) -----------------------------------------
@@ -578,7 +624,7 @@ Config.TutorialXP = 60 -- finishing the guided first fight = level 1
 
 -- The three SMASH logos (gold, electric, fire): they take turns on the loading screen and lobby sign.
 -- (The loading screen keeps its own copy of these ids: it runs before Shared has loaded.)
-Config.Logos = { "rbxassetid://131520776002128", "rbxassetid://138708936175699", "rbxassetid://77247476882187" }
+Config.Logos = { "rbxassetid://84202687968107", "rbxassetid://129090432620615", "rbxassetid://116880049952536" }
 
 Config.Ranks = {
 	{ Name = "Bronze", Min = 0, Icon = "🥉", Color = c(205, 127, 50) },

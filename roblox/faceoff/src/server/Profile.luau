@@ -345,6 +345,8 @@ function Profile.DressCharacter(player)
 	if not data or not character then
 		return
 	end
+	local suitDef = Config.Characters[data.Character]
+	character:SetAttribute("HeroSuit", suitDef ~= nil and suitDef.Kit == "Hero")
 	Visuals.Dress(character, data.Loadout, data.Paint)
 	local look = Config.Characters[data.Character]
 	-- An equipped skin recolors the fighter's kit (gold, shadow, ...).

@@ -101,7 +101,8 @@ function Visuals.Dress(model, loadout, paintKey, scale)
 	folder.Name = "MixParts"
 	for _, slot in Config.Slots do
 		local part = Config.Parts[loadout[slot]]
-		if part then
+		-- Superheroes show their mask and hair, not a part-hat (the head part still gives its special).
+		if part and not (slot == "Head" and model:GetAttribute("HeroSuit")) then
 			local attach = ATTACH[SLOT_ATTACH[slot]]
 			local sides = slot == "Head" and 1 or 2
 			for side = 1, sides do
@@ -109,6 +110,7 @@ function Visuals.Dress(model, loadout, paintKey, scale)
 				if body then
 					for _, spec in part.Look do
 						local piece = makePiece(spec, paintKey, scale)
+						piece:SetAttribute("Slot", slot)
 						local offset = spec.Offset
 						if side == 2 then
 							offset = mirror(offset)
