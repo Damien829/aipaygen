@@ -220,7 +220,7 @@ every offer, so you can publish before creating any of them. With none created, 
   dropping in on a respawn) no longer drags it far out and back. Super close-ups ease in. One steady side view (no angle swings). It zooms only when the fight really spreads out, never
   pushes in on hits, and shakes with a short smooth wobble.
 - **Smooth-play fixes (Dec 2026):** a fighter that lands while launched gets straight up (no sliding around on its side);
-  bots no longer physically cartwheel and roll; nobody trips, ragdolls or climbs walls; attacks get a small reach
+  bots no longer physically cartwheel and roll; nobody trips, ragdolls or climbs walls; fast-falling can't leave you stuck inside the floor; one-way platforms turn solid in time even at high fall speed; landings touch down without a bounce; a ledge grab pulls you up smoothly instead of teleporting; on touch sticks, only a clear push down (not a diagonal) drops through platforms or fast-falls; attacks get a small reach
   allowance for internet delay so hits that look like they land do land; no ad board floating over fights.
 
 ## Music
@@ -253,6 +253,7 @@ every offer, so you can publish before creating any of them. With none created, 
 - **Billboards (Roblox immersive ads):** a 32×18 video-ad jumbotron over the Battle zone, three 16×9 signs (Part
   Forge, Star Road, Training Grounds) and one billboard behind each real-world fight map. Each is an `AdGui` on a
   valid-size block with nothing in front of it, named for the dashboard metrics (`Ad_Lobby_Jumbotron`, `Ad_Arena_Dojo`, ...).
+- **Game-day blimps:** a colorful blimp with a 16x9 ad banner drifts slowly over the lobby, and a smaller one (12x6.75) drifts high behind every real-world fight stage. The drifting happens on each player's screen, so it's smooth. The names are `Ad_Lobby_Blimp` and `Ad_Arena_<map>`. The old fixed board over fights is gone.
 - **Players Roblox won't show ads to** (kids under 13, some countries) see a colorful SMASH poster with a game tip
   instead of an empty Roblox logo. The tips are in `Config.Ads.Posters`.
 - **Rewarded video (optional):** a "Free Coins: watch a short video ad for 150 coins" card in the Shop. It only appears

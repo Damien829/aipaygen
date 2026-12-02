@@ -630,3 +630,36 @@ task.spawn(function()
 		end
 	end
 end)
+
+-- Game-day blimps drift slowly across the sky (moved here on each screen so they glide smoothly).
+local blimps = {}
+local function addBlimp(model)
+	if model:IsA("Model") and model.PrimaryPart then
+		blimps[model] = model:GetPivot()
+	end
+end
+for _, model in CollectionService:GetTagged("AdBlimp") do
+	addBlimp(model)
+end
+CollectionService:GetInstanceAddedSignal("AdBlimp"):Connect(function(model)
+	task.defer(addBlimp, model)
+end)
+CollectionService:GetInstanceRemovedSignal("AdBlimp"):Connect(function(model)
+	blimps[model] = nil
+end)
+RunService.RenderStepped:Connect(function()
+	local t = Workspace:GetServerTimeNow()
+	for model, base in blimps do
+		if model.Parent then
+			local span = model:GetAttribute("Span") or 30
+			local period = model:GetAttribute("Period") or 50
+			local phase = model:GetAttribute("Phase") or 0
+			local x = math.sin(t * 2 * math.pi / period + phase) * span
+			local y = math.sin(t * 0.6 + phase) * 0.8
+			local tilt = math.cos(t * 2 * math.pi / period + phase) * 0.04
+			model:PivotTo(base * CFrame.new(x, y, 0) * CFrame.Angles(0, 0, tilt))
+		else
+			blimps[model] = nil
+		end
+	end
+end)
