@@ -444,6 +444,17 @@ Config.StarOverflowXP = 300 -- after tier 30, every 300 XP gives a coin bonus
 Config.StarOverflowCoins = 100
 
 -- Ranked (1v1 vs real players only) --------------------------------------------------------
+-- Emotes: preset moves anyone can do in the lobby (emote pads in the Social Club, or the 😀 button).
+-- No text: players say hi with moves, not messages.
+Config.Emotes = {
+	{ Key = "EmoteWave", Name = "Wave", Icon = "👋" },
+	{ Key = "EmoteCheer", Name = "Cheer", Icon = "🙌" },
+	{ Key = "EmoteDance", Name = "Dance", Icon = "💃" },
+	{ Key = "EmoteFlex", Name = "Flex", Icon = "💪" },
+	{ Key = "EmoteBow", Name = "Bow", Icon = "🙇" },
+	{ Key = "EmoteSpin", Name = "Spin", Icon = "🌀" },
+}
+
 Config.Ranks = {
 	{ Name = "Bronze", Min = 0, Icon = "🥉", Color = c(205, 127, 50) },
 	{ Name = "Silver", Min = 150, Icon = "🥈", Color = c(200, 205, 215) },

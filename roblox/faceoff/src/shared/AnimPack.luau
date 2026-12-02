@@ -138,8 +138,78 @@ local RHOOK = pose(48, { RS = A(84, 0, 80), RE = A(92), LS = A(56, 0, 14), LE = 
 local UPPER_LOAD = pose(-18, { RS = A(18, 0, -8), RE = A(104), W = A(-14, -10), N = A(-8, 18), RH = A(42), RK = A(-62), LH = A(40), LK = A(-56), Shift = P(0, -0.42, 0.05) })
 local UPPER = pose(26, { RS = A(128, 0, -12), RE = A(92), LS = A(52, 0, 18), LE = A(110), W = A(10, 16), N = A(14, -18), RH = A(4), RK = A(-10), LH = A(10), LK = A(-12), Shift = P(0, 0.02, -0.15) })
 
+-- EMOTES (lobby only). Full-body poses from a natural standing pose: every joint is listed, so the
+-- fighting guard never shows through. Our own moves, made for SMASH.
+local STAND = { RS = A(), LS = A(), RE = A(), LE = A(), W = A(), N = A(), RH = A(), LH = A(), RK = A(), LK = A(), Root = A() }
+local function E(joints)
+	return merge(STAND, joints)
+end
+local WAVE_HI = E({ RS = A(0, 0, 165), RE = A(10), N = A(0, -8) })
+local WAVE_LO = E({ RS = A(0, 0, 135), RE = A(45), N = A(0, -8) })
+local CROUCH = E({ RH = A(32), RK = A(-55), LH = A(32), LK = A(-55), RS = A(20, 0, 30), LS = A(20, 0, -30), Root = P(0, -0.45, 0) })
+local CHEER_UP = E({ RS = A(0, 0, 170), LS = A(0, 0, -170), RE = A(15), LE = A(15), N = A(18), W = A(8), Root = P(0, 0.5, 0) })
+local GROOVE_A = E({ Root = P(0.35, -0.15, 0) * A(0, 15, 0), RS = A(70, 0, 30), RE = A(90), LS = A(20, 0, -20), LE = A(40), W = A(0, -10, 8), N = A(0, 10, -6), RH = A(10), LH = A(25), LK = A(-35) })
+local GROOVE_B = E({ Root = P(-0.35, -0.15, 0) * A(0, -15, 0), LS = A(70, 0, -30), LE = A(90), RS = A(20, 0, 20), RE = A(40), W = A(0, 10, -8), N = A(0, -10, 6), LH = A(10), RH = A(25), RK = A(-35) })
+local FLEX = E({ RS = A(90, 0, 60), RE = A(115), LS = A(90, 0, -60), LE = A(115), W = A(10), N = A(10), RH = A(6, 0, 8), LH = A(6, 0, -8), Root = P(0, -0.1, 0) })
+local BOW = E({ W = A(-55), N = A(-15), RS = A(40, 0, -30), RE = A(110), LS = A(-8, 0, -6), RH = A(8), LH = A(8) })
+local SPIN_ARMS = { RS = A(0, 0, 80), LS = A(0, 0, -80), N = A(10) }
+
 Pack.Anims = {
 	-- Basic attacks (click): the jab and cross alternate.
+	-- Emotes
+	EmoteWave = {
+		{ 0.0, STAND },
+		{ 0.22, WAVE_HI, Back },
+		{ 0.45, WAVE_LO, Smooth },
+		{ 0.68, WAVE_HI, Smooth },
+		{ 0.91, WAVE_LO, Smooth },
+		{ 1.14, WAVE_HI, Smooth },
+		{ 1.5, STAND, Smooth },
+	},
+	EmoteCheer = {
+		{ 0.0, STAND },
+		{ 0.18, CROUCH, Load },
+		{ 0.36, CHEER_UP, Out },
+		{ 0.62, merge(CROUCH, { RS = A(0, 0, 165), LS = A(0, 0, -165) }), Load },
+		{ 0.82, CHEER_UP, Out },
+		{ 1.25, STAND, Smooth },
+	},
+	EmoteDance = {
+		{ 0.0, STAND },
+		{ 0.22, GROOVE_A, Smooth },
+		{ 0.44, GROOVE_B, Smooth },
+		{ 0.66, GROOVE_A, Smooth },
+		{ 0.88, GROOVE_B, Smooth },
+		{ 1.1, merge(GROOVE_A, { RS = A(0, 0, 160), RE = A(20) }), Smooth },
+		{ 1.32, merge(GROOVE_B, { LS = A(0, 0, -160), LE = A(20) }), Smooth },
+		{ 1.54, GROOVE_A, Smooth },
+		{ 1.76, GROOVE_B, Smooth },
+		{ 2.0, CHEER_UP, Back },
+		{ 2.4, STAND, Smooth },
+	},
+	EmoteFlex = {
+		{ 0.0, STAND },
+		{ 0.25, FLEX, Back },
+		{ 0.6, merge(FLEX, { W = A(14, 12), N = A(10, -15) }), Smooth },
+		{ 0.95, merge(FLEX, { W = A(14, -12), N = A(10, 15) }), Smooth },
+		{ 1.25, FLEX, Smooth },
+		{ 1.6, STAND, Smooth },
+	},
+	EmoteBow = {
+		{ 0.0, STAND },
+		{ 0.4, BOW, Smooth },
+		{ 0.95, BOW },
+		{ 1.35, STAND, Smooth },
+	},
+	EmoteSpin = {
+		{ 0.0, STAND },
+		{ 0.2, merge(E(SPIN_ARMS), { Root = A(0, 120) }), Smooth },
+		{ 0.4, merge(E(SPIN_ARMS), { Root = A(0, 240) }) },
+		{ 0.6, merge(E(SPIN_ARMS), { Root = A(0, 0) }) },
+		{ 0.75, merge(CHEER_UP, { Root = P(0, 0.2, 0) }), Back },
+		{ 1.15, STAND, Smooth },
+	},
+
 	Jab = {
 		{ 0.0, {} },
 		{ 0.045, JAB, Snap },

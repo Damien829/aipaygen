@@ -777,6 +777,13 @@ dailyPanel.Refresh = function()
 end
 
 -- Friends: invite friends to the game, or challenge anyone in this server to a private 1v1 ------------------------
+-- Block: their challenges never reach you again (also opens Roblox's own block prompt).
+local blockedHere = {} -- [userId] = true
+local function blockPlayer(other)
+	blockedHere[other.UserId] = true
+	Remotes.Block:FireServer("Add", other.UserId)
+	pcall(game:GetService("StarterGui").SetCore, game:GetService("StarterGui"), "PromptBlockPlayer", other)
+end
 local SocialService = game:GetService("SocialService")
 local friendsPanel = makePanel("Friends", "👥 PLAY WITH FRIENDS", Vector2.new(620, 520), Color3.fromRGB(255, 160, 60))
 local inviteButton = button("📨 INVITE FRIENDS", GREEN, UDim2.new(1, -20, 0, 52), friendsPanel.Body, { Position = UDim2.fromOffset(10, 4), TextSize = 20 })
@@ -798,7 +805,14 @@ friendsPanel.Refresh = function()
 		if other ~= player then
 			count += 1
 			local row = new("Frame", { Size = UDim2.new(1, -14, 0, 58), BackgroundColor3 = CARD, LayoutOrder = count, Parent = friendsList }, { corner(10) })
-			label({ Size = UDim2.new(1, -180, 1, 0), Position = UDim2.fromOffset(14, 0), Text = other.DisplayName, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
+			label({ Size = UDim2.new(1, -270, 1, 0), Position = UDim2.fromOffset(14, 0), Text = other.DisplayName, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
+			local blockButton = button(blockedHere[other.UserId] and "Blocked" or "🚫 Block", GRAY, UDim2.fromOffset(92, 46), row, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -166, 0.5, 0), TextSize = 15 })
+			blockButton.Activated:Connect(function()
+				if not blockedHere[other.UserId] then
+					blockPlayer(other)
+					blockButton.Text = "Blocked"
+				end
+			end)
 			local b = button("⚔ Challenge", RED, UDim2.fromOffset(150, 46), row, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), TextSize = 17 })
 			b.Activated:Connect(function()
 				Remotes.Challenge:FireServer("Send", other.UserId)
@@ -1174,8 +1188,18 @@ challengePopup.Size = UDim2.new(0.92, 0, 0, 200)
 local challengeText = label({ Size = UDim2.new(1, -30, 0, 90), Position = UDim2.fromOffset(15, 14), Text = "", TextSize = 22, TextWrapped = true, Parent = challengePopup })
 local challengeYes = button("⚔ ACCEPT", GREEN, UDim2.fromOffset(170, 50), challengePopup, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, -8, 1, -16), TextSize = 19 })
 local challengeNo = button("No thanks", GRAY, UDim2.fromOffset(150, 50), challengePopup, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 8, 1, -16), TextSize = 17 })
+local challengeBlock = button("🚫 Block", GRAY, UDim2.fromOffset(96, 34), challengePopup, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), TextSize = 14 })
 local challengeFrom = nil
 local challengeToken = 0
+challengeBlock.Activated:Connect(function()
+	challengePopup.Visible = false
+	local other = challengeFrom and Players:GetPlayerByUserId(challengeFrom)
+	if other then
+		Remotes.Challenge:FireServer("Decline", challengeFrom)
+		blockPlayer(other)
+		toast(other.DisplayName .. " is blocked. You won't get their challenges.")
+	end
+end)
 challengeYes.Activated:Connect(function()
 	challengePopup.Visible = false
 	if challengeFrom then
@@ -1774,7 +1798,7 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 	elseif t == "Winner" then
 		showSplash("GAME!", GOLD)
 	elseif t == "Challenge" then
-		if match then
+		if match or blockedHere[msg.FromId] then
 			return
 		end
 		challengeFrom = msg.FromId
