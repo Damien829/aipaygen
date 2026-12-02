@@ -69,7 +69,8 @@ end
 local function plate(folder, position, diameter, label)
 	local p = Build.Disc(folder, position + Vector3.new(0, 0.3, 0), diameter, RED, "Button")
 	Build.Part({ Name = "ButtonRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, diameter + 1, diameter + 1), CFrame = CFrame.new(position + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(40, 40, 50), CanCollide = false, Parent = folder })
-	local text = Build.Sign(p, label, Color3.new(1, 1, 1), UDim2.fromScale(5, 3), 4.5, 120) -- a big icon, sized in studs
+	local text = Build.Sign(p, label, Color3.new(1, 1, 1), UDim2.fromScale(4, 2), 4.5, 120) -- a big icon, sized in studs
+	text.Parent.Name = "ButtonSign" -- (Labels.client: only the nearest one shows, on a pill)
 	return { Part = p, Label = text, Home = position, Radius = diameter / 2, LastBy = {} }
 end
 
@@ -90,14 +91,14 @@ local function buildTower(key)
 			Parent = folder,
 		})
 		if i > 0 and i < n then
-			Build.Sign(p, (i == n - 1 and "⭐ " or "") .. "Stage " .. i, Color3.new(1, 1, 1), UDim2.fromOffset(170, 44), 9, 100)
+			Build.Sign(p, (i == n - 1 and "⭐ " or "") .. "Stage " .. i, Color3.new(1, 1, 1), UDim2.fromScale(7, 1.8), 9, 100) -- sized in studs
 		end
 		if i == 0 then
-			Build.Sign(p, def.Icon .. " " .. def.Name, def.Accent, UDim2.fromOffset(420, 90), 12, 200)
+			Build.Sign(p, def.Icon .. " " .. def.Name, def.Accent, UDim2.fromScale(16, 3.4), 14, 200) -- sized in studs, high above the start
 		end
 		if i == n then
 			local pad = Build.Disc(folder, top + Vector3.new(0, 0.3, 0), 12, Color3.fromRGB(255, 210, 60), "FinishPad")
-			Build.Sign(pad, "🏆 FINISH!", Color3.fromRGB(255, 220, 90), UDim2.fromOffset(260, 70), 8, 160)
+			Build.Sign(pad, "🏆 FINISH!", Color3.fromRGB(255, 220, 90), UDim2.fromScale(10, 2.6), 8, 160)
 			local light = Instance.new("PointLight")
 			light.Color = Color3.fromRGB(255, 220, 120)
 			light.Range = 20
@@ -129,7 +130,7 @@ local function buildTower(key)
 			stage.Lift = lift
 			stage.LiftLow = from.Y - 0.6
 			stage.LiftHigh = to.Y - 0.6
-			Build.Sign(lift, "⬆ ELEVATOR", Color3.new(1, 1, 1), UDim2.fromOffset(200, 50), 3, 80)
+			Build.Sign(lift, "⬆ ELEVATOR", Color3.new(1, 1, 1), UDim2.fromScale(7, 1.8), 3, 80)
 			table.insert(stage.Plates, plate(folder, Vector3.new(from.X - 7, from.Y, nearZ - 3), 6, "⬆️"))
 			table.insert(stage.Plates, plate(folder, Vector3.new(to.X - 7, to.Y, farZ + 3), 6, "⬆️"))
 		else

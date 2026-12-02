@@ -53,11 +53,11 @@ local function build()
 	root = Instance.new("Model")
 	root.Name = "Lobby"
 	-- Ground: a big round plaza on a grass disc.
-	Build.Part({ Name = "Grass", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 260, 260), CFrame = CFrame.new(0, -1.5, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = c(120, 210, 120), Material = Enum.Material.Grass, Parent = root })
-	Build.Part({ Name = "Plaza", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 150, 150), CFrame = CFrame.new(0, -0.4, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = c(236, 228, 250), Parent = root }) -- soft lavender (not glaring white)
+	Build.Part({ Name = "Grass", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 260, 260), CFrame = CFrame.new(0, -1.5, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = c(80, 180, 80), Material = Enum.Material.Grass, Parent = root })
+	Build.Part({ Name = "Plaza", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 150, 150), CFrame = CFrame.new(0, -0.4, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = c(160, 140, 225), Parent = root }) -- rich lavender (the old near-white looked washed out)
 	for i = 0, 11 do
 		local a = i / 12 * math.pi * 2
-		local colors = { c(255, 140, 190), c(255, 210, 90), c(140, 210, 255), c(170, 230, 140) }
+		local colors = { c(255, 80, 150), c(255, 180, 30), c(60, 170, 255), c(80, 210, 90) }
 		Build.Part({ Name = "Tile", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 10, 10), CFrame = CFrame.new(math.cos(a) * 62, 0.15, math.sin(a) * 62) * CFrame.Angles(0, 0, math.rad(90)), Color = colors[i % 4 + 1], Material = Enum.Material.SmoothPlastic, CanCollide = false, Parent = root })
 	end
 	for i = 0, 15 do
@@ -68,7 +68,7 @@ local function build()
 	local title = Build.Part({ Name = "TitleAnchor", Size = Vector3.new(1, 1, 1), Transparency = 1, CanCollide = false, CFrame = CFrame.new(0, 52, -80), Parent = root })
 	local titleGui = Instance.new("BillboardGui")
 	titleGui.Name = "Logo"
-	titleGui.Size = UDim2.fromScale(60, 22)
+	titleGui.Size = UDim2.fromScale(56, 24) -- same shape as the store logo
 	titleGui.LightInfluence = 0
 	titleGui.MaxDistance = 400
 	titleGui.Parent = title
@@ -86,7 +86,7 @@ local function build()
 	spawn.Anchored = true
 	spawn.Size = Vector3.new(12, 1, 12)
 	spawn.CFrame = CFrame.new(Config.Lobby.Spawn - Vector3.new(0, 3.5, 0))
-	spawn.Color = c(255, 255, 255)
+	spawn.Color = c(255, 200, 60)
 	spawn.Material = Enum.Material.SmoothPlastic
 	spawn.Duration = 0
 	spawn.Neutral = true

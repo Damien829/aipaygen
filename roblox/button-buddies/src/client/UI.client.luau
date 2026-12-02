@@ -112,7 +112,10 @@ end
 local _, starsText = pill(1, 170, GOLD)
 local levelFrame, levelText = pill(2, 190, PINK)
 local levelBar = new("Frame", { Size = UDim2.fromOffset(0, 6), Position = UDim2.new(0, 16, 1, -10), BackgroundColor3 = PINK, BorderSizePixel = 0, Parent = levelFrame }, { corner(3) })
-local _, winsText = pill(3, 140, BLUE)
+local winsFrame, winsText = pill(3, 140, BLUE)
+-- A clear screen: only your stars stay up top. Level and wins are on the MENU "Me" tile.
+levelFrame.Visible = false
+winsFrame.Visible = false
 
 -- Toast + feed ---------------------------------------------------------------------------------------------------
 local toastLabel = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 132), Size = UDim2.fromOffset(640, 48), BackgroundColor3 = BG, BackgroundTransparency = 1, TextTransparency = 1, TextSize = 22, TextWrapped = true, ZIndex = 40, Parent = gui })
@@ -144,12 +147,43 @@ local function feedLine(text)
 end
 
 -- Next-goal card (lobby) and run bar (towers) --------------------------------------------------------------------
-local goalCard = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 66), Size = UDim2.fromOffset(520, 60), BackgroundColor3 = BG, BackgroundTransparency = 0.08, Visible = false, Parent = gui }, { corner(16), stroke(GOLD, 3) })
+local GOAL_WIDE = UDim2.fromOffset(380, 60)
+local GOAL_SMALL = UDim2.fromOffset(64, 60)
+local goalCard = new("Frame", { Position = UDim2.fromOffset(194, 73), Size = GOAL_WIDE, ClipsDescendants = true, BackgroundColor3 = BG, BackgroundTransparency = 0.08, Visible = false, Parent = gui }, { corner(16), stroke(GOLD, 3) })
 local goalIcon = label({ Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(6, 4), Text = "", TextSize = 34, Parent = goalCard })
 local goalText = label({ Size = UDim2.new(1, -150, 0, 30), Position = UDim2.fromOffset(62, 4), Text = "", TextSize = 21, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = goalCard })
 local goalBack = new("Frame", { Size = UDim2.new(1, -150, 0, 14), Position = UDim2.fromOffset(62, 38), BackgroundColor3 = Color3.fromRGB(70, 64, 110), BorderSizePixel = 0, Parent = goalCard }, { corner(7) })
 local goalFill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD, BorderSizePixel = 0, Parent = goalBack }, { corner(7) })
 local goalCount = label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 30), Size = UDim2.fromOffset(80, 24), Text = "", TextSize = 18, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right, Parent = goalCard })
+local goalToken = 0
+local goalShown = nil
+local goalCollapsed = false
+local function collapseGoal(value)
+	goalCollapsed = value
+	goalText.Visible = not value
+	goalBack.Visible = not value
+	goalCount.Visible = not value
+	TweenService:Create(goalCard, TweenInfo.new(0.25), { Size = value and GOAL_SMALL or GOAL_WIDE }):Play()
+end
+local function showGoalForAWhile()
+	goalToken += 1
+	local mine = goalToken
+	collapseGoal(false)
+	task.delay(4, function()
+		if goalToken == mine then
+			collapseGoal(true)
+		end
+	end)
+end
+local goalTap = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 5, Parent = goalCard })
+goalTap.Activated:Connect(function()
+	if goalCollapsed then
+		showGoalForAWhile()
+	else
+		goalToken += 1
+		collapseGoal(true)
+	end
+end)
 
 local runBar = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 66), Size = UDim2.fromOffset(560, 60), BackgroundColor3 = BG, BackgroundTransparency = 0.08, Visible = false, Parent = gui }, { corner(16), stroke(GREEN, 3) })
 local runText = label({ Size = UDim2.new(1, -130, 0, 30), Position = UDim2.fromOffset(14, 4), Text = "", TextSize = 21, TextXAlignment = Enum.TextXAlignment.Left, Parent = runBar })
@@ -448,14 +482,42 @@ end
 do
 	local p = makePanel("Menu", "📋 MENU", GOLD)
 	grid(p.Body, 200, 170)
-	local items = { { "Towers", "🗼", "Towers", GREEN }, { "Shop", "🛍️", "Shop", PINK }, { "Quests", "📜", "Quests", Color3.fromRGB(120, 200, 90) }, { "Daily", "📅", "Daily", GOLD }, { "Buddies", "👥", "Buddies", BLUE } }
+	local items = {
+		{ "Towers", "🗼", "Towers", GREEN },
+		{ "Shop", "🛍️", "Shop", PINK },
+		{ "Quests", "📜", "Quests", Color3.fromRGB(120, 200, 90) },
+		{ "Daily", "📅", "Daily", GOLD },
+		{ "Buddies", "👥", "Buddies", BLUE },
+		{ "Emotes", "😀", "Emotes", Color3.fromRGB(120, 150, 255) },
+		{ "Sound", "🔊", "Music", Color3.fromRGB(110, 115, 140) },
+		{ "Me", "🙂", "Me", Color3.fromRGB(150, 120, 255) },
+	}
+	local captions = {}
 	for i, item in items do
 		local b = button("", item[4], UDim2.fromScale(1, 1), p.Body, { LayoutOrder = i, ZIndex = 23 })
-		label({ Size = UDim2.fromScale(1, 0.6), Text = item[2], TextSize = 64, ZIndex = 24, Parent = b })
-		label({ Size = UDim2.fromScale(1, 0.3), Position = UDim2.fromScale(0, 0.64), Text = item[3], TextSize = 28, ZIndex = 24, Parent = b })
+		local icon = label({ Size = UDim2.fromScale(1, 0.6), Text = item[2], TextSize = 64, ZIndex = 24, Parent = b })
+		captions[item[1]] = { Icon = icon, Text = label({ Size = UDim2.fromScale(1, 0.3), Position = UDim2.fromScale(0, 0.64), Text = item[3], TextSize = 28, ZIndex = 24, Parent = b }) }
 		b.Activated:Connect(function()
-			openPanel(item[1])
+			if item[1] == "Emotes" then
+				closePanels()
+				player:SetAttribute("OpenEmotes", os.clock()) -- (Social.client opens the emote list)
+			elseif item[1] == "Sound" then
+				player:SetAttribute("MusicMuted", player:GetAttribute("MusicMuted") ~= true)
+			elseif item[1] == "Me" then
+				return -- (just shows your level and wins)
+			else
+				openPanel(item[1])
+			end
 		end)
+	end
+	local function showSound()
+		local off = player:GetAttribute("MusicMuted") == true
+		captions.Sound.Icon.Text = off and "🔇" or "🔊"
+	end
+	player:GetAttributeChangedSignal("MusicMuted"):Connect(showSound)
+	showSound()
+	p.Refresh = function()
+		captions.Me.Text.Text = "Lv " .. state.Level .. " · 🏆 " .. state.Wins
 	end
 end
 
@@ -574,6 +636,10 @@ local function refresh()
 	if goal then
 		goalIcon.Text = goal.Icon
 		goalText.Text = goal.Text
+		if goal.Text ~= goalShown then
+			goalShown = goal.Text
+			showGoalForAWhile() -- a new goal shows itself for a moment, then tucks away
+		end
 		TweenService:Create(goalFill, TweenInfo.new(0.4), { Size = UDim2.fromScale(math.clamp(goal.Progress / math.max(goal.Max, 1), 0, 1), 1) }):Play()
 		goalCount.Text = goal.Max > 1 and (goal.Progress .. "/" .. goal.Max) or ""
 	end

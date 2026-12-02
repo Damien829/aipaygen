@@ -9,10 +9,19 @@
       "$properties": {
         "Technology": "ShadowMap",
         "ClockTime": 14,
-        "Brightness": 2.4,
+        "Brightness": 1.9,
+        "ExposureCompensation": -0.2,
         "GlobalShadows": true,
-        "Ambient": [0.45, 0.45, 0.5],
-        "OutdoorAmbient": [0.6, 0.6, 0.65]
+        "Ambient": [0.32, 0.32, 0.38],
+        "OutdoorAmbient": [0.45, 0.45, 0.5]
+      },
+      "Glow": {
+        "$className": "BloomEffect",
+        "$properties": { "Intensity": 0.35, "Size": 18, "Threshold": 1.6 }
+      },
+      "Colour": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": { "Saturation": 0.2, "Contrast": 0.1, "Brightness": -0.02 }
       }
     },
     "TextChatService": {
