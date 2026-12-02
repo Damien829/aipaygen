@@ -57,7 +57,6 @@ local dashLeft = 0
 local skidding = false
 local squatUntil = 0
 local fastFalling = false
-local wasGrounded = true
 local pendingAttack = nil -- { Kind, At } buffered input
 local controllingJumps = false
 local touchJumpHeld = false -- our on-screen Jump button is being held (full hop)
@@ -478,6 +477,7 @@ UserInputService.JumpRequest:Connect(onJump)
 -- Is there floor just under the feet? (used to end a launch the moment you land)
 local groundParams = RaycastParams.new()
 groundParams.FilterType = Enum.RaycastFilterType.Exclude
+groundParams.RespectCanCollide = true
 groundBelow = function(root, humanoid)
 	groundParams.FilterDescendantsInstances = { root.Parent }
 	local reach = humanoid.HipHeight + root.Size.Y / 2 + 0.6
@@ -528,13 +528,49 @@ end)
 local function softPlatforms(root, humanoid, dropping)
 	local feet = root.Position.Y - humanoid.HipHeight - root.Size.Y / 2
 	local vy = root.AssemblyLinearVelocity.Y
+	-- Falling fast covers a lot of ground per frame: look ahead so the platform is solid before the feet
+	-- pass its top (otherwise you sink in and slowly crawl back out).
+	local margin = math.max(0.9, -vy * (1 / 20))
 	for _, plat in CollectionService:GetTagged("SoftPlatform") do
 		local top = plat.Position.Y + plat.Size.Y / 2
 		-- Jumping up through it = rising faster than the platform itself (a rising platform carries you).
 		local rising = vy > plat.AssemblyLinearVelocity.Y + 2
-		plat.CanCollide = not dropping and not rising and feet >= top - 0.9
+		plat.CanCollide = not dropping and not rising and feet >= top - margin
 	end
 end
+
+-- Soft landing: if we'd hit the floor this frame, trim the fall speed so the feet touch down exactly
+-- (no dipping into the floor and bouncing back up, and no getting stuck inside it after a fast-fall).
+local landParams = RaycastParams.new()
+landParams.FilterType = Enum.RaycastFilterType.Exclude
+landParams.RespectCanCollide = true -- see through platforms we're passing through
+local function softLanding(root, humanoid, dt)
+	local v = root.AssemblyLinearVelocity
+	if v.Y >= -8 then
+		return
+	end
+	landParams.FilterDescendantsInstances = { root.Parent }
+	local legs = humanoid.HipHeight + root.Size.Y / 2
+	local step = -v.Y * math.max(dt, 1 / 60) * 1.6
+	local hit = Workspace:Raycast(root.Position, Vector3.new(0, -(legs + step), 0), landParams)
+	if hit and hit.Instance.CanCollide then
+		local gap = (root.Position.Y - legs) - hit.Position.Y
+		if gap >= 0 and gap < step then
+			-- only ever slow the fall down (to touch down exactly), never speed it up
+			local touch = gap / math.max(dt, 1 / 60)
+			root.AssemblyLinearVelocity = Vector3.new(v.X, -math.clamp(touch, 4, -v.Y), v.Z)
+		end
+	end
+end
+
+-- A stick pushed down on purpose (not a diagonal while running): drop through platforms / fast-fall.
+local function holdingDown(mv)
+	return mv.Z > 0.7 and mv.Z > math.abs(mv.X) * 1.2
+end
+
+-- Ledge grab: a short smooth pull up onto the edge instead of a teleport.
+local ledgeClimb = nil -- { From, To, Start }
+local LEDGE_TIME = 0.12
 
 RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, function(dt)
 	local character, humanoid, root = parts()
@@ -593,7 +629,8 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 		local mv = moveVector()
 		local canMove = character:GetAttribute("CanMove") ~= false
 		local runSpeed = character:GetAttribute("RunSpeed") or 22
-		local grounded = humanoid.FloorMaterial ~= Enum.Material.Air and math.abs(root.AssemblyLinearVelocity.Y) < 6
+		local onFloor = humanoid.FloorMaterial ~= Enum.Material.Air
+		local grounded = onFloor and math.abs(root.AssemblyLinearVelocity.Y) < 6
 		local actual = root.AssemblyLinearVelocity
 		local x = mv.X
 		local mag = math.abs(x)
@@ -670,9 +707,12 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 		end
 
 		-- Fall speed: a terminal velocity, and fast-fall by holding down after the peak.
-		if not grounded and not stunned then
+		if onFloor then
+			fastFalling = false -- touched down: never keep pushing down into the floor
+		end
+		if not onFloor and not stunned then
 			local v = root.AssemblyLinearVelocity
-			if mv.Z > 0.6 and v.Y <= 2 and not fastFalling then
+			if holdingDown(mv) and v.Y <= 2 and not fastFalling then
 				fastFalling = true
 				localAnim:Fire(character, "FastFall")
 			end
@@ -682,10 +722,9 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 				root.AssemblyLinearVelocity = Vector3.new(v.X, -cap, v.Z)
 			end
 		end
-		if grounded and not wasGrounded then
-			fastFalling = false
+		if not onFloor and not stunned then
+			softLanding(root, humanoid, dt)
 		end
-		wasGrounded = grounded
 		local z = match.PlaneZ
 		if math.abs(root.Position.Z - z) > 0.05 then
 			root.CFrame = root.CFrame + Vector3.new(0, 0, z - root.Position.Z)
@@ -694,7 +733,7 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 		if math.abs(v.Z) > 0.01 then
 			root.AssemblyLinearVelocity = Vector3.new(v.X, v.Y, 0)
 		end
-		softPlatforms(root, humanoid, mv.Z > 0.6)
+		softPlatforms(root, humanoid, holdingDown(mv))
 		-- Ledge grab: rising (or barely falling) just under the stage corner pops you up onto the edge,
 		-- so a recovery that's a little short still makes it home.
 		if not stunned and not grounded and match.Origin then
@@ -703,13 +742,26 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 			local side = root.Position.X >= o.X and 1 or -1
 			local outside = math.abs(root.Position.X - o.X) - half
 			local feet = root.Position.Y - humanoid.HipHeight - root.Size.Y / 2
-			if outside > -1 and outside < 3.5 and feet < o.Y and feet > o.Y - 5 and root.AssemblyLinearVelocity.Y > -25 then
-				root.CFrame = CFrame.new(o.X + side * (half - 1.5), o.Y + humanoid.HipHeight + root.Size.Y / 2 + 0.3, root.Position.Z) * (root.CFrame - root.CFrame.Position)
-				root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+			if not ledgeClimb and outside > -1 and outside < 3.5 and feet < o.Y and feet > o.Y - 5 and root.AssemblyLinearVelocity.Y > -25 then
+				local rot = root.CFrame - root.CFrame.Position
+				ledgeClimb = {
+					From = root.CFrame,
+					To = CFrame.new(o.X + side * (half - 1.5), o.Y + humanoid.HipHeight + root.Size.Y / 2 + 0.3, root.Position.Z) * rot,
+					Start = now,
+				}
 				vx = 0
 				airJumpsLeft = character:GetAttribute("AirJumps") or 1
 				recoveryUsed = false
 				localAnim:Fire(character, "Land")
+			end
+		end
+		if ledgeClimb then
+			local k = math.clamp((now - ledgeClimb.Start) / LEDGE_TIME, 0, 1)
+			local e = 1 - (1 - k) * (1 - k)
+			root.CFrame = ledgeClimb.From:Lerp(ledgeClimb.To, e)
+			root.AssemblyLinearVelocity = Vector3.zero
+			if k >= 1 or stunned then
+				ledgeClimb = nil
 			end
 		end
 		recoveryHint.Visible = (not stunned)

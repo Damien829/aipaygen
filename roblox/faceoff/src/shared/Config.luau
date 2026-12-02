@@ -177,20 +177,18 @@ Config.Parts = {
 	-- ARMS (heavy attack)
 	Gloves = {
 		Slot = "Arms",
-		Name = "Boxing Gloves",
-		Icon = "🥊",
+		-- (Key stays "Gloves" so saved loadouts keep working; the look is slim fighter hand wraps now.)
+		Name = "Fighter Wraps",
+		Icon = "🤜",
 		Rarity = "Common",
 		Source = "Starter part",
 		Desc = "Big Punch: a strong hit straight ahead.",
 		Move = { Name = "Big Punch", Type = "Melee", Damage = 13, Base = 38, Growth = 0.85, Angle = 35, Range = 5, Radius = 4, Windup = 0.28, Cooldown = 1.1, Color = c(255, 70, 70), Sound = "HeavyPunch" },
 		Look = {
-			-- Padded fist, thumb, wrist cuff with a lace strap: a real boxing glove sized to the hand.
-			{ Shape = "Egg", Size = Vector3.new(0.95, 1.05, 1.08), Offset = CFrame.new(0, -0.22, -0.06), Color = c(205, 25, 35), Material = "SmoothPlastic" },
-			{ Shape = "Egg", Size = Vector3.new(0.86, 0.5, 0.9), Offset = CFrame.new(0, -0.62, -0.1), Color = c(205, 25, 35), Material = "SmoothPlastic" },
-			{ Shape = "Egg", Size = Vector3.new(0.34, 0.62, 0.4), Offset = CFrame.new(-0.42, -0.08, -0.26) * CFrame.Angles(0, 0, math.rad(-14)), Color = c(185, 20, 30), Material = "SmoothPlastic" },
-			{ Shape = "Cylinder", Size = Vector3.new(0.62, 0.86, 0.86), Offset = CFrame.new(0, 0.42, 0) * CFrame.Angles(0, 0, R90), Color = c(245, 245, 245), Material = "SmoothPlastic", Keep = true },
-			{ Shape = "Cylinder", Size = Vector3.new(0.12, 0.9, 0.9), Offset = CFrame.new(0, 0.62, 0) * CFrame.Angles(0, 0, R90), Color = c(25, 25, 30), Material = "SmoothPlastic", Keep = true },
-			{ Shape = "Block", Size = Vector3.new(0.1, 0.5, 0.06), Offset = CFrame.new(0, 0.42, 0.43), Color = c(25, 25, 30), Material = "SmoothPlastic", Keep = true },
+			-- Thin taped wraps: a band at the wrist and one across the knuckles, plus a colored stripe.
+			{ Shape = "Cylinder", Size = Vector3.new(0.34, 0.66, 0.66), Offset = CFrame.new(0, -0.35, 0) * CFrame.Angles(0, 0, R90), Color = c(240, 240, 235), Material = "Fabric" },
+			{ Shape = "Cylinder", Size = Vector3.new(0.24, 0.62, 0.62), Offset = CFrame.new(0, -0.78, 0) * CFrame.Angles(0, 0, R90), Color = c(240, 240, 235), Material = "Fabric" },
+			{ Shape = "Cylinder", Size = Vector3.new(0.08, 0.68, 0.68), Offset = CFrame.new(0, -0.3, 0) * CFrame.Angles(0, 0, R90), Color = c(220, 40, 50), Material = "SmoothPlastic", Keep = true },
 		},
 	},
 	Spring = {
