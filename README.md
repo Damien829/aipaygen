@@ -3,6 +3,24 @@
 [![AIPayGen on MCPRush](https://mcprush.com/badge/aipaygen-65-ai-tools-as-an-mcp/score.svg)](https://mcprush.com/to/aipaygen-65-ai-tools-as-an-mcp?ref=badge)
 [![Damien829/aipaygen MCP server](https://glama.ai/mcp/servers/Damien829/aipaygen/badges/score.svg)](https://glama.ai/mcp/servers/Damien829/aipaygen)
 
+## One-click install
+
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=aipaygen&config=eyJ1cmwiOiAiaHR0cHM6Ly9tY3AuYWlwYXlnZW4uY29tL21jcCJ9)
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_AIPayGen-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=aipaygen&config=%7B%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//mcp.aipaygen.com/mcp%22%7D)
+[![Install in VS Code Insiders](https://img.shields.io/badge/VS_Code_Insiders-Install_AIPayGen-24bfa5?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=aipaygen&config=%7B%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//mcp.aipaygen.com/mcp%22%7D&quality=insiders)
+[![Add to LM Studio](https://files.lmstudio.ai/deeplink/mcp-install-light.svg)](https://lmstudio.ai/install-mcp?name=aipaygen&config=eyJ1cmwiOiAiaHR0cHM6Ly9tY3AuYWlwYXlnZW4uY29tL21jcCJ9)
+
+| Client | One step |
+|---|---|
+| Claude Code | `claude mcp add --transport http aipaygen https://mcp.aipaygen.com/mcp` |
+| Claude.ai / Claude Desktop | Settings → Connectors → Add custom connector → `https://mcp.aipaygen.com/mcp` |
+| ChatGPT (developer mode) | Settings → Connectors → Create → `https://mcp.aipaygen.com/mcp` |
+| Any stdio client | `npx -y aipaygen-mcp` |
+| Coding agents (Cline and others) | Point the agent at [`llms-install.md`](llms-install.md) |
+
+These connect with no key: the tool list and a few calls a day are free, and paid tools answer with an x402 price. To
+use your $0.25 trial credit, add your key as the `Authorization: Bearer apg_...` header, or set `AIPAYGEN_API_KEY` for `npx`.
+
 AIPayGen is a remote MCP server at `https://mcp.aipaygen.com/mcp` that lists 111 tools for agents. Most cost
 $0.001 to $0.01 per call. You pay per call with [x402](https://aipaygen.com/x402) (USDC on Base) or from prepaid
 credit that you top up by card or USDC.
