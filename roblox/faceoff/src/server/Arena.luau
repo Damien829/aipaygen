@@ -207,6 +207,7 @@ function Arena.Build(slot, themeKey)
 	if theme.Clean then
 		Visuals.Clean(model) -- clean art style: smooth matte surfaces, no busy textures
 	end
+	Visuals.TrimShadows(model) -- fewer shadow draw calls (iPad)
 	model.Parent = folder
 
 	local spawns = {

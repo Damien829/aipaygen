@@ -34,6 +34,7 @@ local lobbyInfo = Lobby.Build()
 Match.Init(lobbyInfo)
 require(script.Parent.Club).Build(workspace:FindFirstChild("Lobby"), Match.LiveFights) -- the Social Club hangout
 require(script.Parent.LavaRoom).Build(workspace:FindFirstChild("Lobby")) -- "Floor is Lava" parkour mini-game
+require(script.Parent.Visuals).TrimShadows(workspace:FindFirstChild("Lobby")) -- fewer shadow draw calls (iPad)
 Story.Init()
 
 -- 3D previews for the character-select screen

@@ -61,7 +61,8 @@ task.spawn(function()
 			end)
 			local taken = {}
 			for _, e in list do
-				local show = e.Dist < FAR or e.Gui.Name == "Logo"
+				-- During the intro tour the tour's own big title names each stop, so world signs hide.
+				local show = (e.Dist < FAR or e.Gui.Name == "Logo") and not player:GetAttribute("IntroPlaying")
 				if show then
 					local screen, onScreen = camera:WorldToViewportPoint(e.Pos)
 					if onScreen then
