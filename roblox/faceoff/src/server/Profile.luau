@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Goals = require(ReplicatedStorage.Shared.Goals)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
@@ -271,6 +272,37 @@ function Profile.DressCharacter(player)
 		Npc.AddKit(character, look) -- glowing eyes, armor and gadgets of the chosen character
 	end
 	character:SetAttribute("Style", data.Style) -- clients animate this fighting style
+	-- Trail: a glowing streak between two points on the body (cosmetic only).
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if root then
+		for _, old in root:GetChildren() do
+			if old.Name == "SmashTrail" or old.Name == "SmashTrailA" or old.Name == "SmashTrailB" then
+				old:Destroy()
+			end
+		end
+		local trail = Config.Trails[data.Trail]
+		if trail and (trail.Level or 0) <= data.StarTier then
+			local a = Instance.new("Attachment")
+			a.Name = "SmashTrailA"
+			a.Position = Vector3.new(0, 1, 0.4)
+			a.Parent = root
+			local b = Instance.new("Attachment")
+			b.Name = "SmashTrailB"
+			b.Position = Vector3.new(0, -1.2, 0.4)
+			b.Parent = root
+			local t = Instance.new("Trail")
+			t.Name = "SmashTrail"
+			t.Attachment0 = a
+			t.Attachment1 = b
+			t.Color = ColorSequence.new(trail.Color, trail.Color2 or trail.Color)
+			t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+			t.Lifetime = 0.35
+			t.MinLength = 0.2
+			t.LightEmission = 0.8
+			t.FaceCamera = true
+			t.Parent = root
+		end
+	end
 	if Profile.OnLoadoutChanged then
 		Profile.OnLoadoutChanged(player)
 	end
@@ -486,6 +518,28 @@ local function grantStarReward(player, tier)
 	if reward.Revive then
 		data.Revives += reward.Revive
 	end
+	if reward.Trail and Config.Trails[reward.Trail] then
+		data.Trail = reward.Trail -- wear your newest trail right away (change it in the Collection)
+		Profile.DressCharacter(player)
+	end
+	-- Emotes unlock by level on their own (Config.EmoteUnlocked), nothing to store.
+end
+
+-- Short text for a reward, used by the big level-up reveal.
+local function revealText(reward)
+	local bits = {}
+	for _, key in { "Emote", "Trail", "Part", "Paint", "Title" } do
+		if reward[key] then
+			table.insert(bits, Goals.RewardText({ [key] = reward[key] }))
+		end
+	end
+	if reward.Coins then
+		table.insert(bits, "💰 " .. reward.Coins .. " coins")
+	end
+	if reward.Revive then
+		table.insert(bits, "💖 a Second Wind")
+	end
+	return table.concat(bits, "\n")
 end
 
 function Profile.AddXP(player, amount)
@@ -512,6 +566,10 @@ function Profile.AddXP(player, amount)
 		data.StarTier += 1
 		grantStarReward(player, data.StarTier)
 		Remotes.Notify:FireClient(player, { Type = "StarTier", Tier = data.StarTier })
+		-- The first 10 levels each get a big reveal card (the first session should feel rewarding).
+		if data.StarTier <= 10 then
+			Profile.Celebrate(player, "LEVEL " .. data.StarTier .. "!", "You unlocked:\n" .. revealText(Config.StarRoad[data.StarTier]), "⭐")
+		end
 		if data.StarTier == 3 then
 			Profile.Offer(player, "Pass", "StarBoost", "Liking the Star Road? Star Boost doubles your Star XP forever.")
 		end
@@ -686,6 +744,9 @@ function Profile.MatchResult(player, r)
 	end
 	local R = Config.Rewards
 	local coins, xp
+	-- Rookie bonus: your first few matches give double Star XP, so the first levels come fast.
+	local played = data.Wins + data.Losses
+	local rookie = not r.Private and played < Config.RookieMatches
 	if r.Won then
 		coins, xp = R.WinCoins, R.WinXP
 	elseif r.Placement == 2 and r.Players > 2 then
@@ -699,6 +760,9 @@ function Profile.MatchResult(player, r)
 		coins = math.floor(coins * R.BotScale)
 		xp = math.floor(xp * R.BotScale)
 	end
+	if rookie then
+		xp *= Config.RookieXP
+	end
 
 	-- Private (challenge) matches don't count toward wins, streaks or quests, so two accounts can't farm them.
 	local streakBonus = 0
@@ -707,6 +771,13 @@ function Profile.MatchResult(player, r)
 	elseif r.Won then
 		data.Wins += 1
 		data.WinStreak += 1
+		-- First win ever: a free fighter, with a big reveal.
+		local gift = Config.FirstWinFighter
+		if data.Wins == 1 and gift and Config.Characters[gift] and not data.Characters[gift] then
+			data.Characters[gift] = true
+			local def = Config.Characters[gift]
+			Profile.Celebrate(player, "FIRST WIN!", def.Icon .. " " .. def.Name .. " joins your team, free!\nPick " .. def.Name .. " in MENU › Fighters.", "🏆")
+		end
 		data.BestStreak = math.max(data.BestStreak, data.WinStreak)
 		streakBonus = math.min((data.WinStreak - 1) * R.StreakStep, R.StreakMax)
 	else
@@ -770,6 +841,7 @@ function Profile.MatchResult(player, r)
 		end
 	end
 	return {
+		Rookie = rookie and { Match = played + 1, Of = Config.RookieMatches } or nil,
 		Before = before,
 		After = { Tier = data.StarTier, XP = data.StarXP, Need = Config.StarXPFor(math.min(data.StarTier + 1, #Config.StarRoad)) },
 		Ticks = ticks,
@@ -888,6 +960,7 @@ local function snapshot(player, data)
 		StarBoost = Profile.HasPass(player, "StarBoost"),
 		SeenHelp = data.SeenHelp,
 		SavingOff = player:GetAttribute("SavingOff") == true,
+		Trail = data.Trail,
 	}
 end
 

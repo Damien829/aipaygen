@@ -59,6 +59,7 @@ local DEFAULT = {
 	LogoIndex = 0, -- which of the 3 SMASH logos the loading screen showed last (they take turns)
 	TourSeen = false, -- saw the first-timer lobby tour
 	Controls = { Size = 1, Opacity = 0.1, Offsets = {} }, -- touch/fight button settings (Menu > Controls)
+	Trail = "None", -- equipped trail (Config.Trails; unlocked by Star Road level)
 	LastSave = 0,
 	LastDaily = 0,
 	DailyStreak = 0,

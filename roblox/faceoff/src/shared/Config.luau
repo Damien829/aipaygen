@@ -429,20 +429,21 @@ Config.Paints = {
 }
 
 -- Star Road: a free 30-tier track. Star XP from matches, story and quests. No end date. -----
+-- Levels 1-10 each give something you can see or use (fast, rewarding first session).
 Config.StarRoad = {
 	{ Coins = 100 },
+	{ Emote = "EmoteDance" },
 	{ Title = "Mixer" },
-	{ Coins = 150 },
 	{ Paint = "Chrome" },
-	{ Part = "SpringLegs" },
-	{ Coins = 200 },
+	{ Trail = "Spark" },
+	{ Emote = "EmoteFlex", Coins = 150 },
 	{ Title = "Combo Kid" },
-	{ Coins = 250 },
-	{ Revive = 1 },
-	{ Part = "Magnet" },
-	{ Coins = 300 },
+	{ Part = "SpringLegs" },
+	{ Trail = "Comet" },
+	{ Emote = "EmoteSpin", Part = "Magnet" },
+	{ Coins = 300, Revive = 1 },
 	{ Paint = "Lava" },
-	{ Coins = 300 },
+	{ Emote = "EmoteBow", Coins = 300 },
 	{ Title = "Smasher" },
 	{ Paint = "Toxic" },
 	{ Coins = 400 },
@@ -470,14 +471,35 @@ Config.StarOverflowCoins = 100
 -- Ranked (1v1 vs real players only) --------------------------------------------------------
 -- Emotes: preset moves anyone can do in the lobby (emote pads in the Social Club, or the 😀 button).
 -- No text: players say hi with moves, not messages.
+-- Wave and Cheer are free; the others unlock at a Star Road level (Level = tier reached).
 Config.Emotes = {
 	{ Key = "EmoteWave", Name = "Wave", Icon = "👋" },
 	{ Key = "EmoteCheer", Name = "Cheer", Icon = "🙌" },
-	{ Key = "EmoteDance", Name = "Dance", Icon = "💃" },
-	{ Key = "EmoteFlex", Name = "Flex", Icon = "💪" },
-	{ Key = "EmoteBow", Name = "Bow", Icon = "🙇" },
-	{ Key = "EmoteSpin", Name = "Spin", Icon = "🌀" },
+	{ Key = "EmoteDance", Name = "Dance", Icon = "💃", Level = 2 },
+	{ Key = "EmoteFlex", Name = "Flex", Icon = "💪", Level = 6 },
+	{ Key = "EmoteBow", Name = "Bow", Icon = "🙇", Level = 13 },
+	{ Key = "EmoteSpin", Name = "Spin", Icon = "🌀", Level = 10 },
 }
+function Config.EmoteUnlocked(key, starTier)
+	for _, e in Config.Emotes do
+		if e.Key == key then
+			return (e.Level or 0) <= (starTier or 0)
+		end
+	end
+	return false
+end
+
+-- Trails: a glowing streak behind your fighter. Earned on the Star Road (never sold).
+Config.Trails = {
+	Spark = { Name = "Spark", Color = c(255, 215, 80), Level = 5, Order = 1 },
+	Comet = { Name = "Comet", Color = c(90, 220, 255), Level = 9, Order = 2 },
+}
+
+-- First-session rewards.
+Config.FirstWinFighter = "Frost" -- your first win unlocks this fighter for free
+Config.RookieMatches = 5 -- your first 5 matches give double Star XP
+Config.RookieXP = 2
+Config.TutorialXP = 60 -- finishing the guided first fight = level 1
 
 -- The three SMASH logos (gold, electric, fire): they take turns on the loading screen and lobby sign.
 -- (The loading screen keeps its own copy of these ids: it runs before Shared has loaded.)

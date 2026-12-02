@@ -4,6 +4,7 @@
 -- see it. Finishing gives a small coin gift.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Analytics = require(script.Parent.Analytics)
 local Arena = require(script.Parent.Arena)
@@ -59,6 +60,7 @@ local function finish(run, completed)
 		if completed then
 			data.Coins += Tutorial.Reward
 			Analytics.CoinsEarned(player, Tutorial.Reward, data.Coins, "Onboarding", "Tutorial")
+			Profile.AddXP(player, Config.TutorialXP) -- level 1 right away
 		end
 	end
 	if player.Parent then

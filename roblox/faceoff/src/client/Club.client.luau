@@ -176,6 +176,22 @@ local function setOpen(value)
 	wheel.Visible = value
 end
 local lastEmote = 0
+local starTier = 0 -- your Star Road level (emotes unlock by level)
+local emoteButtons = {}
+local function refreshEmotes()
+	for _, entry in emoteButtons do
+		local unlocked = Config.EmoteUnlocked(entry.Emote.Key, starTier)
+		entry.Button.Text = unlocked and (entry.Emote.Icon .. "\n" .. entry.Emote.Name) or ("🔒\nLv " .. entry.Emote.Level)
+		entry.Button.BackgroundColor3 = unlocked and Color3.fromRGB(30, 34, 52) or Color3.fromRGB(60, 60, 70)
+		entry.Button.TextTransparency = unlocked and 0 or 0.25
+	end
+end
+Remotes.State.OnClientEvent:Connect(function(state)
+	if state and state.StarTier then
+		starTier = state.StarTier
+		refreshEmotes()
+	end
+end)
 for i, emote in Config.Emotes do
 	local a = math.rad(90 - (i - 1) * (180 / (#Config.Emotes - 1))) -- a half circle opening to the right
 	local b = Instance.new("TextButton")
@@ -195,14 +211,20 @@ for i, emote in Config.Emotes do
 	s.Color = Color3.fromRGB(255, 200, 60)
 	s.Thickness = 2
 	s.Parent = b
+	table.insert(emoteButtons, { Button = b, Emote = emote })
 	b.Activated:Connect(function()
 		setOpen(false)
+		if not Config.EmoteUnlocked(emote.Key, starTier) then
+			return -- locked: the button says which level unlocks it
+		end
 		if os.clock() - lastEmote > 1.2 and not busy() then
 			lastEmote = os.clock()
 			Remotes.Emote:FireServer(emote.Key)
 		end
 	end)
 end
+
+refreshEmotes()
 
 local function placeWheel()
 	local abs = wheelButton.AbsolutePosition
@@ -270,7 +292,7 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 	for n = 3, 1, -1 do
 		count.Text = tostring(n)
 		if n == 1 then
-			Remotes.Emote:FireServer("EmoteFlex")
+			Remotes.Emote:FireServer("EmoteCheer") -- a free emote (Flex unlocks at level 6)
 		end
 		task.wait(0.8)
 	end
