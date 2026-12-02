@@ -741,7 +741,7 @@ Config.Arenas.CityRooftop = {
 	PlatformMaterial = "Metal",
 	Platforms = { { -18, 12, 14 }, { 18, 12, 14 } },
 	Future = "SkyCity",
-	Clean = true, -- sample of the clean art style (smooth matte, calm palette)
+	Clean = true, -- clean art style (smooth matte, calm palette)
 	Light = { ClockTime = 14.5, Brightness = 2.4, Ambient = c(110, 115, 130), Outdoor = c(140, 150, 170), Haze = c(170, 205, 245), Density = 0.15, Tint = c(250, 252, 255) },
 }
 Config.Arenas.Dojo = {
@@ -754,6 +754,7 @@ Config.Arenas.Dojo = {
 	PlatformMaterial = "Metal",
 	Platforms = { { -20, 12, 14 }, { 20, 12, 14 }, { 0, 23, 14 } },
 	Future = "SunsetDojo",
+	Clean = true, -- clean art style (smooth matte, calm palette, own accent colors)
 	Light = { ClockTime = 17.3, Brightness = 2.8, Ambient = c(130, 112, 110), Outdoor = c(185, 155, 140), Haze = c(255, 196, 160), Density = 0.26, Tint = c(255, 242, 228) },
 }
 Config.Arenas.Harbor = {
@@ -766,6 +767,7 @@ Config.Arenas.Harbor = {
 	PlatformMaterial = "Metal",
 	Platforms = { { -24, 13, 14 }, { 24, 13, 14 }, { 0, 24, 16 } },
 	Future = "Orbital",
+	Clean = true, -- clean art style (smooth matte, calm palette, own accent colors)
 	Light = { ClockTime = 0.5, Brightness = 2.4, Ambient = c(110, 115, 135), Outdoor = c(140, 150, 180), Haze = c(40, 60, 110), Density = 0.12, Tint = c(235, 242, 255) },
 }
 Config.Arenas.Warehouse = {
@@ -778,6 +780,7 @@ Config.Arenas.Warehouse = {
 	PlatformMaterial = "Metal",
 	Platforms = { { -20, 12, 14 }, { 20, 12, 14 } },
 	Future = "SolarCore",
+	Clean = true, -- clean art style (smooth matte, calm palette, own accent colors)
 	Light = { ClockTime = 15, Brightness = 2.4, Ambient = c(110, 120, 120), Outdoor = c(145, 160, 160), Haze = c(180, 215, 230), Density = 0.15, Tint = c(248, 255, 253) },
 }
 Config.Arenas.Street = {
@@ -790,6 +793,7 @@ Config.Arenas.Street = {
 	PlatformMaterial = "Metal",
 	Platforms = { { -22, 13, 14 }, { 22, 13, 14 } },
 	Future = "Maglev",
+	Clean = true, -- clean art style (smooth matte, calm palette, own accent colors)
 	Light = { ClockTime = 16, Brightness = 2.5, Ambient = c(115, 112, 120), Outdoor = c(160, 152, 156), Haze = c(230, 205, 180), Density = 0.17, Tint = c(255, 250, 244) },
 }
 Config.Arenas.Canyon = {
@@ -802,6 +806,7 @@ Config.Arenas.Canyon = {
 	PlatformMaterial = "Slate",
 	Platforms = { { -20, 13, 14 }, { 20, 13, 14 }, { 0, 25, 14 } },
 	Future = "SkyIsland",
+	Clean = true, -- clean art style (smooth matte, calm palette, own accent colors)
 	Light = { ClockTime = 13, Brightness = 3, Ambient = c(130, 140, 160), Outdoor = c(170, 190, 220), Haze = c(200, 225, 255), Density = 0.28, Tint = c(245, 250, 255) },
 }
 Config.PvPArenas = { "CityRooftop", "Dojo", "Harbor", "Warehouse", "Street", "Canyon" }

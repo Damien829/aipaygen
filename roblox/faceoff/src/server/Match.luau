@@ -564,7 +564,9 @@ local function tick()
 			ffaReadyAt = nil
 		end
 	elseif #ffa == 1 and t - joinedAt[ffa[1]] >= F.BotFillSeconds then
-		start("FFA", { ffa[1] }, 2)
+		-- (Studio testing only: a workspace attribute "FFABots" sets how many bots fill in.)
+		local testBots = game:GetService("RunService"):IsStudio() and tonumber(Workspace:GetAttribute("FFABots"))
+		start("FFA", { ffa[1] }, testBots and math.clamp(testBots, 1, F.FFAMax - 1) or 2)
 	end
 
 	-- Pad signs

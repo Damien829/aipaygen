@@ -317,6 +317,25 @@ function Visuals.Clean(root, skip)
 	end
 end
 
+-- Clean art style, second pass: no shiny or mirror surfaces, solid glass turns to soft matte panels,
+-- and busy scenery colors calm down a little (nudged toward a soft pale tone). Glowing accent strips
+-- (neon) keep their own color, so every arena keeps its own accent palette.
+local PALE = Color3.fromRGB(236, 240, 246)
+function Visuals.Calm(root)
+	for _, part in root:GetDescendants() do
+		if part:IsA("BasePart") and part.Material ~= Enum.Material.Neon then
+			local model = part:FindFirstAncestorOfClass("Model")
+			if not (model and model:FindFirstChildOfClass("Humanoid")) then
+				part.Reflectance = 0
+				if part.Material == Enum.Material.Glass and part.Transparency < 0.3 then
+					part.Material = Enum.Material.SmoothPlastic
+				end
+				part.Color = part.Color:Lerp(PALE, 0.18)
+			end
+		end
+	end
+end
+
 -- Faster on tablets and phones: small props, glowing (neon) bits and see-through parts stop casting
 -- shadows. Their shadows are tiny or look wrong anyway, and every shadow caster costs a draw call.
 function Visuals.TrimShadows(root)
