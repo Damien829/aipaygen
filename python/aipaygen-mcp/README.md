@@ -45,7 +45,7 @@ Prefer a remote server? Point your client at `https://mcp.aipaygen.com/mcp` dire
 
 - **No key:** 3 calls a day are free on tools up to $0.005. Paid tools answer with an
   [x402](https://aipaygen.com/x402) price your agent can pay in USDC on Base, wallet to wallet.
-- **Prepaid key:** add `"env": { "AIPAYGEN_API_KEY": "apg_..." }`. One free key per person, with up to $0.05 of
+- **Prepaid key:** add `"env": { "AIPAYGEN_API_KEY": "apg_..." }`. One free key per person, with $0.25 of
   trial credit for tools (not for paying sites), from the `create_api_key` tool or at [aipaygen.com/tools](https://aipaygen.com/tools); top up at
   [aipaygen.com/billing](https://aipaygen.com/billing). Prepaid credit is held by us until you spend it.
 
