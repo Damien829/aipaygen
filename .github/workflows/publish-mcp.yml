@@ -105,6 +105,17 @@ jobs:
           echo "::error::npm or PyPI still does not list $v after 15 minutes"; exit 1
       - name: "Publish server.json to MCP Registry"
         run: ./mcp-publisher publish
+      - name: "Mark the older versions deprecated (the registry keeps one active release)"
+        # The same GitHub OIDC login publishes and changes status; only versions the registry lists as active are touched, never the one just published.
+        env:
+          NAME: io.github.Damien829/aipaygen
+        run: |
+          v=$(node -p "require('./server.json').version")
+          old=$(curl -s "https://registry.modelcontextprotocol.io/v0/servers/${NAME///%2F}/versions" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);for(const x of j.servers||[]){if(x._meta["io.modelcontextprotocol.registry/official"].status==="active")console.log(x.server.version)}})')
+          for ver in $old; do
+            [ "$ver" = "$v" ] && continue
+            ./mcp-publisher status --status deprecated --message "Replaced by $v" --yes "$NAME" "$ver" || echo "::warning::could not deprecate $ver"
+          done
 
   release:
     needs: [check, npm, pypi, registry]

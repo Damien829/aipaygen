@@ -1,6 +1,6 @@
 {
   "name": "aipaygen-mcp",
-  "version": "2.7.2",
+  "version": "2.7.3",
   "description": "AIPayGen MCP server for stdio clients (Claude Desktop, Cursor, VS Code...): 100+ pay-per-call tools for web and company intelligence, AI text and media, and crypto data. Pay with x402 or prepaid credit; a free key includes $0.25 of trial credit. No dependencies.",
   "bin": { "aipaygen-mcp": "bin/aipaygen-mcp.js" },
   "files": ["bin/", "README.md", "LICENSE"],

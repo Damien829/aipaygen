@@ -5,7 +5,7 @@
 // Environment / flags:
 //   AIPAYGEN_API_KEY   optional API key (apg_...), sent as a Bearer token. Without one, paid tools
 //                      answer with an x402 price (pay per call) and 3 calls a day are free on cheap tools.
-//   AIPAYGEN_TOOLSET   or --toolset <name>: a focused tool set (web, company, crypto, media, agent,
+//   AIPAYGEN_TOOLSET   or --toolset <name>: a focused tool set (starter, web, company, crypto, media, agent,
 //                      data, dev, site).
 //                      Fewer tools help an agent choose; default is every tool.
 //   AIPAYGEN_MCP_URL   override the endpoint (default https://mcp.aipaygen.com/mcp)
@@ -13,7 +13,7 @@ import { createInterface } from "node:readline";
 
 const VERSION = "2.1.1";
 const DEFAULT_URL = "https://mcp.aipaygen.com/mcp";
-const TOOLSETS = ["web", "company", "crypto", "media", "agent", "data", "dev", "site"];
+const TOOLSETS = ["starter", "web", "company", "crypto", "media", "agent", "data", "dev", "site"];
 const TIMEOUT_MS = 120_000;
 
 const args = process.argv.slice(2);

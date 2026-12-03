@@ -22,7 +22,7 @@ Preferred: the stdio bridge from npm (works in every MCP client, Node 18+):
     "aipaygen": {
       "command": "npx",
       "args": ["-y", "aipaygen-mcp"],
-      "env": { "AIPAYGEN_API_KEY": "apg_..." }
+      "env": { "AIPAYGEN_API_KEY": "apg_...", "AIPAYGEN_TOOLSET": "starter" }
     }
   }
 }
@@ -35,7 +35,7 @@ If the client supports remote Streamable HTTP servers, connect directly instead:
   "mcpServers": {
     "aipaygen": {
       "type": "streamableHttp",
-      "url": "https://mcp.aipaygen.com/mcp",
+      "url": "https://mcp.aipaygen.com/mcp/starter",
       "headers": { "Authorization": "Bearer apg_..." }
     }
   }

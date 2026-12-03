@@ -3,7 +3,7 @@
   "name": "io.github.Damien829/aipaygen",
   "title": "AIPayGen",
   "description": "100+ pay-per-call tools: web and company intel, AI media, crypto. x402 or credit; free trial key.",
-  "version": "2.7.2",
+  "version": "2.7.3",
   "repository": {
     "url": "https://github.com/Damien829/aipaygen",
     "source": "github"
@@ -28,7 +28,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.aipaygen.com/mcp",
+      "url": "https://mcp.aipaygen.com/mcp/starter",
       "headers": [
         {
           "name": "Authorization",
@@ -43,7 +43,7 @@
     {
       "registryType": "npm",
       "identifier": "aipaygen-mcp",
-      "version": "2.7.2",
+      "version": "2.7.3",
       "transport": {
         "type": "stdio"
       },
@@ -56,7 +56,7 @@
         },
         {
           "name": "AIPAYGEN_TOOLSET",
-          "description": "Optional focused tool set: web, company, crypto, media, agent, data, dev or site.",
+          "description": "Optional focused tool set: starter (about a dozen of the most-used tools plus discover_tools), web, company, crypto, media, agent, data, dev or site. Unset lists every tool.",
           "isRequired": false
         }
       ]
@@ -64,7 +64,7 @@
     {
       "registryType": "pypi",
       "identifier": "aipaygen-mcp",
-      "version": "2.7.2",
+      "version": "2.7.3",
       "transport": {
         "type": "stdio"
       },

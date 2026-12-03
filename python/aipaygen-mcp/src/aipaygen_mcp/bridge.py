@@ -7,7 +7,7 @@ connecting to https://mcp.aipaygen.com/mcp directly. Standard library only.
 Environment / flags:
   AIPAYGEN_API_KEY   optional API key (apg_...), sent as a Bearer token. Without one, paid tools
                      answer with an x402 price (pay per call); 3 calls a day are free on cheap tools.
-  AIPAYGEN_TOOLSET   or --toolset NAME: a focused tool set (web, company, crypto, media, agent,
+  AIPAYGEN_TOOLSET   or --toolset NAME: a focused tool set (starter, web, company, crypto, media, agent,
                      data, dev, site).
                      Fewer tools help an agent choose; default is every tool.
   AIPAYGEN_MCP_URL   override the endpoint (default https://mcp.aipaygen.com/mcp)
@@ -24,7 +24,7 @@ import urllib.request
 from . import __version__
 
 DEFAULT_URL = "https://mcp.aipaygen.com/mcp"
-TOOLSETS = ("web", "company", "crypto", "media", "agent", "data", "dev", "site")
+TOOLSETS = ("starter", "web", "company", "crypto", "media", "agent", "data", "dev", "site")
 TIMEOUT_SECONDS = 120
 
 
