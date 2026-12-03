@@ -198,7 +198,8 @@ RunService:BindToRenderStep("OffScreenBubbles", Enum.RenderPriority.Camera.Value
 	end
 end)
 
--- Readability in fights: every fighter gets a clean outline (yours gold), and the background is softly
+-- Readability in fights: every fighter gets a clean outline (yours gold, everyone else red, like RIVALS: a
+-- white outline vanished on the bright white maps like Maglev Line), and the background is softly
 -- blurred (depth of field focused on the fight) so the fighters pop. Off again in the lobby.
 local Lighting = game:GetService("Lighting")
 local outlined = {} -- [Model] = Highlight
@@ -217,7 +218,7 @@ RunService.Heartbeat:Connect(function()
 					h.Name = "FighterOutline"
 					h.FillTransparency = 1
 					h.OutlineTransparency = 0.15
-					h.OutlineColor = model == player.Character and GOLD or Color3.new(1, 1, 1)
+					h.OutlineColor = model == player.Character and GOLD or Color3.fromRGB(255, 60, 70)
 					h.DepthMode = Enum.HighlightDepthMode.Occluded
 					h.Parent = model
 					outlined[model] = h
