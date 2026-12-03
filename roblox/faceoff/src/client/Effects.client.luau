@@ -490,13 +490,36 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 end)
 
 -- Spinning part displays + rainbow paint -----------------------------------------------------------------
+-- Light on iPads: the tagged lists are kept (not fetched every frame), the loop runs ~30 times a second,
+-- and only displays near the camera spin (nobody sees a far-away one turning, but moving a whole model
+-- every frame still costs).
 local spinAngle = 0
 local hue = 0
+local tagged = {}
+local function keep(tag)
+	tagged[tag] = CollectionService:GetTagged(tag)
+	local function refresh()
+		tagged[tag] = CollectionService:GetTagged(tag)
+	end
+	CollectionService:GetInstanceAddedSignal(tag):Connect(refresh)
+	CollectionService:GetInstanceRemovedSignal(tag):Connect(refresh)
+end
+keep("Spin")
+keep("Sweep")
+keep("RainbowPart")
+local SPIN_NEAR = 140
+local acc = 0
 RunService.RenderStepped:Connect(function(dt)
+	acc += dt
+	if acc < 1 / 30 then
+		return
+	end
+	dt, acc = acc, 0
 	spinAngle += dt * 0.8
-	for _, model in CollectionService:GetTagged("Spin") do
+	local eye = Workspace.CurrentCamera and Workspace.CurrentCamera.CFrame.Position or Vector3.zero
+	for _, model in tagged.Spin do
 		local core = model.PrimaryPart
-		if core then
+		if core and (core.Position - eye).Magnitude < SPIN_NEAR then
 			local base = model:GetAttribute("BaseCFrame")
 			if not base then
 				model:SetAttribute("BaseCFrame", core.CFrame)
@@ -506,7 +529,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 	-- Sweeping stage spotlights
-	for _, rig in CollectionService:GetTagged("Sweep") do
+	for _, rig in tagged.Sweep do
 		local base = rig:GetAttribute("BaseCFrame")
 		if not base then
 			rig:SetAttribute("BaseCFrame", rig.CFrame)
@@ -516,7 +539,7 @@ RunService.RenderStepped:Connect(function(dt)
 		rig.CFrame = CFrame.new(base.Position) * CFrame.Angles(0, math.sin(spinAngle * 0.7 + phase) * 0.6, 0) * (base - base.Position)
 	end
 	hue = (hue + dt * 0.25) % 1
-	for _, part in CollectionService:GetTagged("RainbowPart") do
+	for _, part in tagged.RainbowPart do
 		part.Color = Color3.fromHSV(hue, 0.85, 1)
 	end
 end)
