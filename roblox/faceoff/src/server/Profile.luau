@@ -159,7 +159,10 @@ end
 
 function Profile.CoinMult(player)
 	-- VIP bonus x the live-ops multiplier (LiveConfig "coinMultiplier", 1 unless an event is on).
-	return (Profile.HasPass(player, "VIP") and Config.Rewards.VIPCoins or 1) * (Config.Rewards.LiveMultiplier or 1)
+	local event = Calendar.ActiveEvent(Config.Events, os.time())
+	return (Profile.HasPass(player, "VIP") and Config.Rewards.VIPCoins or 1)
+		* (Config.Rewards.LiveMultiplier or 1)
+		* (event and event.Coins or 1)
 end
 
 function Profile.XPMult(player)
@@ -1200,6 +1203,10 @@ local function snapshot(player, data)
 		end)(),
 		BossWins = data.BossWins,
 		Featured = Config.FeaturedMode(Calendar.Week(os.time())),
+		Event = (function()
+			local event, endsAt = Calendar.ActiveEvent(Config.Events, os.time())
+			return event and { Name = event.Name, Icon = event.Icon, Coins = event.Coins, EndsAt = endsAt } or nil
+		end)(),
 	}
 end
 

@@ -121,7 +121,7 @@ local gui = SafeArea.Hud(screen)
 local toastLabel = label({
 	Size = UDim2.new(0.6, 0, 0, 40),
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 8),
+	Position = UDim2.new(0.5, 0, 0, 48), -- under the event chip
 	BackgroundColor3 = BG,
 	BackgroundTransparency = 1,
 	TextTransparency = 1,
@@ -262,6 +262,36 @@ local savingOff = label({
 	Visible = false,
 	Parent = gui,
 })
+
+-- Event chip (top middle, under Roblox's top bar): what's on and the real time left, e.g.
+-- "🪙 COIN WEEKEND +50% · 1d 4h". Only shown while a free event is running.
+local eventChip = label({
+	Size = UDim2.fromOffset(330, 34),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 8),
+	BackgroundColor3 = BG,
+	BackgroundTransparency = 0.15,
+	TextSize = 19,
+	TextColor3 = GOLD,
+	Text = "",
+	Visible = false,
+	Parent = gui,
+})
+new("UICorner", { CornerRadius = UDim.new(0, 17), Parent = eventChip })
+new("UIStroke", { Color = GOLD, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = eventChip })
+task.spawn(function()
+	while true do
+		local event = state and state.Event
+		if event and event.EndsAt then
+			local left = math.max(0, event.EndsAt - Workspace:GetServerTimeNow())
+			local d, h, m = math.floor(left / 86400), math.floor(left % 86400 / 3600), math.floor(left % 3600 / 60)
+			local time = d > 0 and (d .. "d " .. h .. "h") or (h > 0 and (h .. "h " .. m .. "m") or (m .. "m"))
+			eventChip.Text = event.Icon .. " " .. string.upper(event.Name) .. " +" .. math.floor((event.Coins - 1) * 100 + 0.5) .. "% · " .. time
+		end
+		eventChip.Visible = event ~= nil and topBar.Visible
+		task.wait(5)
+	end
+end)
 
 -- Next goal: ONE big, readable goal with a progress bar ("1 more win → quest done"). Shown in the lobby
 -- under the coins and on the results screen, so there is always a clear next thing to do.
@@ -2286,6 +2316,7 @@ function refreshVisibility()
 		fightChoices.Visible = false
 	end
 	topBar.Visible = not inFight
+	eventChip.Visible = not inFight and state ~= nil and state.Event ~= nil
 	-- Keyboard hints only make sense with a keyboard (touch players have labeled buttons).
 	hint.Visible = inFight and not touchMenu and match.Kind ~= "Tutorial" and (match.Kind == "Story" or (state ~= nil and state.Wins < 3))
 end
