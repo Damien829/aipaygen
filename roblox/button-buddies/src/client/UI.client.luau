@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Goals = require(ReplicatedStorage.Shared.Goals)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local SafeArea = require(ReplicatedStorage.Shared.SafeArea)
 
 local player = Players.LocalPlayer
 
@@ -91,8 +92,11 @@ local function invoke(remote, ...)
 	end)
 end
 
-local gui = new("ScreenGui", { Name = "BBUI", ResetOnSpawn = false, IgnoreGuiInset = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui") })
-local uiScale = new("UIScale", { Parent = gui })
+local screen = new("ScreenGui", { Name = "BBUI", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui") })
+-- The screen fills edge to edge; buttons and text live in `gui`, which starts just under Roblox's top bar
+-- (so nothing hides under Roblox's menu/chat buttons). Your stars move up INTO the top bar row (below).
+local uiScale = new("UIScale", { Parent = screen })
+local gui = SafeArea.Hud(screen, uiScale)
 local function fit()
 	local vp = Workspace.CurrentCamera.ViewportSize
 	uiScale.Scale = math.clamp(math.min(vp.X / 1100, vp.Y / 650), 0.62, 1.15)
@@ -113,12 +117,13 @@ local _, starsText = pill(1, 170, GOLD)
 local levelFrame, levelText = pill(2, 190, PINK)
 local levelBar = new("Frame", { Size = UDim2.fromOffset(0, 6), Position = UDim2.new(0, 16, 1, -10), BackgroundColor3 = PINK, BorderSizePixel = 0, Parent = levelFrame }, { corner(3) })
 local winsFrame, winsText = pill(3, 140, BLUE)
+SafeArea.Topbar(screen, top) -- stars sit in Roblox's top bar row, between its buttons
 -- A clear screen: only your stars stay up top. Level and wins are on the MENU "Me" tile.
 levelFrame.Visible = false
 winsFrame.Visible = false
 
 -- Toast + feed ---------------------------------------------------------------------------------------------------
-local toastLabel = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 132), Size = UDim2.fromOffset(640, 48), BackgroundColor3 = BG, BackgroundTransparency = 1, TextTransparency = 1, TextSize = 22, TextWrapped = true, ZIndex = 40, Parent = gui })
+local toastLabel = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 74), Size = UDim2.fromOffset(640, 48), BackgroundColor3 = BG, BackgroundTransparency = 1, TextTransparency = 1, TextSize = 22, TextWrapped = true, ZIndex = 40, Parent = gui })
 corner(14).Parent = toastLabel
 local toastToken = 0
 local function toast(text, color)
@@ -149,7 +154,7 @@ end
 -- Next-goal card (lobby) and run bar (towers) --------------------------------------------------------------------
 local GOAL_WIDE = UDim2.fromOffset(380, 60)
 local GOAL_SMALL = UDim2.fromOffset(64, 60)
-local goalCard = new("Frame", { Position = UDim2.fromOffset(194, 73), Size = GOAL_WIDE, ClipsDescendants = true, BackgroundColor3 = BG, BackgroundTransparency = 0.08, Visible = false, Parent = gui }, { corner(16), stroke(GOLD, 3) })
+local goalCard = new("Frame", { Position = UDim2.fromOffset(194, 12), Size = GOAL_WIDE, ClipsDescendants = true, BackgroundColor3 = BG, BackgroundTransparency = 0.08, Visible = false, Parent = gui }, { corner(16), stroke(GOLD, 3) })
 local goalIcon = label({ Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(6, 4), Text = "", TextSize = 34, Parent = goalCard })
 local goalText = label({ Size = UDim2.new(1, -150, 0, 30), Position = UDim2.fromOffset(62, 4), Text = "", TextSize = 21, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = goalCard })
 local goalBack = new("Frame", { Size = UDim2.new(1, -150, 0, 14), Position = UDim2.fromOffset(62, 38), BackgroundColor3 = Color3.fromRGB(70, 64, 110), BorderSizePixel = 0, Parent = goalCard }, { corner(7) })
@@ -185,7 +190,7 @@ goalTap.Activated:Connect(function()
 	end
 end)
 
-local runBar = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 66), Size = UDim2.fromOffset(560, 60), BackgroundColor3 = BG, BackgroundTransparency = 0.08, Visible = false, Parent = gui }, { corner(16), stroke(GREEN, 3) })
+local runBar = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(560, 60), BackgroundColor3 = BG, BackgroundTransparency = 0.08, Visible = false, Parent = gui }, { corner(16), stroke(GREEN, 3) })
 local runText = label({ Size = UDim2.new(1, -130, 0, 30), Position = UDim2.fromOffset(14, 4), Text = "", TextSize = 21, TextXAlignment = Enum.TextXAlignment.Left, Parent = runBar })
 local runTime = label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 4), Size = UDim2.fromOffset(110, 30), Text = "", TextSize = 22, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right, Parent = runBar })
 local runBack = new("Frame", { Size = UDim2.new(1, -28, 0, 14), Position = UDim2.fromOffset(14, 38), BackgroundColor3 = Color3.fromRGB(70, 64, 110), BorderSizePixel = 0, Parent = runBar }, { corner(7) })
@@ -522,7 +527,7 @@ do
 end
 
 -- Left side: big MENU and LOBBY buttons.
-local menuButton = button("📋 MENU", Color3.fromRGB(90, 80, 160), UDim2.fromOffset(170, 66), gui, { Position = UDim2.fromOffset(12, 70), TextSize = 28 })
+local menuButton = button("📋 MENU", Color3.fromRGB(90, 80, 160), UDim2.fromOffset(170, 66), gui, { Position = UDim2.fromOffset(12, 10), TextSize = 28 })
 local menuDot = new("Frame", { Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -14, 0, -6), BackgroundColor3 = RED, Visible = false, Parent = menuButton }, { corner(11), stroke(WHITE, 2) })
 menuButton.Activated:Connect(function()
 	if openName then
@@ -531,11 +536,11 @@ menuButton.Activated:Connect(function()
 		openPanel("Menu")
 	end
 end)
-local lobbyButton = button("🏠 LOBBY", Color3.fromRGB(80, 150, 120), UDim2.fromOffset(170, 60), gui, { Position = UDim2.fromOffset(12, 146), TextSize = 24, Visible = false })
+local lobbyButton = button("🏠 LOBBY", Color3.fromRGB(80, 150, 120), UDim2.fromOffset(170, 60), gui, { Position = UDim2.fromOffset(12, 86), TextSize = 24, Visible = false })
 lobbyButton.Activated:Connect(function()
 	Remotes.Travel:FireServer("Lobby")
 end)
-local skipButton = button("Skip training ⏭", GRAY, UDim2.fromOffset(170, 54), gui, { Position = UDim2.fromOffset(12, 216), TextSize = 18, Visible = false })
+local skipButton = button("Skip training ⏭", GRAY, UDim2.fromOffset(170, 54), gui, { Position = UDim2.fromOffset(12, 156), TextSize = 18, Visible = false })
 skipButton.Activated:Connect(function()
 	Remotes.RequestState:FireServer("SkipTraining")
 end)

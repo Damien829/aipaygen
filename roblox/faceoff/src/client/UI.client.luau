@@ -14,6 +14,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Goals = require(ReplicatedStorage.Shared.Goals)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local SafeArea = require(ReplicatedStorage.Shared.SafeArea)
 
 local player = Players.LocalPlayer
 
@@ -106,19 +107,21 @@ local function clear(frame)
 	end
 end
 
-local gui = new("ScreenGui", {
+local screen = new("ScreenGui", {
 	Name = "MixUI",
 	ResetOnSpawn = false,
-	IgnoreGuiInset = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	Parent = player:WaitForChild("PlayerGui"),
 })
+-- The screen fills edge to edge; buttons and text live in `gui`, which starts just under Roblox's top bar
+-- (so nothing hides under Roblox's menu/chat buttons). The coins move up INTO the top bar row (below).
+local gui = SafeArea.Hud(screen)
 
 -- Toast + feed ------------------------------------------------------------------------------------------
 local toastLabel = label({
 	Size = UDim2.new(0.6, 0, 0, 40),
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 56),
+	Position = UDim2.new(0.5, 0, 0, 8),
 	BackgroundColor3 = BG,
 	BackgroundTransparency = 1,
 	TextTransparency = 1,
@@ -243,6 +246,7 @@ local starFrame, starText = pill(2, 170, Color3.fromRGB(255, 230, 110))
 starFrame.Visible = false
 local starBar = new("Frame", { Size = UDim2.fromOffset(0, 4), Position = UDim2.new(0, 14, 1, -7), BackgroundColor3 = GOLD, BorderSizePixel = 0, Parent = starFrame }, { corner(2) })
 local rankFrame, rankText = pill(3, 150, ACCENT)
+SafeArea.Topbar(screen, topBar) -- coins sit in Roblox's top bar row, between its buttons
 local streakFrame, streakText = pill(4, 110, Color3.fromRGB(255, 130, 50))
 rankFrame.Visible = false
 streakFrame.Visible = false
@@ -298,7 +302,7 @@ local function goalCard(parent, props)
 	end
 	return card, update
 end
-local lobbyGoal, setLobbyGoal = goalCard(gui, { Position = UDim2.fromOffset(224, 58), Size = UDim2.fromOffset(320, 62), Visible = false }) -- top-left, right of MENU
+local lobbyGoal, setLobbyGoal = goalCard(gui, { Position = UDim2.fromOffset(224, 8), Size = UDim2.fromOffset(320, 62), Visible = false }) -- top-left, right of MENU
 -- Compact: the card shrinks to just its icon after 4 seconds (never covers your fighter); tap to open.
 do
 	local collapsed = false
@@ -1073,7 +1077,7 @@ local touchMenu = UserInputService.TouchEnabled and not UserInputService.Keyboar
 -- labeled cards. Few and big beats many and small (easier to read, easier to tap).
 local menu = new("Frame", {
 	Size = UDim2.fromOffset(150, 64),
-	Position = UDim2.fromOffset(10, 58),
+	Position = UDim2.fromOffset(10, 8),
 	BackgroundTransparency = 1,
 	Parent = gui,
 })
@@ -1198,7 +1202,7 @@ end)
 local moveButton = button("✋ MOVE BUTTONS", ACCENT, UDim2.new(1, -20, 0, 64), controlsPanel.Body, { Position = UDim2.fromOffset(10, 156), TextSize = 24 })
 local resetButton = button("↺ RESET LAYOUT", GRAY, UDim2.new(1, -20, 0, 56), controlsPanel.Body, { Position = UDim2.fromOffset(10, 230), TextSize = 22 })
 label({ Size = UDim2.new(1, -20, 0, 60), Position = UDim2.fromOffset(10, 296), Text = "Hold the Heavy attack to charge a smash. Let go to swing!", TextSize = 20, TextWrapped = true, TextColor3 = GOLD, Parent = controlsPanel.Body })
-local doneMoving = button("✅ DONE", GREEN, UDim2.fromOffset(200, 64), gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), TextSize = 28, Visible = false, ZIndex = 30 })
+local doneMoving = button("✅ DONE", GREEN, UDim2.fromOffset(200, 64), gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), TextSize = 28, Visible = false, ZIndex = 30 })
 moveButton.Activated:Connect(function()
 	closePanels()
 	player:SetAttribute("EditControls", true)
@@ -1373,7 +1377,7 @@ end
 end
 -- The showcase stage (Showcase.client) opens panels through this.
 do
-	local bridge = new("BindableEvent", { Name = "OpenPanelBridge", Parent = gui })
+	local bridge = new("BindableEvent", { Name = "OpenPanelBridge", Parent = screen })
 	bridge.Event:Connect(function(name)
 		if type(name) == "string" then
 			openPanel(name)
@@ -1620,7 +1624,7 @@ end)
 -- Party bar (under MENU): who is in your party, and a button to leave.
 local refreshPartyBar
 do
-local partyBar = new("Frame", { Size = UDim2.fromOffset(250, 46), Position = UDim2.fromOffset(10, 130), BackgroundColor3 = BG, BackgroundTransparency = 0.1, Visible = false, Parent = gui }, { corner(12), stroke(GREEN, 2) })
+local partyBar = new("Frame", { Size = UDim2.fromOffset(250, 46), Position = UDim2.fromOffset(10, 80), BackgroundColor3 = BG, BackgroundTransparency = 0.1, Visible = false, Parent = gui }, { corner(12), stroke(GREEN, 2) })
 local partyText = label({ Size = UDim2.new(1, -60, 1, 0), Position = UDim2.fromOffset(10, 0), Text = "", TextSize = 15, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Parent = partyBar })
 local partyLeave = button("Leave", RED, UDim2.fromOffset(52, 34), partyBar, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), TextSize = 13 })
 partyLeave.Activated:Connect(function()
@@ -1899,7 +1903,7 @@ portraitStroke.Parent = portrait
 local speakerName = label({ Size = UDim2.new(1, -170, 0, 30), Position = UDim2.fromOffset(146, 14), Text = "", TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 22, Parent = dialogueBox })
 local speechText = label({ Size = UDim2.new(1, -170, 0, 90), Position = UDim2.fromOffset(146, 46), Text = "", TextSize = 20, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22, Parent = dialogueBox })
 label({ Size = UDim2.fromOffset(240, 18), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -8), Text = "Click / tap / Space to continue ▶", TextSize = 13, TextColor3 = Color3.fromRGB(180, 180, 210), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 22, Parent = dialogueBox })
-local skipButton = button("Skip ⏭", GRAY, UDim2.fromOffset(90, 34), gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 70), Visible = false, ZIndex = 23 })
+local skipButton = button("Skip ⏭", GRAY, UDim2.fromOffset(90, 34), gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 8), Visible = false, ZIndex = 23 })
 
 local dialogueLines, dialogueIndex = nil, 0
 local typing = false
@@ -2011,7 +2015,7 @@ local cards = {} -- { Model, Percent, Stocks, Frame }
 -- damage bar that fills red as their % climbs, stocks and the Super meter under each bar.
 local versus = new("Frame", { Size = UDim2.new(1, 0, 0, 110), BackgroundTransparency = 1, Visible = false, Parent = hud })
 local roundLabel = label({ Size = UDim2.fromOffset(500, 50), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.26), Text = "", TextSize = 46, TextColor3 = WHITE, TextStrokeTransparency = 0, Parent = hud })
-local flashFrame = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, ZIndex = 50, Parent = hud })
+local flashFrame = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, ZIndex = 50, Parent = screen }) -- whole screen, top bar too
 local function versusSide(right)
 	local anchor = right and Vector2.new(1, 0) or Vector2.new(0, 0)
 	local pos = right and UDim2.new(1, -16, 0, 12) or UDim2.fromOffset(16, 12)
