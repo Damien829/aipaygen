@@ -16,6 +16,10 @@ local Profile = require(script.Parent.Profile)
 
 local Tutorial = {}
 Tutorial.Reward = 100
+-- Every step done pays a few coins on the spot (the first one lands about 10 seconds in), so a new player
+-- feels rewarded right away. 6 steps x 25 + 100 at the end + the 150 start coins = 400: exactly enough
+-- for the first paint (Chrome) the moment the tutorial ends.
+Tutorial.StepCoins = 25
 
 -- Short words for kids. Pc = keyboard wording, Touch = phone/tablet wording.
 local STEPS = {
@@ -29,7 +33,7 @@ local STEPS = {
 
 local runs = {} -- [Player] = run
 
-local function send(run)
+local function send(run, coins)
 	local step = STEPS[run.Step]
 	if not step or not run.Player.Parent then
 		return
@@ -43,6 +47,7 @@ local function send(run)
 		Touch = step.Touch,
 		Count = step.Goal and run.Count or nil,
 		Goal = step.Goal,
+		Coins = coins,
 	})
 end
 
@@ -80,6 +85,12 @@ local function finish(run, completed)
 end
 
 local function advance(run)
+	local data = DataService.Get(run.Player)
+	if data then
+		data.Coins += Tutorial.StepCoins
+		Analytics.CoinsEarned(run.Player, Tutorial.StepCoins, data.Coins, "Onboarding", "TutorialStep")
+		Profile.Push(run.Player)
+	end
 	run.Step += 1
 	run.Count = 0
 	if run.Step > #STEPS then
@@ -89,7 +100,7 @@ local function advance(run)
 	if STEPS[run.Step].Id == "KO" and run.Dummy and Combat.Alive(run.Dummy) then
 		Combat.SetDamage(run.Dummy, 130) -- one good hit sends it flying
 	end
-	send(run)
+	send(run, data and Tutorial.StepCoins or nil)
 end
 
 -- Damage / attack events from Combat (wired up in Main and below).
