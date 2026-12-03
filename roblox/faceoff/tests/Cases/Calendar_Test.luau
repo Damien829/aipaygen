@@ -39,4 +39,22 @@ return function(t)
 	t.test("missed days pause instead of resetting", function()
 		expect.equal(Calendar.NextStreak(MONDAY - 3 * DAY, 4), 5)
 	end)
+
+	-- Weekly events: on from Saturday 00:00 to Monday 00:00, with the real end time.
+	t.test("weekend event runs Saturday to Monday", function()
+		local events = { { Id = "W", Weekly = { StartDay = 5, Days = 2 }, Coins = 1.5 } }
+		expect.equal(Calendar.ActiveEvent(events, MONDAY + 4 * DAY), nil)
+		local event, ends = Calendar.ActiveEvent(events, MONDAY + 5 * DAY + 10)
+		expect.equal(event.Id, "W")
+		expect.equal(ends, MONDAY + 7 * DAY)
+		expect.equal(Calendar.ActiveEvent(events, MONDAY + 7 * DAY), nil)
+	end)
+
+	-- Dated events use their own start and end.
+	t.test("dated event uses start and end", function()
+		local events = { { Id = "D", Start = MONDAY, End = MONDAY + DAY } }
+		expect.equal(Calendar.ActiveEvent(events, MONDAY - 1), nil)
+		expect.equal(Calendar.ActiveEvent(events, MONDAY + 5).Id, "D")
+		expect.equal(Calendar.ActiveEvent(events, MONDAY + DAY), nil)
+	end)
 end
