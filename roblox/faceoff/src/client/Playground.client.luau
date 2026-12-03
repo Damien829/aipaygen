@@ -137,7 +137,7 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 	end
 	local all = msg.Found >= msg.Total
 	sound("rbxasset://sounds/electronicpingshort.wav", 1 + msg.Found * 0.08, 0.7)
-	counter.Text = (all and "🌟 " or "⭐ ") .. msg.Found .. " / " .. msg.Total .. (msg.Coins and ("  +" .. msg.Coins .. " 🪙") or "")
+	counter.Text = (all and "🌟 " or "⭐ ") .. msg.Found .. " / " .. msg.Total .. (msg.Coins and ("  +" .. msg.Coins .. " 💰") or "")
 	counter.Size = UDim2.fromOffset(msg.Coins and 340 or 220, 64)
 	counter.Visible = true
 	counterScale.Scale = 0.6

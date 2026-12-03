@@ -2,7 +2,7 @@
 
 **Hook (12 words or fewer):** Build your fighter, smash friends off the stage, climb the Star Road.
 
-**Title:** `SMASH` (5 characters, no IP). Event tag slot: add the running free event to the title while it's live, e.g. `SMASH [🪙 COIN WEEKEND]`, and take it off when it ends. Events live in `Config.Events`.
+**Title:** `SMASH` (5 characters, no IP). Event tag slot: add the running free event to the title while it's live, e.g. `SMASH [💰 COIN WEEKEND]`, and take it off when it ends. Events live in `Config.Events`.
 
 **Genre tags:** Fighting / Action, platform fighter (Smash-style knockback: the more % you have, the farther you fly).
 
