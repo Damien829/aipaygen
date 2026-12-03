@@ -1498,7 +1498,24 @@ fightButton.Activated:Connect(function()
 		openPanel("Play")
 	end
 end)
-local fightChoices = new("Frame", { Visible = false, Parent = gui }) -- (kept so older code paths stay valid)
+-- New players (no fights yet): a big gold arrow bounces over PLAY and the button glows, so the next thing to
+-- do is obvious without reading. Gone after the first match.
+local playArrow = label({ Size = UDim2.fromOffset(110, 100), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -6), Text = "⬇", TextScaled = true, TextColor3 = GOLD, TextStrokeTransparency = 0, Visible = false, Parent = fightButton })
+local playGlow = new("UIStroke", { Color = GOLD, Thickness = 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = fightButton })
+task.spawn(function()
+	local t = 0
+	while true do
+		local dt = task.wait(1 / 20)
+		t += dt
+		local newbie = state ~= nil and state.TutorialDone and (state.Wins or 0) + (state.Losses or 0) == 0 and openName ~= "Play"
+		playArrow.Visible = newbie
+		playGlow.Thickness = newbie and (3 + math.sin(t * 5) * 2) or 0
+		if newbie then
+			playArrow.Position = UDim2.new(0.5, 0, 0, -6 - math.abs(math.sin(t * 4)) * 14)
+		end
+	end
+end)
+local fightChoices =new("Frame", { Visible = false, Parent = gui }) -- (kept so older code paths stay valid)
 
 local queueBar = new("Frame", { Size = UDim2.fromOffset(420, 56), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), BackgroundColor3 = BG, Visible = false, Parent = gui }, { corner(14), stroke(GOLD, 2) })
 local queueText = label({ Size = UDim2.new(1, -130, 1, 0), Position = UDim2.fromOffset(12, 0), Text = "", TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, Parent = queueBar })
