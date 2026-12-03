@@ -30,6 +30,7 @@ Config.Fight = {
 	WindedKnockback = 1.15,
 	DodgeTime = 0.35, -- invulnerable for this long
 	DodgeCooldown = 1.0,
+	FinisherPush = 1.6, -- the last hit of a click combo knocks this much harder
 	DodgeSpeed = 65,
 	BotFillSeconds = 12, -- alone in a queue this long? a bot joins so nobody waits
 	FFAWaitSeconds = 10, -- FFA starts this long after the 2nd player joins (or right away at 4)
@@ -1129,9 +1130,11 @@ Config.BotNames = { "Bot Sparky", "Bot Gizmo", "Bot Rusty", "Bot Nova", "Bot Pix
 
 -- Monetization -----------------------------------------------------------------------------
 -- Create these on the Creator Dashboard, then paste the Ids here. Id = 0 hides the offer.
+-- Kid-friendly prices (Dec 2026). Price here = the price to set on the Creator Dashboard; in game,
+-- Shared/Prices always shows the real live Roblox price, so a label can never be wrong.
 Config.GamePasses = {
-	VIP = { Id = 2104966933, Name = "VIP", Price = 199, Icon = "👑", Desc = "+50% coins and Star XP forever, a gold name, and the Royal paint." },
-	StarBoost = { Id = 2108272370, Name = "Star Boost", Price = 149, Icon = "🌟", Desc = "2x Star XP forever, so you climb the Star Road twice as fast." },
+	VIP = { Id = 2104966933, Name = "VIP", Price = 99, Icon = "👑", Desc = "+50% coins and Star XP forever, a gold name, and the Royal paint." },
+	StarBoost = { Id = 2108272370, Name = "Star Boost", Price = 75, Icon = "🌟", Desc = "2x Star XP forever, so you climb the Star Road twice as fast." },
 }
 
 Config.Products = {
@@ -1139,12 +1142,12 @@ Config.Products = {
 	-- product you could also buy). Small on purpose so ads never flood the coin economy.
 	CoinsXS = { Id = 3738276005, Name = "Handful of Coins", Price = 15, Icon = "💰", Coins = 150, Desc = "150 coins." },
 	CoinsS = { Id = 3738276170, Name = "Pile of Coins", Price = 49, Icon = "💰", Coins = 600, Desc = "600 coins." },
-	CoinsM = { Id = 3738276338, Name = "Sack of Coins", Price = 129, Icon = "💰", Coins = 1800, Desc = "1,800 coins." },
-	CoinsL = { Id = 3738276467, Name = "Vault of Coins", Price = 349, Icon = "🏦", Coins = 5500, Desc = "5,500 coins." },
+	CoinsM = { Id = 3738276338, Name = "Sack of Coins", Price = 89, Icon = "💰", Coins = 1800, Desc = "1,800 coins." },
+	CoinsL = { Id = 3738276467, Name = "Vault of Coins", Price = 199, Icon = "🏦", Coins = 5500, Desc = "5,500 coins." },
 	Starter = {
 		Id = 3738276571,
 		Name = "Starter Bundle",
-		Price = 99,
+		Price = 49,
 		Icon = "🎁",
 		Coins = 1000,
 		Parts = { "Blaster", "Wheels" },
@@ -1152,10 +1155,10 @@ Config.Products = {
 		OneTime = true,
 		Desc = "Blaster Head + Turbo Wheels + Chrome paint + 1,000 coins. One per account.",
 	},
-	SecondWind = { Id = 3738276742, Name = "Second Wind", Price = 25, Icon = "💨", Revive = 1, Desc = "Refills your 3 lives in a story fight. If you're not in one, it's saved for next time." },
-	PaintGold = { Id = 3738276900, Name = "24K Gold Paint", Price = 79, Icon = "✨", Paint = "Gold", Desc = "Makes all your parts shiny gold." },
-	PaintGalaxy = { Id = 3738277024, Name = "Galaxy Paint", Price = 79, Icon = "🌌", Paint = "Galaxy", Desc = "Glowing purple galaxy parts." },
-	PaintRainbow = { Id = 3738277133, Name = "Rainbow Paint", Price = 99, Icon = "🌈", Paint = "Rainbow", Desc = "Your parts cycle through every color." },
+	SecondWind = { Id = 3738276742, Name = "Second Wind", Price = 15, Icon = "💨", Revive = 1, Desc = "Refills your 3 lives in a story fight. If you're not in one, it's saved for next time." },
+	PaintGold = { Id = 3738276900, Name = "24K Gold Paint", Price = 49, Icon = "✨", Paint = "Gold", Desc = "Makes all your parts shiny gold." },
+	PaintGalaxy = { Id = 3738277024, Name = "Galaxy Paint", Price = 49, Icon = "🌌", Paint = "Galaxy", Desc = "Glowing purple galaxy parts." },
+	PaintRainbow = { Id = 3738277133, Name = "Rainbow Paint", Price = 59, Icon = "🌈", Paint = "Rainbow", Desc = "Your parts cycle through every color." },
 }
 -- Ads: billboards in the lobby and arenas, plus an opt-in rewarded video in the Shop.
 Config.Ads = {

@@ -28,6 +28,7 @@ end)
 Players.CharacterAutoLoads = true
 
 Monetization.Init()
+require(game:GetService("ReplicatedStorage").Shared.Prices).Publish() -- live Roblox prices for every shop label
 require(script.Parent.LiveConfig).Init() -- live balance + feature switches from Creator Hub Configs
 Npc.PreloadBundles()
 local lobbyInfo = Lobby.Build()

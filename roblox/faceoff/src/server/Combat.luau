@@ -365,6 +365,11 @@ function Combat.Launch(rec, velocity, stun, flinch)
 	rec.StunToken = token
 	if flinch then
 		rec.Humanoid.PlatformStand = false -- in case an earlier launch was still running
+		-- Turn to face the hit (it came from the opposite way we slide): reads clearly as "ouch".
+		local back = Vector3.new(-velocity.X, 0, -velocity.Z)
+		if back.Magnitude > 0.1 and rec.Root.Parent then
+			rec.Root.CFrame = CFrame.lookAt(rec.Root.Position, rec.Root.Position + back.Unit)
+		end
 		task.spawn(function()
 			local started = now()
 			while rec.StunToken == token and rec.Root.Parent and now() - started < stun do
@@ -453,6 +458,10 @@ function Combat.Hit(attacker, target, move, dir, opts)
 	end
 
 	local speed = (opts.Speed or (move.Base + move.Growth * target.Damage) * weight(target)) * math.sqrt(charged)
+	local finisher = move == Config.Light and (attacker.FinisherUntil or 0) > now()
+	if finisher then
+		speed *= F.FinisherPush or 1.6
+	end
 	local angle = math.rad(opts.Angle or move.Angle or 30)
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	if flat.Magnitude < 0.01 then
@@ -490,6 +499,7 @@ function Combat.Hit(attacker, target, move, dir, opts)
 		Tumble = tumble,
 		Victim = target.Model,
 		Attacker = attacker.Model,
+		Finisher = finisher or nil,
 		-- The sound that matches what landed (a jab, a kick, a bat, a zap...).
 		Sound = opts.Sound or move.Sound or attacker.SoundKey or "Punch",
 	})
@@ -755,12 +765,14 @@ function Combat.Attack(rec, kind)
 	elseif kind == "Light" then
 		-- The style's click combo, picked here so the animation and the hit sound always match.
 		local style = AnimPack.Styles[rec.Model:GetAttribute("Style") or "Boxer"] or AnimPack.Styles.Boxer
-		if t - (rec.LastLight or 0) > 0.9 then
+		if t - (rec.LastLight or 0) > 1.1 then -- (a little longer for small hands)
 			rec.ComboIndex = 0
 		end
 		rec.LastLight = t
 		rec.ComboIndex = (rec.ComboIndex or 0) % #style.Combo + 1
 		animKey = style.Combo[rec.ComboIndex]
+		-- The last hit of the combo is the finisher: it knocks harder, so a full combo ends with a pop.
+		rec.FinisherUntil = rec.ComboIndex == #style.Combo and t + move.Windup + 0.3 or 0
 		rec.SoundKey = Config.ComboSound[animKey] or "Punch"
 	else
 		rec.SoundKey = move.Sound
