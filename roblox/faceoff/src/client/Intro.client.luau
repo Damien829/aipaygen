@@ -23,16 +23,14 @@ end
 -- First-timer tour: the camera visits each activity with one big, plain label (returning players skip
 -- straight to the lobby; the branded loading screen already showed the logo).
 local function stop(at, from, title, caption)
-	return { From = look(at + from, at), To = look(at + from * 0.8 + Vector3.new(from.Z * 0.15, 0, -from.X * 0.15), at), Time = 2.6, Title = title, Caption = caption }
+	return { From = look(at + from, at), To = look(at + from * 0.8 + Vector3.new(from.Z * 0.15, 0, -from.X * 0.15), at), Time = 2.2, Title = title, Caption = caption }
 end
+-- Three stops, about 7 seconds: get kids fighting fast. The Forge, Shop, Practice and Social Club are all
+-- one tap away in MENU, and kids find them walking around the lobby.
 local SHOTS = {
 	stop(Vector3.new(0, 6, -82), Vector3.new(-20, 18, 40), "⚔️ FIGHT HERE!", "Step on a glowing pad to start a match."),
-	stop(Vector3.new(88, 5, -4), Vector3.new(-30, 16, 26), "🔧 BUILD YOUR FIGHTER", "Pick heads, arms and legs at the Part Forge."),
-	stop(Vector3.new(22, 4, 22), Vector3.new(-14, 12, 26), "🛒 SHOP & DAILY REWARD", "Grab your free daily chest every day."),
-	stop(Vector3.new(0, 4, 82), Vector3.new(-26, 16, -30), "⭐ STAR ROAD", "Free rewards as you play."),
 	stop(Vector3.new(100, 6, 95), Vector3.new(-36, 22, -30), "🎈 PLAYGROUND", "Bounce, slide and find the stars!"),
-	stop(Vector3.new(-80, 4, 6), Vector3.new(26, 14, 30), "🎯 PRACTICE", "Try your moves on the training dummies."),
-	stop(Vector3.new(100, 8, -98), Vector3.new(-50, 26, 40), "🎉 SOCIAL CLUB", "Dance, bounce and play mini-games with friends."),
+	stop(Vector3.new(0, 4, 82), Vector3.new(-26, 16, -30), "⭐ STAR ROAD", "Free rewards as you play."),
 }
 
 -- UI ---------------------------------------------------------------------------------------------
