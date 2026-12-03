@@ -73,8 +73,15 @@ end)
 
 -- Stars: a slow spin and bob (one loop for all of them).
 local foundLocal = {}
+-- The star list only changes when stars stream in or out, so keep it instead of asking every frame.
+local stars = CollectionService:GetTagged("PlayStar")
+local function refresh()
+	stars = CollectionService:GetTagged("PlayStar")
+end
+CollectionService:GetInstanceAddedSignal("PlayStar"):Connect(refresh)
+CollectionService:GetInstanceRemovedSignal("PlayStar"):Connect(refresh)
 local function starParts()
-	return CollectionService:GetTagged("PlayStar")
+	return stars
 end
 local homes = {}
 RunService.RenderStepped:Connect(function()
