@@ -1258,8 +1258,9 @@ function Profile.SetupPlayer(player)
 					Profile.Celebrate(player, "NEW WEEK!", "3 new weekly challenges are up (MENU › Quests).\n⭐ Featured mode: " .. (names[Config.FeaturedMode(week)] or "?") .. " (+25% XP)" .. eventLine, "🗓️")
 				end
 			end)
-		elseif returning and data.TutorialDone and event then
+		elseif returning and data.TutorialDone and event and data.EventCardDay ~= Calendar.Day(os.time()) then
 			-- (The daily chest already opens by itself on join, so this card only tells what's on.)
+			data.EventCardDay = Calendar.Day(os.time()) -- once a day, not on every rejoin
 			task.delay(12, function() -- after the loading screen and daily reward
 				if player.Parent then
 					Profile.Celebrate(player, "WELCOME BACK!", string.sub(eventLine, 2) .. "\nIt's free: just play!", event.Icon)
