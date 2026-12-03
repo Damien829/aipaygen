@@ -1,7 +1,6 @@
 -- The guided first fight: a brand-new player lands in a Dojo arena with a friendly Training Robot
--- right after the intro, and learns one thing at a time (move, double jump, punch, heavy, special,
--- knock it off). Every step is checked on the server. Skippable any time; returning players never
--- see it. Finishing gives a small coin gift.
+-- right after the intro, and learns one thing at a time (walk, hit, knock it off). Every step is
+-- checked on the server and pays coins on the spot. Skippable any time; returning players never see it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -17,19 +16,17 @@ local Profile = require(script.Parent.Profile)
 local Tutorial = {}
 Tutorial.Reward = 100
 -- Every step done pays a few coins on the spot (the first one lands about 10 seconds in), so a new player
--- feels rewarded right away. 6 steps x 25 + 100 at the end + the 150 start coins = 400: exactly enough
+-- feels rewarded right away. 3 steps x 50 + 100 at the end + the 150 start coins = 400: exactly enough
 -- for the first paint (Chrome) the moment the tutorial ends.
-Tutorial.StepCoins = 25
+Tutorial.StepCoins = 50
 
--- Picture first, then 3-4 short words (many players can't read well yet). Pc = keyboard wording,
--- Touch = phone/tablet wording.
+-- Three steps, picture first, then a few short words (many players can't read well yet): walk, hit,
+-- knock it off. Jump, big hit and special are on big labeled buttons and get found by playing.
+-- Pc = keyboard wording, Touch = phone/tablet wording.
 local STEPS = {
-	{ Id = "Move", Title = "🏃 Walk to the robot!", Pc = "Use A and D to move.", Touch = "Use the stick on the left to move." },
-	{ Id = "Jump", Title = "⬆️ Jump two times!", Pc = "Press Space, then Space again in the air.", Touch = "Tap JUMP, then tap it again in the air." },
-	{ Id = "Punch", Title = "👊 Punch it 3 times!", Pc = "Click to punch.", Touch = "Tap JAB to punch.", Goal = 3 },
-	{ Id = "Heavy", Title = "💥 Big hit!", Pc = "Press E for your heavy attack.", Touch = "Tap the red button for your heavy attack." },
-	{ Id = "Special", Title = "⚡ Special move!", Pc = "Press Q for your special.", Touch = "Tap the yellow button for your special." },
-	{ Id = "KO", Title = "🚀 Knock it off!", Pc = "Its damage is high now. Hit it hard (E) and it flies!", Touch = "Its damage is high now. Hit it hard and it flies!" },
+	{ Id = "Move", Title = "🏃 Walk to the robot!", Pc = "Use A and D to move.", Touch = "Use the stick on the left." },
+	{ Id = "Punch", Title = "👊 Hit it 3 times!", Pc = "Click to punch.", Touch = "Tap JAB.", Goal = 3 },
+	{ Id = "KO", Title = "🚀 Knock it off!", Pc = "Big hit: press E!", Touch = "Big hit: tap the red button!" },
 }
 
 local runs = {} -- [Player] = run
@@ -111,30 +108,20 @@ function Tutorial.OnDamage(attacker, target)
 		return
 	end
 	local id = STEPS[run.Step] and STEPS[run.Step].Id
-	if id == "Punch" and run.LastKind == "Light" then
+	if id == "Punch" then -- any hit counts: kids press whatever button they find first
 		run.Count += 1
 		if run.Count >= STEPS[run.Step].Goal then
 			advance(run)
 		else
 			send(run)
 		end
-	elseif id == "Heavy" and run.LastKind == "Heavy" then
-		advance(run)
 	end
 end
 
 Combat.Hooks.OnAttack = function(rec, kind)
 	local run = rec.Player and runs[rec.Player]
-	if not run then
-		return
-	end
-	run.LastKind = kind
-	if STEPS[run.Step] and STEPS[run.Step].Id == "Special" and (kind == "Special" or kind == "Super") then
-		task.delay(0.6, function()
-			if runs[rec.Player] == run and STEPS[run.Step] and STEPS[run.Step].Id == "Special" then
-				advance(run)
-			end
-		end)
+	if run then
+		run.LastKind = kind
 	end
 end
 
@@ -150,12 +137,6 @@ local function watch(run)
 				local dummyRoot = run.Dummy and run.Dummy.Root
 				local near = dummyRoot and (dummyRoot.Position - root.Position).Magnitude < 9
 				if near or math.abs(root.Position.X - run.StartX) > 14 then
-					advance(run)
-				end
-			elseif id == "Jump" then
-				run.MaxY = math.max(run.MaxY or root.Position.Y, root.Position.Y)
-				run.GroundY = run.GroundY or root.Position.Y
-				if run.MaxY - run.GroundY > 11 then -- higher than one jump can reach: that was a double jump
 					advance(run)
 				end
 			end
