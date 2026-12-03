@@ -1,5 +1,6 @@
--- The "BUTTON BUDDIES" logo, matching the store art (logo.png): two rows of chunky letters, each its own
--- candy colour (light on top, deeper below), dark outline, all sitting on a purple sticker backdrop.
+-- The "STAIR MASTER" logo: two rows of chunky letters (light on top, deeper below), dark outline, on a
+-- purple sticker backdrop. Each letter sits a little higher than the one before, like steps. One colour
+-- per row (gold, then sky blue), not a rainbow.
 -- Drawn with UI pieces so it always shows. If IMAGE is set to an uploaded copy of logo.png, that picture
 -- is shown instead once it has loaded (the drawn one stays as the fallback).
 local ContentProvider = game:GetService("ContentProvider")
@@ -13,17 +14,14 @@ local INK = Color3.fromRGB(32, 14, 64)
 local PURPLE = Color3.fromRGB(86, 52, 200)
 local RIM = Color3.fromRGB(150, 120, 255)
 
--- { top (light), bottom (deep) } per letter, same order as the store art.
-local PINK = { Color3.fromRGB(255, 196, 220), Color3.fromRGB(255, 80, 130) }
-local ORANGE = { Color3.fromRGB(255, 226, 180), Color3.fromRGB(255, 160, 40) }
+-- { top (light), bottom (deep) } per letter.
 local YELLOW = { Color3.fromRGB(255, 246, 190), Color3.fromRGB(255, 214, 50) }
-local GREEN = { Color3.fromRGB(190, 240, 200), Color3.fromRGB(60, 200, 100) }
 local BLUE = { Color3.fromRGB(190, 225, 255), Color3.fromRGB(60, 160, 255) }
-local VIOLET = { Color3.fromRGB(225, 205, 255), Color3.fromRGB(160, 100, 255) }
 local ROWS = {
-	{ Text = "BUTTON", Y = 0.29, Colors = { PINK, ORANGE, YELLOW, GREEN, BLUE, VIOLET } },
-	{ Text = "BUDDIES", Y = 0.71, Colors = { PINK, ORANGE, YELLOW, GREEN, BLUE, VIOLET, PINK } },
+	{ Text = "STAIR", Y = 0.29, Colors = { YELLOW, YELLOW, YELLOW, YELLOW, YELLOW } },
+	{ Text = "MASTER", Y = 0.71, Colors = { BLUE, BLUE, BLUE, BLUE, BLUE, BLUE } },
 }
+local STEP_UP = 0.018 -- each letter climbs this much higher than the last (the "stairs")
 local TILT = { -4, 3, -2, 4, -3, 2, -4 }
 
 local function corner(parent, radius)
@@ -85,7 +83,8 @@ local function drawn(root)
 		local step = 0.125
 		local start = 0.5 - step * (n - 1) / 2
 		for i = 1, n do
-			table.insert(edges, letter(root, row.Text:sub(i, i), start + (i - 1) * step, row.Y, 0.14, 0.42, row.Colors[i], TILT[i]))
+			local rise = (i - (n + 1) / 2) * STEP_UP
+			table.insert(edges, letter(root, row.Text:sub(i, i), start + (i - 1) * step, row.Y - rise, 0.14, 0.42, row.Colors[i], TILT[i]))
 		end
 	end
 	local function fit()
@@ -100,7 +99,7 @@ end
 
 function Logo.Build(parent)
 	local root = Instance.new("Frame")
-	root.Name = "ButtonBuddiesLogo"
+	root.Name = "StairMasterLogo"
 	root.Size = UDim2.fromScale(1, 1)
 	root.BackgroundTransparency = 1
 	root.Parent = parent

@@ -8,7 +8,7 @@ local function c(r, g, b)
 end
 Config.c = c
 
-Config.GameName = "Button Buddies"
+Config.GameName = "Stair Master"
 
 -- Buttons --------------------------------------------------------------------------------------------
 Config.Buttons = {

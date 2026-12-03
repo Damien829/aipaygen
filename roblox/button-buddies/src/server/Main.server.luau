@@ -1,4 +1,4 @@
--- Button Buddies server: loads profiles, builds the lobby and towers, and wires every remote.
+-- Stair Master server: loads profiles, builds the lobby and towers, and wires every remote.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
