@@ -1244,13 +1244,25 @@ function Profile.SetupPlayer(player)
 		player:SetAttribute("LogoIndex", data.LogoIndex)
 		player:SetAttribute("TourSeen", data.TourSeen == true)
 		player:SetAttribute("Controls", game:GetService("HttpService"):JSONEncode(data.Controls or {}))
-		-- New week since the last visit: a banner with the new weekly challenges and featured mode.
+		-- Coming back: ONE picture-first card with what's new since the last visit (never more than one).
+		-- New week: the new weekly challenges and featured mode (plus any free event). Another day while a free
+		-- event is on: "welcome back" with the event. A first visit gets the tutorial instead.
 		local week = Calendar.Week(os.time())
+		local event = Calendar.ActiveEvent(Config.Events, os.time())
+		local eventLine = event and ("\n" .. event.Icon .. " " .. event.Name .. ": +" .. math.floor((event.Coins - 1) * 100 + 0.5) .. "% coins!") or ""
+		local returning = data.FirstSeen ~= 0 and Calendar.Day(os.time()) > Calendar.Day(data.FirstSeen)
 		if data.LastWeekSeen ~= 0 and data.LastWeekSeen ~= week then
 			local names = { Raid = "Boss Raid", Chaos = "Chaos FFA", FFA = "Quick Match", KotH = "King of the Hill", Duo = "2v2 Teams", Ranked = "Ranked" }
 			task.delay(12, function() -- after the loading screen and daily reward
 				if player.Parent then
-					Profile.Celebrate(player, "NEW WEEK!", "3 new weekly challenges are up (MENU › Quests).\n⭐ Featured mode: " .. (names[Config.FeaturedMode(week)] or "?") .. " (+25% XP)", "🗓️")
+					Profile.Celebrate(player, "NEW WEEK!", "3 new weekly challenges are up (MENU › Quests).\n⭐ Featured mode: " .. (names[Config.FeaturedMode(week)] or "?") .. " (+25% XP)" .. eventLine, "🗓️")
+				end
+			end)
+		elseif returning and data.TutorialDone and event then
+			-- (The daily chest already opens by itself on join, so this card only tells what's on.)
+			task.delay(12, function() -- after the loading screen and daily reward
+				if player.Parent then
+					Profile.Celebrate(player, "WELCOME BACK!", string.sub(eventLine, 2) .. "\nIt's free: just play!", event.Icon)
 				end
 			end)
 		end
