@@ -74,6 +74,7 @@ local DEFAULT = {
 	PartyQuest = { Day = 0, Count = 0, Paid = false }, -- daily "play 2 matches with your party" bonus
 	LastSave = 0,
 	LastDaily = 0,
+	PlayStarsDay = 0, -- day number (os.time() // 86400) the playground star-hunt gift was paid
 	DailyStreak = 0,
 	StarterBought = false,
 	SeenHelp = false,
