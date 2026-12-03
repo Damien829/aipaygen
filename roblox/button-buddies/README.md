@@ -1,4 +1,7 @@
-# Button Buddies
+# Stair Master
+
+The Roblox name is **STAIR MASTER** (it used to be Button Buddies). The folder is still `button-buddies`,
+and the save key stays `ButtonBuddies_v1` so players keep their progress. Never change it.
 
 A co-op tower climb for Roblox. One buddy holds a glowing button so the glass bridge turns solid, the
 other crosses, then they swap. Built from the Roblox Factory prototype (game_20261202_135055) into a
@@ -25,7 +28,7 @@ File > Publish to Roblox > **Create new experience**.
 - Analytics: onboarding funnel, session funnel (5/10/15 min), economy, TowerDone and Pairing events.
 
 ## Build and test
-- Build: `rojo build -o ButtonBuddies.rbxl` (open that file in its own Studio window).
+- Build: `rojo build -o StairMaster.rbxl` (open that file in its own Studio window).
 - Lint: `selene src tests`. Tests: in Studio, `require(game.ServerStorage.UnitTest.RunUnitTest)()`.
 - Studio-only switch: set the workspace attribute `UnlockAll = true` to test every tower.
 
