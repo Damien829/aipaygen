@@ -35,6 +35,7 @@ local lobbyInfo = Lobby.Build()
 Match.Init(lobbyInfo)
 require(script.Parent.Club).Build(workspace:FindFirstChild("Lobby"), Match.LiveFights) -- the Social Club hangout
 require(script.Parent.LavaRoom).Build(workspace:FindFirstChild("Lobby")) -- "Floor is Lava" parkour mini-game
+require(script.Parent.Playground).Build(workspace:FindFirstChild("Lobby")) -- trampolines, slide, sky climb, beach balls, star hunt
 require(script.Parent.AvatarShop).Build(workspace:FindFirstChild("Lobby"), Vector3.new(60, 2.1, -40)) -- hidden until Config.UGCItems has IDs
 require(script.Parent.Visuals).TrimShadows(workspace:FindFirstChild("Lobby")) -- fewer shadow draw calls (iPad)
 Story.Init()

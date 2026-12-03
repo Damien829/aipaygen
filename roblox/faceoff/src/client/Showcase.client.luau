@@ -280,8 +280,12 @@ local function enter()
 	uiScale.Scale = math.clamp(camera.ViewportSize.Y / 720, 0.6, 1)
 end
 
+-- The whole lobby is the place to be: you join (and come back from matches) walking around it, with
+-- the normal lobby buttons (big PLAY at the bottom). The stage screen stays here, switched off.
+local USE_STAGE = false
 local function canShow()
-	return not inMatch
+	return USE_STAGE
+		and not inMatch
 		and not queued
 		and not exploring
 		and state ~= nil
