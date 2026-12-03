@@ -80,6 +80,7 @@ Copy-paste examples, each with a short README. All call real tools on production
 | Vercel AI SDK (TypeScript, MCP) | [examples/vercel-ai-sdk](examples/vercel-ai-sdk) |
 | Cloudflare Agents (`withX402Client`) | [examples/cloudflare-agents](examples/cloudflare-agents) |
 | curl with an API key, and x402 from Node | [examples/plain-http](examples/plain-http) |
+| n8n community node (`n8n-nodes-aipaygen`) | [integrations/n8n](integrations/n8n) |
 
 ## For websites
 

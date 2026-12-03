@@ -1,0 +1,54 @@
+{
+	"name": "n8n-nodes-aipaygen",
+	"version": "0.1.0",
+	"description": "n8n community node for AIPayGen: pay-per-call API tools (DNS, WHOIS, SSL, tech stack, page to Markdown, text utilities and more) over HTTP.",
+	"license": "MIT",
+	"homepage": "https://github.com/Damien829/aipaygen/tree/main/integrations/n8n",
+	"keywords": [
+		"n8n-community-node-package",
+		"aipaygen",
+		"api",
+		"mcp",
+		"x402"
+	],
+	"author": {
+		"name": "AIPayGen",
+		"email": "hello@aipaygen.com",
+		"url": "https://aipaygen.com"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Damien829/aipaygen.git",
+		"directory": "integrations/n8n"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"test": "vitest run",
+		"pretest": "n8n-node build"
+	},
+	"files": [
+		"dist"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/AIPayGenApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/AiPayGen/AiPayGen.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "*",
+		"eslint": "9.39.4",
+		"prettier": "3.8.3",
+		"typescript": "5.9.3",
+		"vitest": "^3.2.4"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}
