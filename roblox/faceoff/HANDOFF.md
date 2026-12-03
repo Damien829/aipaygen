@@ -28,7 +28,7 @@ playtest.
 4. **Story mode: The Scrapyard Saga.** 5 chapters. Each one has comic-style dialogue, waves of Junk Bots, and a boss
    who drops their part the first time you beat them (Hammer Arms, Frost Head, Rocket Boots, Cloud Legs, Thunder King Head).
 5. **Come back every day:**
-   - **Daily chest** with a 7-day streak (missing a day restarts at day 1).
+   - **Daily chest** with a 7-day streak (missing a day pauses the streak instead of resetting it: `Calendar.NextStreak`).
    - **3 daily quests**, which are new every day.
    - **Win streaks** add +10% coins per win in a row, up to +50%. A 🔥 shows on your name tag.
    - **Star Road:** a free 30-tier track with coins, parts, paints, titles and Second Winds. It has no end date.
