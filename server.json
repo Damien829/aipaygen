@@ -86,7 +86,8 @@
   "_meta": {
     "io.modelcontextprotocol.registry/publisher-provided": {
       "toolSets": {
-        "description": "The same server with a shorter tool list: each URL lists one kind of tool plus find_tool, search_marketplace, create_api_key and account_balance. https://mcp.aipaygen.com/mcp lists every tool.",
+        "description": "The same server with a shorter tool list: starter lists about a dozen of the most-used tools plus discover_tools (which searches and calls the rest); each other URL lists one kind of tool plus find_tool, search_marketplace, create_api_key and account_balance. https://mcp.aipaygen.com/mcp lists every tool.",
+        "starter": "https://mcp.aipaygen.com/mcp/starter",
         "web": "https://mcp.aipaygen.com/mcp/web",
         "company": "https://mcp.aipaygen.com/mcp/company",
         "crypto": "https://mcp.aipaygen.com/mcp/crypto",
