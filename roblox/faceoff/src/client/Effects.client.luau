@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+task.spawn(require(ReplicatedStorage.Shared.Prices).Apply) -- shop labels show the real live price
 local Format = require(ReplicatedStorage.Shared.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
@@ -113,6 +114,31 @@ local function floatText(model, text, color)
 	TweenService:Create(bb, TweenInfo.new(0.8), { StudsOffset = Vector3.new(0, 5, 0) }):Play()
 	TweenService:Create(t, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	Debris:AddItem(bb, 0.85)
+end
+
+-- Your hits in a row ("2 HITS!", "3 HITS!") over the one you're hitting, and a big comic word
+-- (POW! / BAM! / WHAM!) on finishers and really hard hits. Pictures-and-shouts, no reading needed.
+local combo = { Victim = nil, Count = 0, At = 0 }
+local lastWord = 0
+local WORDS = { "POW!", "BAM!", "WHAM!", "BOOM!" }
+local function comboPop(msg, power)
+	local me = localPlayer.Character
+	if me and msg.Attacker == me and msg.Victim then
+		local t = os.clock()
+		if combo.Victim == msg.Victim and t - combo.At < 1.2 then
+			combo.Count += 1
+		else
+			combo.Victim, combo.Count = msg.Victim, 1
+		end
+		combo.At = t
+		if combo.Count >= 2 then
+			floatText(msg.Victim, combo.Count .. " HITS!", Color3.fromRGB(255, 220, 70))
+		end
+	end
+	if (msg.Finisher or power >= 95) and os.clock() - lastWord > 0.3 and msg.Victim then
+		lastWord = os.clock()
+		floatText(msg.Victim, WORDS[math.random(#WORDS)], msg.Finisher and Color3.fromRGB(255, 120, 60) or Color3.fromRGB(255, 255, 255))
+	end
 end
 
 local fxFolder = Instance.new("Folder")
@@ -394,6 +420,7 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 			damageNumber(msg.Position, msg.Amount, msg.Power or 30)
 		end
 		local power = msg.Power or 30
+		comboPop(msg, power)
 		hitFlash(msg.Victim)
 		if msg.Victim and msg.Victim == localPlayer.Character then
 			hurtFlash(power)

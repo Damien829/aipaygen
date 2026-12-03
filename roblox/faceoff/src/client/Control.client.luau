@@ -238,6 +238,10 @@ Remotes.Knockback.OnClientEvent:Connect(function(velocity, stun, flinch)
 		-- Small hit: stay on your feet and slide back a little.
 		flinchVelocity = Vector3.new(velocity.X, 0, velocity.Z)
 		flinchStart = os.clock()
+		if match and math.abs(velocity.X) > 0.1 then
+			-- Turn to face whoever hit you (the hit came from the side you slide away from).
+			root.CFrame = CFrame.lookAt(root.Position, root.Position + Vector3.new(velocity.X > 0 and -1 or 1, 0, 0))
+		end
 		flinchTime = stun
 		humanoid.PlatformStand = false -- in case a launch was still running
 		tumbleSpeed = 0
@@ -728,7 +732,8 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 	-- Standing still (or mid-attack) on the ground: turn to face the nearest opponent.
 	if match and not stunned and not flinching and not parked then
 		local still = humanoid.MoveDirection.Magnitude < 0.15
-		if (still or now - lastAttackAt < 0.35) and humanoid.FloorMaterial ~= Enum.Material.Air then
+		local attacking = now - lastAttackAt < 0.35
+		if (still and humanoid.FloorMaterial ~= Enum.Material.Air) or attacking then -- (air attacks aim too)
 			humanoid.AutoRotate = not faceFoe(root, 40)
 		elseif not humanoid.AutoRotate then
 			humanoid.AutoRotate = true
@@ -736,9 +741,9 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 	elseif not match and not humanoid.AutoRotate then
 		humanoid.AutoRotate = true
 	end
-	-- Buffered attack: fire it the moment it's ready (within 0.12s of the press).
+	-- Buffered attack: fire it the moment it's ready (within 0.25s of the press: kids tap early).
 	if pendingAttack then
-		if now - pendingAttack.At > 0.12 then
+		if now - pendingAttack.At > 0.25 then
 			pendingAttack = nil
 		elseif (localCool[pendingAttack.Kind] or 0) <= now then
 			attack(pendingAttack.Kind)

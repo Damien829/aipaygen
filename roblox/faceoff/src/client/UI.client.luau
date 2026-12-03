@@ -1571,6 +1571,10 @@ local revive = popupFrame(Color3.fromRGB(110, 200, 255), 240)
 revive.Size = UDim2.new(0.92, 0, 0, 240)
 local reviveText = label({ Size = UDim2.new(1, -30, 0, 120), Position = UDim2.fromOffset(15, 14), Text = "", TextSize = 18, TextWrapped = true, Parent = revive })
 local reviveBuy = button("💨 Second Wind (R$ " .. Config.Products.SecondWind.Price .. ")", Color3.fromRGB(60, 160, 230), UDim2.fromOffset(240, 48), revive, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, 40, 1, -16), TextSize = 16 })
+task.spawn(function() -- once the live Roblox price is in, show that one
+	require(ReplicatedStorage.Shared.Prices).Apply()
+	reviveBuy.Text = "💨 Second Wind (R$ " .. Config.Products.SecondWind.Price .. ")"
+end)
 local reviveNo = button("No thanks", GRAY, UDim2.fromOffset(120, 48), revive, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 48, 1, -16) })
 reviveBuy.Activated:Connect(function()
 	buyProduct("SecondWind")
