@@ -563,12 +563,13 @@ Config.Chaos = { Max = 6, SoloBots = 3, DropEvery = { 3, 5 }, MaxDrops = 4, Lava
 -- Nobody is knocked out of the match: a KO just sends you back to the respawn point.
 Config.KotH = { Max = 4, SoloBots = 3, Target = 30, ZoneHalf = 6 }
 Config.FeaturedXP = 0.25 -- +25% Star XP in the featured mode
+-- (Use emoji Roblox can draw: 🪙 shows as an empty box, so coins are 💰 like the coin counter.)
 -- Free events (live-ops). Everyone gets them just by playing; nothing is for sale and nothing is random.
 -- The first one on the list that is running wins. Add dated ones like:
 --   { Id = "Winter26", Name = "Snow Smash", Icon = "❄️", Start = <unix>, End = <unix>, Coins = 2 },
 Config.Events = {
 	-- Every weekend, Saturday 00:00 to Monday 00:00 UTC: +50% coins from fights and quests.
-	{ Id = "CoinWeekend", Name = "Coin Weekend", Icon = "🪙", Weekly = { StartDay = 5, Days = 2 }, Coins = 1.5 },
+	{ Id = "CoinWeekend", Name = "Coin Weekend", Icon = "💰", Weekly = { StartDay = 5, Days = 2 }, Coins = 1.5 },
 }
 function Config.FeaturedMode(week)
 	return Config.FeaturedModes[(week % #Config.FeaturedModes) + 1]

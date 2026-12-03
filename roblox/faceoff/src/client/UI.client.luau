@@ -264,7 +264,7 @@ local savingOff = label({
 })
 
 -- Event chip (top middle, under Roblox's top bar): what's on and the real time left, e.g.
--- "🪙 COIN WEEKEND +50% · 1d 4h". Only shown while a free event is running.
+-- "💰 COIN WEEKEND +50% · 1d 4h". Only shown while a free event is running.
 local eventChip = label({
 	Size = UDim2.fromOffset(330, 34),
 	AnchorPoint = Vector2.new(0.5, 0),
@@ -2123,13 +2123,13 @@ fitTutorial()
 if Workspace.CurrentCamera then
 	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitTutorial)
 end
--- "+25 🪙" pops on the card when a step is done (the coins are real; the coin counter goes up too).
+-- "+25 💰" pops on the card when a step is done (the coins are real; the coin counter goes up too).
 local tutCoins = label({ Size = UDim2.fromOffset(116, 34), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 68), Text = "", TextSize = 26, TextColor3 = GOLD, TextStrokeTransparency = 0.2, Visible = false, Parent = tutorialCard })
 local tutCoinsScale = new("UIScale", { Parent = tutCoins })
 local function showTutorialStep(msg)
 	tutorialCard.Visible = true
 	if msg.Coins then
-		tutCoins.Text = "+" .. msg.Coins .. " 🪙"
+		tutCoins.Text = "+" .. msg.Coins .. " 💰"
 		tutCoins.Visible = true
 		tutCoinsScale.Scale = 0.4
 		TweenService:Create(tutCoinsScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.15 }):Play()
