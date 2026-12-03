@@ -61,6 +61,7 @@ local squatUntil = 0
 local fastFalling = false
 local pendingAttack = nil -- { Kind, At } buffered input
 local controllingJumps = false
+local touchFrame = nil -- the touch move-button cluster (set below), so the camera can frame around it
 local touchJumpHeld = false -- our on-screen Jump button is being held (full hop)
 local recoveryUsed = false -- the one off-stage recovery leap (refreshed on landing or when hit)
 
@@ -994,9 +995,16 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 	local view = camera.ViewportSize
 	local aspect = view.Y > 0 and view.X / view.Y or 16 / 9
 	local hfov = 2 * math.atan(math.tan(vfov / 2) * aspect)
+	-- Touch: the move buttons cover the bottom-right corner (on a phone the foe ended up behind them), so
+	-- frame the fight in the open space left of the buttons: fit it to that width and slide it over.
+	local useW = 1
+	local actions = touchFrame and touchFrame.Parent and touchFrame.Parent.Enabled and touchFrame
+	if actions and view.X > 0 then
+		useW = math.clamp(actions.AbsolutePosition.X / view.X + 0.04, 0.6, 1)
+	end
 	local halfW = (maxX - minX) / 2 + 9
 	local halfH = (maxY - minY) / 2 + 6
-	local fit = math.max(halfW / math.tan(hfov / 2), halfH / math.tan(vfov / 2))
+	local fit = math.max(halfW / (math.tan(hfov / 2) * useW), halfH / math.tan(vfov / 2))
 	local dist = math.clamp(fit, 26, 84)
 	-- Zoom only when the framing really needs it (small changes are ignored), so the camera doesn't breathe in
 	-- and out with every step.
@@ -1071,9 +1079,12 @@ RunService:BindToRenderStep("MixCamera", Enum.RenderPriority.Camera.Value + 1, f
 	if cam.Close or match.Phase == "Countdown" then
 		cam.Yaw += (yaw - cam.Yaw) * blend
 	end
-	local offset = CFrame.Angles(0, math.rad(cam.Yaw), 0) * Vector3.new(0, 0, cam.Dist)
-	local position = cam.Focus + offset + Vector3.new(0, 3 + cam.Dist * 0.06, 0)
-	local cf = CFrame.lookAt(position, cam.Focus)
+	local turn = CFrame.Angles(0, math.rad(cam.Yaw), 0)
+	local offset = turn * Vector3.new(0, 0, cam.Dist)
+	-- Slide the view right by half the covered strip, so the fighters sit in the middle of the open space.
+	local slide = turn * Vector3.new((1 - useW) * cam.Dist * math.tan(hfov / 2), 0, 0)
+	local position = cam.Focus + slide + offset + Vector3.new(0, 3 + cam.Dist * 0.06, 0)
+	local cf = CFrame.lookAt(position, cam.Focus + slide)
 	if shake > 0 then
 		-- Smooth shake (a quick wobble, not random per-frame jitter), short and gentle for kids.
 		shake = math.max(0, shake - dt * 4)
@@ -1101,6 +1112,9 @@ bar.Size = UDim2.fromOffset(260, 260)
 -- replaces Roblox's in fights). Mouse and keyboard: above the corner, out of the way.
 bar.Position = touch and UDim2.new(1, -18, 1, -22) or UDim2.new(1, -14, 1, -120)
 bar.Parent = actionGui
+if touch then
+	touchFrame = bar
+end
 local barScale = Instance.new("UIScale")
 barScale.Parent = bar
 
