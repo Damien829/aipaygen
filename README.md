@@ -5,20 +5,22 @@
 
 ## One-click install
 
-[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=aipaygen&config=eyJ1cmwiOiAiaHR0cHM6Ly9tY3AuYWlwYXlnZW4uY29tL21jcCJ9)
-[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_AIPayGen-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=aipaygen&config=%7B%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//mcp.aipaygen.com/mcp%22%7D)
-[![Install in VS Code Insiders](https://img.shields.io/badge/VS_Code_Insiders-Install_AIPayGen-24bfa5?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=aipaygen&config=%7B%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//mcp.aipaygen.com/mcp%22%7D&quality=insiders)
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=aipaygen&config=eyJ1cmwiOiAiaHR0cHM6Ly9tY3AuYWlwYXlnZW4uY29tL21jcC9zdGFydGVyIn0%3D)
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_AIPayGen-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=aipaygen&config=%7B%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//mcp.aipaygen.com/mcp/starter%22%7D)
+[![Install in VS Code Insiders](https://img.shields.io/badge/VS_Code_Insiders-Install_AIPayGen-24bfa5?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=aipaygen&config=%7B%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//mcp.aipaygen.com/mcp/starter%22%7D&quality=insiders)
 [![Add to Claude Desktop](https://img.shields.io/badge/Claude_Desktop-Add_AIPayGen-D97757?logo=anthropic&logoColor=white)](https://github.com/Damien829/aipaygen/releases/download/mcpb-v1.0.0/aipaygen.mcpb)
-[![Add to LM Studio](https://files.lmstudio.ai/deeplink/mcp-install-light.svg)](https://lmstudio.ai/install-mcp?name=aipaygen&config=eyJ1cmwiOiAiaHR0cHM6Ly9tY3AuYWlwYXlnZW4uY29tL21jcCJ9)
+[![Add to LM Studio](https://files.lmstudio.ai/deeplink/mcp-install-light.svg)](https://lmstudio.ai/install-mcp?name=aipaygen&config=eyJ1cmwiOiAiaHR0cHM6Ly9tY3AuYWlwYXlnZW4uY29tL21jcC9zdGFydGVyIn0%3D)
 
 | Client | One step |
 |---|---|
-| Claude Code | `claude mcp add --transport http aipaygen https://mcp.aipaygen.com/mcp` |
+| Claude Code | `claude mcp add --transport http aipaygen https://mcp.aipaygen.com/mcp/starter` |
 | Claude Desktop | Download [aipaygen.mcpb](https://github.com/Damien829/aipaygen/releases/download/mcpb-v1.0.0/aipaygen.mcpb) and open it |
-| Claude.ai | Settings → Connectors → Add custom connector → `https://mcp.aipaygen.com/mcp` |
-| ChatGPT (developer mode) | Settings → Connectors → Create → `https://mcp.aipaygen.com/mcp` |
-| Any stdio client | `npx -y aipaygen-mcp` |
+| Claude.ai | Settings → Connectors → Add custom connector → `https://mcp.aipaygen.com/mcp/starter` |
+| ChatGPT (developer mode) | Settings → Connectors → Create → `https://mcp.aipaygen.com/mcp/starter` |
+| Any stdio client | `npx -y aipaygen-mcp --toolset starter` |
 | Coding agents (Cline and others) | Point the agent at [`llms-install.md`](llms-install.md) |
+
+These install the **starter** profile: about a dozen of the most-used tools plus `discover_tools`, which searches and calls the rest, so your agent keeps its tool choice small (agents pick worse past about 15 tools). For every tool use `https://mcp.aipaygen.com/mcp`; focused sets are listed in [the docs](https://aipaygen.com/docs).
 
 These connect with no key: the tool list and a few calls a day are free, and paid tools answer with an x402 price. To
 use your $0.25 trial credit, add your key as the `Authorization: Bearer apg_...` header, or set `AIPAYGEN_API_KEY` for `npx`.

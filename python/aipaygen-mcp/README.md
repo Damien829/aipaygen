@@ -60,6 +60,7 @@ Agents pick tools more reliably from a short list. Load just one set with `--too
 
 | Set | For |
 |---|---|
+| `starter` | the best first dozen: web search and pages, domain and company checks, crypto price and token safety, sanctions, images, your account, plus `discover_tools` to search and call the rest |
 | `web` | search, page to markdown, crawl, summaries, papers, news |
 | `company` | company profiles, domains, DNS, WHOIS, SSL, tech stack, email checks |
 | `crypto` | prices, wallets, tokens, DeFi, gas, sanctions checks |

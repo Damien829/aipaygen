@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "aipaygen",
   "display_name": "AIPayGen",
-  "version": "2.7.2",
+  "version": "2.7.3",
   "description": "111 pay-per-call tools for web and company intelligence, AI text and media, and crypto data. Free key includes $0.25 trial credit.",
-  "long_description": "AIPayGen gives Claude 100+ pay-per-call tools: domain and company due diligence, web search and page-to-markdown, DNS/SSL/tech-stack checks, crypto and market data, AI text, image and audio tools. Most calls cost $0.001 to $0.01, paid from prepaid credit or per call with x402. The API key is optional: without one, a few calls a day are free on cheap tools. Get a free key with $0.25 of trial credit at https://aipaygen.com. This bundle relays Claude Desktop to the hosted server at https://mcp.aipaygen.com/mcp.",
+  "long_description": "AIPayGen gives Claude 100+ pay-per-call tools: domain and company due diligence, web search and page-to-markdown, DNS/SSL/tech-stack checks, crypto and market data, AI text, image and audio tools. Most calls cost $0.001 to $0.01, paid from prepaid credit or per call with x402. The API key is optional: without one, a few calls a day are free on cheap tools. Get a free key with $0.25 of trial credit at https://aipaygen.com. This bundle relays Claude Desktop to the hosted server, starting with the starter profile (about a dozen of the most-used tools plus discover_tools, which searches and calls the rest). Set AIPAYGEN_TOOLSET to a focused set, or remove it, to list every tool.",
   "author": {
     "name": "AIPayGen",
     "url": "https://aipaygen.com"
@@ -26,7 +26,8 @@
         "${__dirname}/server/index.mjs"
       ],
       "env": {
-        "AIPAYGEN_API_KEY": "${user_config.api_key}"
+        "AIPAYGEN_API_KEY": "${user_config.api_key}",
+        "AIPAYGEN_TOOLSET": "starter"
       }
     }
   },

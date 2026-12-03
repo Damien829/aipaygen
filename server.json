@@ -3,7 +3,7 @@
   "name": "io.github.Damien829/aipaygen",
   "title": "AIPayGen",
   "description": "100+ pay-per-call tools: web and company intel, AI media, crypto. x402 or credit; free trial key.",
-  "version": "2.7.2",
+  "version": "2.7.3",
   "repository": {
     "url": "https://github.com/Damien829/aipaygen",
     "source": "github"
@@ -28,7 +28,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.aipaygen.com/mcp",
+      "url": "https://mcp.aipaygen.com/mcp/starter",
       "headers": [
         {
           "name": "Authorization",
@@ -43,7 +43,7 @@
     {
       "registryType": "npm",
       "identifier": "aipaygen-mcp",
-      "version": "2.7.2",
+      "version": "2.7.3",
       "transport": {
         "type": "stdio"
       },
@@ -56,7 +56,7 @@
         },
         {
           "name": "AIPAYGEN_TOOLSET",
-          "description": "Optional focused tool set: web, company, crypto, media, agent, data, dev or site.",
+          "description": "Optional focused tool set: starter (about a dozen of the most-used tools plus discover_tools), web, company, crypto, media, agent, data, dev or site. Unset lists every tool.",
           "isRequired": false
         }
       ]
@@ -64,7 +64,7 @@
     {
       "registryType": "pypi",
       "identifier": "aipaygen-mcp",
-      "version": "2.7.2",
+      "version": "2.7.3",
       "transport": {
         "type": "stdio"
       },
@@ -86,7 +86,8 @@
   "_meta": {
     "io.modelcontextprotocol.registry/publisher-provided": {
       "toolSets": {
-        "description": "The same server with a shorter tool list: each URL lists one kind of tool plus find_tool, search_marketplace, create_api_key and account_balance. https://mcp.aipaygen.com/mcp lists every tool.",
+        "description": "The same server with a shorter tool list: starter lists about a dozen of the most-used tools plus discover_tools (which searches and calls the rest); each other URL lists one kind of tool plus find_tool, search_marketplace, create_api_key and account_balance. https://mcp.aipaygen.com/mcp lists every tool.",
+        "starter": "https://mcp.aipaygen.com/mcp/starter",
         "web": "https://mcp.aipaygen.com/mcp/web",
         "company": "https://mcp.aipaygen.com/mcp/company",
         "crypto": "https://mcp.aipaygen.com/mcp/crypto",
