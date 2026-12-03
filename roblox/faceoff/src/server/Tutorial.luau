@@ -21,14 +21,15 @@ Tutorial.Reward = 100
 -- for the first paint (Chrome) the moment the tutorial ends.
 Tutorial.StepCoins = 25
 
--- Short words for kids. Pc = keyboard wording, Touch = phone/tablet wording.
+-- Picture first, then 3-4 short words (many players can't read well yet). Pc = keyboard wording,
+-- Touch = phone/tablet wording.
 local STEPS = {
-	{ Id = "Move", Title = "Walk to the robot!", Pc = "Use A and D to move.", Touch = "Use the stick on the left to move." },
-	{ Id = "Jump", Title = "Jump, then jump again!", Pc = "Press Space, then Space again in the air.", Touch = "Tap JUMP, then tap it again in the air." },
-	{ Id = "Punch", Title = "Punch the robot 3 times!", Pc = "Click to punch.", Touch = "Tap JAB to punch.", Goal = 3 },
-	{ Id = "Heavy", Title = "Now a big hit!", Pc = "Press E for your heavy attack.", Touch = "Tap the red button for your heavy attack." },
-	{ Id = "Special", Title = "Try your special move!", Pc = "Press Q for your special.", Touch = "Tap the yellow button for your special." },
-	{ Id = "KO", Title = "Knock it off the stage!", Pc = "Its damage is high now. Hit it hard (E) and it flies!", Touch = "Its damage is high now. Hit it hard and it flies!" },
+	{ Id = "Move", Title = "🏃 Walk to the robot!", Pc = "Use A and D to move.", Touch = "Use the stick on the left to move." },
+	{ Id = "Jump", Title = "⬆️ Jump two times!", Pc = "Press Space, then Space again in the air.", Touch = "Tap JUMP, then tap it again in the air." },
+	{ Id = "Punch", Title = "👊 Punch it 3 times!", Pc = "Click to punch.", Touch = "Tap JAB to punch.", Goal = 3 },
+	{ Id = "Heavy", Title = "💥 Big hit!", Pc = "Press E for your heavy attack.", Touch = "Tap the red button for your heavy attack." },
+	{ Id = "Special", Title = "⚡ Special move!", Pc = "Press Q for your special.", Touch = "Tap the yellow button for your special." },
+	{ Id = "KO", Title = "🚀 Knock it off!", Pc = "Its damage is high now. Hit it hard (E) and it flies!", Touch = "Its damage is high now. Hit it hard and it flies!" },
 }
 
 local runs = {} -- [Player] = run
