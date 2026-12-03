@@ -1,0 +1,71 @@
+# Publishes the n8n community node (integrations/n8n, npm package n8n-nodes-aipaygen) from GitHub Actions with an npm provenance statement:
+# n8n verifies community nodes only when they are published this way (docs: "From May 1st 2026, nodes submitted for verification must be
+# published using GitHub Actions with a provenance statement"). Run it by pushing a tag like n8n-v0.1.0 whose number matches
+# integrations/n8n/package.json.
+#
+# Authentication, the same pattern as publish-mcp.yml:
+#   - normally npm Trusted Publishing (OIDC), no stored token. npmjs.com > n8n-nodes-aipaygen > Settings > Trusted Publisher: GitHub Actions,
+#     repository Damien829/aipaygen, workflow file publish-n8n.yml, no environment.
+#   - the very first release only: a Trusted Publisher can be added only to a package that already exists, so for that one release store a
+#     short-lived granular npm token as the repository secret NPM_TOKEN. It is used only while that secret exists; the run still publishes from
+#     Actions with provenance. Delete the secret (and revoke the token) once the Trusted Publisher is set.
+name: Publish n8n node
+
+on:
+  push:
+    tags: ["n8n-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/n8n
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: v
+        run: |
+          v=$(node -p "require('./package.json').version")
+          [ "${GITHUB_REF_NAME}" = "n8n-v$v" ] || { echo "::error::tag ${GITHUB_REF_NAME} does not match package.json version $v"; exit 1; }
+          node -e "const p=require('./package.json');if(p.name!=='n8n-nodes-aipaygen'||!p.keywords.includes('n8n-community-node-package')||p.dependencies){console.error('package.json breaks the n8n community node rules');process.exit(1)}"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # the OIDC token npm exchanges for a short-lived publish credential, and the provenance statement
+    defaults:
+      run:
+        working-directory: integrations/n8n
+    env:
+      HAS_NPM_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24   # npm 11.5.1 or later is needed for Trusted Publishing
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm run build
+      - name: "Publish (Trusted Publishing, no stored token)"
+        if: env.HAS_NPM_TOKEN != 'true'
+        run: npm publish --provenance --access public
+      - name: "Publish (first release only: NPM_TOKEN secret exists)"
+        if: env.HAS_NPM_TOKEN == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public

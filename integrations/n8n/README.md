@@ -90,3 +90,9 @@ The package has no runtime dependencies and uses n8n's built-in `httpRequestWith
 ## License
 
 MIT. The licence covers the code, not the AIPayGen name or logo.
+
+## Releasing (maintainers)
+
+Publish only from GitHub Actions, with an npm provenance statement (n8n verifies community nodes only when they are published that way):
+bump `version` in `package.json` and `CHANGELOG.md`, merge, then push a tag `n8n-vX.Y.Z` that matches it. The workflow
+`.github/workflows/publish-n8n.yml` lints, tests, builds and runs `npm publish --provenance`.
