@@ -360,6 +360,56 @@ local function impact(position, color, power)
 	end
 end
 
+-- Launch trail: a fighter sent flying by a big hit leaves a line of smoke puffs behind them, so you can see
+-- how hard (and where) they went. Really hard hits leave hot orange puffs. Ends when they slow down or land.
+local trailing = {} -- [Model] = true while a trail is running
+local function launchTrail(model, power, hitlag)
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	if not root or trailing[model] then
+		return
+	end
+	trailing[model] = true
+	local hot = power >= 130
+	local step = localPlayer:GetAttribute("LightFX") and 0.1 or 0.05
+	task.spawn(function()
+		task.wait(hitlag or 0.1) -- the hitlag freeze, then the launch
+		-- Speed from how far they really moved: someone else's fighter shows up a moment late on this screen
+		-- (network delay), so wait up to half a second for the flight to start, and stop once it slows down.
+		local started = os.clock()
+		local last = root.Position
+		local flying = false
+		while root.Parent and os.clock() - started < 1.4 do
+			local dt = task.wait(step)
+			local speed = (root.Position - last).Magnitude / math.max(dt, 1 / 120)
+			last = root.Position
+			if speed > 28 then
+				flying = true
+			elseif flying or os.clock() - started > 0.5 then
+				break
+			end
+			if not flying then
+				continue -- not moving yet (still waiting for the launch to show up)
+			end
+			local puff = Instance.new("Part")
+			puff.Shape = Enum.PartType.Ball
+			puff.Anchored = true
+			puff.CanCollide = false
+			puff.CanQuery = false
+			puff.CanTouch = false
+			puff.CastShadow = false
+			puff.Material = hot and Enum.Material.Neon or Enum.Material.SmoothPlastic
+			puff.Color = hot and Color3.fromRGB(255, 150, 60) or Color3.fromRGB(235, 235, 240)
+			puff.Transparency = hot and 0.2 or 0.25
+			puff.Size = Vector3.one * (1.2 + math.random() * 0.6)
+			puff.CFrame = CFrame.new(root.Position + Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * 0.8)
+			puff.Parent = fxFolder
+			TweenService:Create(puff, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.one * 2.6, Transparency = 1, Color = Color3.fromRGB(200, 200, 205) }):Play()
+			Debris:AddItem(puff, 0.6)
+		end
+		trailing[model] = nil
+	end)
+end
+
 -- Damage numbers that pop out of whoever got hit.
 local function damageNumber(position, amount, power)
 	local anchor = Instance.new("Part")
@@ -429,6 +479,9 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		burst(msg.Position, msg.Color or Color3.new(1, 1, 1), 0.8, math.clamp(math.floor(power / 15), 4, 14), math.clamp(power / 10, 4, 14))
 		-- The sound that matches the hit; harder hits are louder and a touch deeper.
 		sfx(msg.Sound or "Punch", msg.Position, math.clamp(0.6 + power / 160, 0.6, 1.3), math.clamp(1.1 - power / 600, 0.85, 1.1))
+		if msg.Tumble and power >= 85 and msg.Victim then
+			launchTrail(msg.Victim, power, msg.Hitlag)
+		end
 		if power > 110 then
 			ring(msg.Position, Color3.fromRGB(255, 240, 160), 8)
 			sfx("Slam", msg.Position, 0.5, 0.8) -- a deep thud under the big ones
