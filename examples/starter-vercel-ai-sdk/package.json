@@ -1,0 +1,9 @@
+{
+  "name": "aipaygen-starter-vercel-ai-sdk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node --import tsx index.ts" },
+  "dependencies": { "@ai-sdk/mcp": "^2.0.108", "tsx": "^4.23.15" },
+  "devDependencies": { "@types/node": "^26.6.11", "typescript": "^7.0.2" }
+}
