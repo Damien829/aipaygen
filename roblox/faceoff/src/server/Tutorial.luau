@@ -83,6 +83,7 @@ local function finish(run, completed)
 end
 
 local function advance(run)
+	Analytics.TutorialStep(run.Player, run.Step + 1) -- step N done = funnel step N+1 (step 1 is "started")
 	local data = DataService.Get(run.Player)
 	if data then
 		data.Coins += Tutorial.StepCoins
@@ -235,6 +236,7 @@ function Tutorial.MaybeStart(player)
 
 	Match.Broadcast(ctx)
 	send(run)
+	Analytics.TutorialStep(player, 1)
 	task.spawn(watch, run)
 	return true
 end
@@ -242,6 +244,7 @@ end
 function Tutorial.Skip(player)
 	local run = runs[player]
 	if run then
+		Analytics.TutorialSkipped(player, run.Step)
 		finish(run, false)
 	end
 end

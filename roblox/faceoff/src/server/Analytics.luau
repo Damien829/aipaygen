@@ -1,10 +1,12 @@
 -- Roblox AnalyticsService, the way live-ops teams instrument a game (Creator Hub > Analytics):
 --   Economy:     every coin earned (Source) and spent (Sink), with the balance AFTER the change.
---   Onboarding:  a new player's first steps (join > first fight > first hit > finish > first win > first buy).
+--   Onboarding:  a new player's first steps (join > first fight > first hit > finish > 2nd match > first win > first buy).
+--   Tutorial:    the guided first fight, step by step (started > walked > hit 3 times > knocked it off), plus a
+--                TutorialSkipped custom event with the step they skipped on.
 --   MatchFlow:   every match from queue to results (where do players drop out?).
 --   Custom:      MatchOutcome (mode/map/result), WeaponPickup, SuperUsed.
 -- Server only. Calls from Studio playtests are dropped by Roblox, so this is silent until published.
--- Limits respected: 1 currency, 5 funnels (limit 10), 5 custom event names (limit 100), at most 3 custom fields each.
+-- Limits respected: 1 currency, 6 funnels (limit 10), 7 custom event names (limit 100), at most 3 custom fields each.
 local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
 
@@ -38,27 +40,31 @@ function Analytics.CoinsSpent(player, amount, balance, kind, sku)
 end
 
 -- Onboarding funnel (first time each step happens for a player) ------------------------------------
--- Steps 7-12 are the retention milestones (level 2/5/10, first unlock, party, next-day return).
+-- Steps 8-13 are the retention milestones (level 2/5/10, first unlock, party, next-day return).
+-- (Renumbered on 2026-12-04 to add "Second match finished" while the game still had 0 visits, so no history
+-- was split. From now on only APPEND new steps: the dashboard keeps history per step number.)
 -- "Mode picked" is already in MatchFlow (step 1 carries "Mode - <mode>") and MatchOutcome.
 Analytics.Steps = {
 	Joined = 1,
 	FirstFight = 2,
 	FirstHit = 3,
 	FirstMatchDone = 4,
-	FirstWin = 5,
-	FirstPurchase = 6,
-	Level2 = 7,
-	Level5 = 8,
-	Level10 = 9,
-	FirstUnlock = 10,
-	PartyFormed = 11,
-	CameBackNextDay = 12,
+	SecondMatchDone = 5,
+	FirstWin = 6,
+	FirstPurchase = 7,
+	Level2 = 8,
+	Level5 = 9,
+	Level10 = 10,
+	FirstUnlock = 11,
+	PartyFormed = 12,
+	CameBackNextDay = 13,
 }
 local STEP_NAMES = {
 	"Joined",
 	"First fight started",
 	"First hit landed",
 	"First match finished",
+	"Second match finished",
 	"First win",
 	"First coin purchase",
 	"Reached level 2",
@@ -68,6 +74,7 @@ local STEP_NAMES = {
 	"Joined a party",
 	"Came back the next day",
 }
+Analytics.StepNames = STEP_NAMES
 local onboarded = {} -- [player] = { [step] = true } (avoids resending the same step this session)
 
 function Analytics.Onboarding(player, step)
@@ -161,6 +168,20 @@ function Analytics.SessionStep(player, step)
 		sessionId[player] = id
 	end
 	safe(AnalyticsService.LogFunnelStepEvent, AnalyticsService, player, "Session", id, step, SESSION_STEPS[step])
+end
+
+-- Tutorial funnel (one-time per player): where do new players stop in the guided first fight?
+-- Its own funnel (not onboarding steps) so a skip doesn't count as finishing the earlier steps.
+local TUTORIAL_STEPS = { "Tutorial started", "Walked to the robot", "Hit the robot 3 times", "Knocked the robot off" }
+function Analytics.TutorialStep(player, step)
+	if TUTORIAL_STEPS[step] then
+		safe(AnalyticsService.LogFunnelStepEvent, AnalyticsService, player, "Tutorial", nil, step, TUTORIAL_STEPS[step])
+	end
+end
+
+-- Skipped the tutorial: the value is the step they were on (1 = skipped right away).
+function Analytics.TutorialSkipped(player, step)
+	safe(AnalyticsService.LogCustomEvent, AnalyticsService, player, "TutorialSkipped", step, { [CF1] = "Step - " .. tostring(step) })
 end
 
 Players.PlayerRemoving:Connect(function(player)
