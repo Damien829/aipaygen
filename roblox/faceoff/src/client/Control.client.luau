@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -1224,17 +1225,47 @@ for _, spec in ACTIONS do
 			end
 		end)
 	else
-		b.Activated:Connect(function()
-			if editing then
+		-- Fire on press, not on release: a tap used to wait for the finger to lift, which felt late in a fight.
+		-- Holding JAB keeps jabbing (the input buffer fires each one the moment the last is done), so kids
+		-- can hold it instead of tapping as fast as they can.
+		b.InputBegan:Connect(function(input)
+			if editing or not (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
 				return
 			end
 			if spec.Kind == "Dodge" then
 				dodge()
+			elseif spec.Kind == "Light" then
+				attack("Light")
+				-- The finger's own input object says when it lifts (even if it slid off the button).
+				task.spawn(function()
+					local stopAt = os.clock() + 8 -- never jab forever if a touch end is ever missed
+					task.wait(0.3) -- a quick tap is one jab
+					while input.UserInputState == Enum.UserInputState.Begin or input.UserInputState == Enum.UserInputState.Change do
+						if os.clock() > stopAt or editing then
+							break
+						end
+						attack("Light")
+						task.wait(0.1)
+					end
+				end)
 			else
 				attack(spec.Kind)
 			end
 		end)
 	end
+	-- Press feel: the button squishes in under your thumb and springs back when you let go.
+	local squish = Instance.new("UIScale")
+	squish.Parent = b
+	b.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			TweenService:Create(squish, TweenInfo.new(0.05), { Scale = 0.86 }):Play()
+		end
+	end)
+	b.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			TweenService:Create(squish, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+	end)
 	buttons[spec.Kind] = { Button = b, Icon = icon, Name = name, Shade = shade, Total = 1, Home = spec.Pos, Size = spec.Size }
 end
 
