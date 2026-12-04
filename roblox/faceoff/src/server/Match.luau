@@ -325,6 +325,10 @@ local function award(ctx, entry)
 	if Match.PartyMates(player, ctx) > 0 then
 		Analytics.PartyStep(player, 4)
 	end
+	local data = DataService.Get(player)
+	if data and (data.Wins or 0) + (data.Losses or 0) >= 2 then
+		Analytics.Onboarding(player, Analytics.Steps.SecondMatchDone) -- came back for more after the first fight
+	end
 	if summary then
 		Remotes.Notify:FireClient(player, {
 			Type = "Results",
