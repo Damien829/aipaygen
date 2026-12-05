@@ -15,6 +15,7 @@ local Profile = require(script.Parent.Profile)
 local Visuals = require(script.Parent.Visuals)
 local Weapons = require(script.Parent.Weapons)
 local Ads = require(script.Parent.Ads)
+local WorldBoard = require(script.Parent.WorldBoard)
 
 local P = Visuals.Part
 local Sign = Visuals.Sign
@@ -443,7 +444,15 @@ local function spawnExtras()
 	end
 end
 
+local showWorld = false
 local function updateLeaderboard()
+	-- Every other tick shows the world board (top fighters across all servers), when there is one.
+	showWorld = not showWorld
+	local world = WorldBoard.Top()
+	if showWorld and #world > 0 then
+		leaderLabel.Text = table.concat(WorldBoard.Lines(world, Config.RankFor), "\n")
+		return
+	end
 	local list = {}
 	for _, player in Players:GetPlayers() do
 		local data = DataService.Get(player)
@@ -666,6 +675,10 @@ function Lobby.Build()
 	sparringRing()
 	Ads.Lobby(root)
 	Visuals.Clean(root) -- clean art style: smooth matte surfaces, no busy textures
+	WorldBoard.Start(function(player)
+		local data = DataService.Get(player)
+		return data and data.Trophies
+	end)
 	task.spawn(function()
 		while true do
 			pcall(updateLeaderboard)

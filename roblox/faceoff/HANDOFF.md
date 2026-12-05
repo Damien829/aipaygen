@@ -364,5 +364,4 @@ Do these in order. Each one is a few minutes.
 
 ## Ideas for later
 - More story chapters (Config.Chapters is easy to extend: copy one and change the text).
-- A global leaderboard (OrderedDataStore) for trophies.
 
