@@ -32,6 +32,16 @@ local FONT = Enum.Font.GothamBold -- clean, modern type (less "cartoon Roblox")
 
 local state = nil
 local match = nil
+-- Listen for player data from the very first frame. Building this UI takes a while on phones; if the
+-- handler were only connected at the bottom, the first State message could be dropped (live error:
+-- "Remote event invocation queue exhausted") and the menus stayed empty (blank stats pill, empty Story list).
+-- (The hook lives on the shared Remotes table, not in a local: this script is at Luau's 200-local limit.)
+Remotes.State.OnClientEvent:Connect(function(newState)
+	state = newState
+	if Remotes.OnUIState then
+		Remotes.OnUIState()
+	end
+end)
 local queueMode, queueSince = nil, 0
 
 -- Helpers ------------------------------------------------------------------------------------------
@@ -442,6 +452,25 @@ local function scroller(parent, size, position)
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		Parent = parent,
 	})
+end
+
+-- (Kept on a shared table, not a local: this script is at Luau's 200-local limit.)
+-- Fits a row of fixed-size cards inside its panel body on any screen (phones too), without waiting for
+-- player data. The row is resized by 1/scale so, once scaled, it still fills the body and the cards stay centred.
+Remotes.FitRow = Remotes.FitRow or function(row, body, designW, designH, top)
+	top = top or 0
+	local uiScale = row:FindFirstChildOfClass("UIScale")
+	local function fit()
+		local size = body.AbsoluteSize
+		if size.X < 1 or size.Y - top < 1 then
+			return
+		end
+		local k = math.clamp(math.min(size.X / designW, (size.Y - top) / designH), 0.3, 1)
+		uiScale.Scale = k
+		row.Size = UDim2.fromOffset(size.X / k, (size.Y - top) / k)
+	end
+	body:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
 end
 
 -- Build panel ----------------------------------------------------------------------------------------------------
@@ -1345,9 +1374,8 @@ playPanel.Refresh = function()
 	if state.Featured == "Ranked" or state.Featured == "FFA" then
 		modeInfo[state.Featured].Text = "⭐ FEATURED: +25% XP"
 	end
-	local vp = Workspace.CurrentCamera.ViewportSize
-	playRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 1440) - 40) / 1400, 0.4, 1)
 end
+Remotes.FitRow(playRow, playPanel.Body, 1400, 372) -- 6 cards of 220 x 360
 
 do -- (block keeps these names local to the Modes panel)
 -- Modes: the rotating modes, each a big card. One mode is "featured" each week (+25% Star XP),
@@ -1358,6 +1386,7 @@ local modesRow = new("Frame", { Size = UDim2.new(1, 0, 1, -34), Position = UDim2
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
 })
 new("UIScale", { Parent = modesRow })
+task.defer(Remotes.FitRow, modesRow, modesPanel.Body, 1360, 352, 34) -- 5 tiles of 260 x 340, under the 34 px header
 local modeTiles = {}
 local function modeTile(key, order, icon, title, subtitle, top, bottom, fn)
 	local c = new("TextButton", {
@@ -1406,8 +1435,6 @@ modesPanel.Refresh = function()
 	if modeTiles.Raid.Text == "" then
 		modeTiles.Raid.Text = "🏆 Boss trophies: " .. (state.BossWins or 0)
 	end
-	local vp = Workspace.CurrentCamera.ViewportSize
-	modesRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 1400) - 40) / 1360, 0.4, 1)
 end
 end
 -- The showcase stage (Showcase.client) opens panels through this.
@@ -2403,11 +2430,14 @@ local function refresh()
 end
 
 -- Remote handlers ---------------------------------------------------------------------------------------------------------
-Remotes.State.OnClientEvent:Connect(function(newState)
-	state = newState
+Remotes.OnUIState = function()
 	refresh()
 	refreshVisibility()
-end)
+end
+if state then
+	Remotes.OnUIState()
+end
+Remotes.RequestState:FireServer("Resync") -- ask again in case a message was missed while the UI was building
 
 Remotes.Match.OnClientEvent:Connect(function(payload)
 	local wasIn = match ~= nil

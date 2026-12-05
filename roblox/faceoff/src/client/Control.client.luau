@@ -506,7 +506,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 end)
 
 -- Extra air jumps from your legs ----------------------------------------------------------------------------
-local function onJump()
+local function onJump(fromButton)
 	local character, humanoid, root = parts()
 	if not character or os.clock() < stunUntil or parked then
 		return
@@ -528,7 +528,11 @@ local function onJump()
 		return
 	end
 	if not match and not inAir then
-		humanoid.Jump = true -- lobby: a normal Roblox jump (our touch Jump button is used here too)
+		-- Lobby: a normal Roblox jump. Only our own touch button sets Jump; from JumpRequest Roblox already
+		-- jumps, and setting Jump there fired JumpRequest again on phones (live error: re-entrancy depth exceeded).
+		if fromButton then
+			humanoid.Jump = true
+		end
 		return
 	end
 	if not inAir then
@@ -597,7 +601,9 @@ local function onJump()
 	humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 	localAnim:Fire(character, "Flip")
 end
-UserInputService.JumpRequest:Connect(onJump)
+UserInputService.JumpRequest:Connect(function()
+	onJump(false)
+end)
 
 -- Is there floor just under the feet? (used to end a launch the moment you land)
 local groundParams = RaycastParams.new()
@@ -1205,7 +1211,7 @@ for _, spec in ACTIONS do
 			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
 				touchJumpHeld = true
 				freshJumpPress = true
-				onJump()
+				onJump(true)
 			end
 		end)
 		b.InputEnded:Connect(function(input)
