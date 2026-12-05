@@ -32,6 +32,16 @@ local FONT = Enum.Font.GothamBold -- clean, modern type (less "cartoon Roblox")
 
 local state = nil
 local match = nil
+-- Listen for player data from the very first frame. Building this UI takes a while on phones; if the
+-- handler were only connected at the bottom, the first State message could be dropped (live error:
+-- "Remote event invocation queue exhausted") and the menus stayed empty (blank stats pill, empty Story list).
+-- (The hook lives on the shared Remotes table, not in a local: this script is at Luau's 200-local limit.)
+Remotes.State.OnClientEvent:Connect(function(newState)
+	state = newState
+	if Remotes.OnUIState then
+		Remotes.OnUIState()
+	end
+end)
 local queueMode, queueSince = nil, 0
 
 -- Helpers ------------------------------------------------------------------------------------------
@@ -68,17 +78,33 @@ local function label(props)
 	return new("TextLabel", props)
 end
 
+-- Buttons look and feel like real buttons: a soft top-light gradient (works with any colour, because a
+-- UIGradient multiplies the BackgroundColor3), a dark rim, outlined text, and a quick squash when pressed.
 local function button(text, color, size, parent, props)
 	local b = new("TextButton", {
 		Text = text,
-		Font = FONT,
+		Font = Enum.Font.GothamBlack,
 		TextSize = 17,
 		TextColor3 = WHITE,
+		TextStrokeTransparency = 0.55,
 		BackgroundColor3 = color,
 		Size = size,
-		AutoButtonColor = true,
+		AutoButtonColor = false,
 		Parent = parent,
-	}, { corner(10), stroke(color:Lerp(Color3.new(0, 0, 0), 0.4), 2) })
+	}, {
+		corner(12),
+		stroke(color:Lerp(Color3.new(0, 0, 0), 0.5), 2.5),
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(175, 175, 185)) }),
+	})
+	local press = new("UIScale", { Parent = b })
+	b.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			TweenService:Create(press, TweenInfo.new(0.07), { Scale = 0.92 }):Play()
+		end
+	end)
+	b.InputEnded:Connect(function()
+		TweenService:Create(press, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end)
 	for k, v in props or {} do
 		b[k] = v
 	end
@@ -267,8 +293,8 @@ local savingOff = label({
 -- "💰 COIN WEEKEND +50% · 1d 4h". Only shown while a free event is running.
 local eventChip = label({
 	Size = UDim2.fromOffset(330, 34),
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 8),
+	AnchorPoint = Vector2.new(1, 0), -- top-right: centred, it covered the goal icon beside MENU on phones
+	Position = UDim2.new(1, -10, 0, 8),
 	BackgroundColor3 = BG,
 	BackgroundTransparency = 0.15,
 	TextSize = 19,
@@ -399,6 +425,11 @@ local function openPanel(name)
 	end
 	closePanels()
 	p.Frame.Visible = true
+	local pop = p.Frame:FindFirstChild("Pop")
+	if pop then -- quick pop-in instead of a hard cut
+		pop.Scale = 0.88
+		TweenService:Create(pop, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
 	openName = name
 	if name == "Play" or name == "Friends" then
 		Remotes.Track:FireServer(name == "Play" and "PlayView" or "FriendsOpen", "Panel") -- analytics funnels
@@ -420,9 +451,14 @@ local function makePanel(name, title, maxSize, color)
 		Visible = false,
 		ZIndex = 10,
 		Parent = gui,
-	}, { corner(14), stroke((color or ACCENT):Lerp(Color3.new(1, 1, 1), 0.2), 1.5), new("UISizeConstraint", { MaxSize = maxSize }), new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 185)) }) })
-	label({ Size = UDim2.new(1, -70, 0, 48), Position = UDim2.fromOffset(18, 4), Text = title, TextSize = 28, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = color or WHITE, Parent = frame })
-	local close = button("X", RED, UDim2.fromOffset(44, 44), frame, { Position = UDim2.new(1, -52, 0, 6), TextSize = 24 })
+	}, { corner(18), stroke((color or ACCENT):Lerp(Color3.new(1, 1, 1), 0.2), 3), new("UISizeConstraint", { MaxSize = maxSize }), new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 185)) }), new("UIScale", { Name = "Pop" }) })
+	-- A coloured header band (the panel's own colour) so every screen has a clear, game-like title bar.
+	new("Frame", { Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = color or ACCENT, BorderSizePixel = 0, ZIndex = 10, Parent = frame }, {
+		corner(18),
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(120, 120, 130)), Transparency = NumberSequence.new(0.15, 0.55) }),
+	})
+	label({ Size = UDim2.new(1, -70, 0, 48), Position = UDim2.fromOffset(18, 4), Text = title, TextSize = 28, Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = WHITE, TextStrokeTransparency = 0.4, ZIndex = 11, Parent = frame })
+	local close = button("X", RED, UDim2.fromOffset(44, 44), frame, { Position = UDim2.new(1, -52, 0, 6), TextSize = 24, ZIndex = 12 })
 	close.Activated:Connect(closePanels)
 	local body = new("Frame", { Size = UDim2.new(1, -24, 1, -66), Position = UDim2.fromOffset(12, 56), BackgroundTransparency = 1, Parent = frame })
 	local p = { Frame = frame, Body = body }
@@ -442,6 +478,25 @@ local function scroller(parent, size, position)
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		Parent = parent,
 	})
+end
+
+-- (Kept on a shared table, not a local: this script is at Luau's 200-local limit.)
+-- Fits a row of fixed-size cards inside its panel body on any screen (phones too), without waiting for
+-- player data. The row is resized by 1/scale so, once scaled, it still fills the body and the cards stay centred.
+Remotes.FitRow = Remotes.FitRow or function(row, body, designW, designH, top)
+	top = top or 0
+	local uiScale = row:FindFirstChildOfClass("UIScale")
+	local function fit()
+		local size = body.AbsoluteSize
+		if size.X < 1 or size.Y - top < 1 then
+			return
+		end
+		local k = math.clamp(math.min(size.X / designW, (size.Y - top) / designH), 0.3, 1)
+		uiScale.Scale = k
+		row.Size = UDim2.fromOffset(size.X / k, (size.Y - top) / k)
+	end
+	body:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
 end
 
 -- Build panel ----------------------------------------------------------------------------------------------------
@@ -1345,9 +1400,8 @@ playPanel.Refresh = function()
 	if state.Featured == "Ranked" or state.Featured == "FFA" then
 		modeInfo[state.Featured].Text = "⭐ FEATURED: +25% XP"
 	end
-	local vp = Workspace.CurrentCamera.ViewportSize
-	playRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 1440) - 40) / 1400, 0.4, 1)
 end
+Remotes.FitRow(playRow, playPanel.Body, 1400, 372) -- 6 cards of 220 x 360
 
 do -- (block keeps these names local to the Modes panel)
 -- Modes: the rotating modes, each a big card. One mode is "featured" each week (+25% Star XP),
@@ -1358,6 +1412,7 @@ local modesRow = new("Frame", { Size = UDim2.new(1, 0, 1, -34), Position = UDim2
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
 })
 new("UIScale", { Parent = modesRow })
+task.defer(Remotes.FitRow, modesRow, modesPanel.Body, 1360, 352, 34) -- 5 tiles of 260 x 340, under the 34 px header
 local modeTiles = {}
 local function modeTile(key, order, icon, title, subtitle, top, bottom, fn)
 	local c = new("TextButton", {
@@ -1406,8 +1461,6 @@ modesPanel.Refresh = function()
 	if modeTiles.Raid.Text == "" then
 		modeTiles.Raid.Text = "🏆 Boss trophies: " .. (state.BossWins or 0)
 	end
-	local vp = Workspace.CurrentCamera.ViewportSize
-	modesRow.UIScale.Scale = math.clamp((math.min(vp.X * 0.94, 1400) - 40) / 1360, 0.4, 1)
 end
 end
 -- The showcase stage (Showcase.client) opens panels through this.
@@ -2403,11 +2456,14 @@ local function refresh()
 end
 
 -- Remote handlers ---------------------------------------------------------------------------------------------------------
-Remotes.State.OnClientEvent:Connect(function(newState)
-	state = newState
+Remotes.OnUIState = function()
 	refresh()
 	refreshVisibility()
-end)
+end
+if state then
+	Remotes.OnUIState()
+end
+Remotes.RequestState:FireServer("Resync") -- ask again in case a message was missed while the UI was building
 
 Remotes.Match.OnClientEvent:Connect(function(payload)
 	local wasIn = match ~= nil

@@ -267,6 +267,12 @@ player:GetAttributeChangedSignal("OpenEmotes"):Connect(function()
 		end
 	end)
 end)
+-- Opening any MENU panel folds the emote wheel away (no stacked screens on phones).
+player:GetAttributeChangedSignal("PanelOpen"):Connect(function()
+	if player:GetAttribute("PanelOpen") then
+		setOpen(false)
+	end
+end)
 
 -- Photo booth: frame a nice shot, count down, flash, and offer to save it (Roblox's own capture prompt).
 local shooting = false
