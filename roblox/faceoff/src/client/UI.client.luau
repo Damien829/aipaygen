@@ -933,13 +933,18 @@ local inviteButton = button("📨 INVITE FRIENDS", GREEN, UDim2.new(1, -20, 0, 5
 inviteButton.Activated:Connect(function()
 	local ok, can = pcall(SocialService.CanSendGameInviteAsync, SocialService, player)
 	if ok and can then
-		pcall(SocialService.PromptGameInvite, SocialService, player)
+		-- The invite carries who sent it, so a NEW friend who joins pays out coins to both of you (server/Invites).
+		local options = Instance.new("ExperienceInviteOptions")
+		options.LaunchData = game:GetService("HttpService"):JSONEncode({ inv = player.UserId })
+		options.PromptMessage = "Invite a friend: +" .. Config.InviteRewardCoins .. " coins when a new friend joins you!"
+		pcall(SocialService.PromptGameInvite, SocialService, player, options)
 	else
 		toast("Invites aren't available right now.")
 	end
 end)
-label({ Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(10, 64), Text = "👥 Party up (+10% Star XP together) or ⚔ challenge to a private 1v1:", TextSize = 15, TextColor3 = Color3.fromRGB(255, 225, 180), Parent = friendsPanel.Body })
-local friendsList = scroller(friendsPanel.Body, UDim2.new(1, 0, 1, -94), UDim2.fromOffset(0, 92))
+label({ Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(10, 62), Text = "🎁 A new friend joins you: you get +" .. Config.InviteRewardCoins .. " coins, they get +" .. Config.InviteWelcomeCoins .. "!", TextSize = 15, TextColor3 = Color3.fromRGB(140, 255, 170), Parent = friendsPanel.Body })
+label({ Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(10, 86), Text = "👥 Party up (+10% Star XP together) or ⚔ challenge to a private 1v1:", TextSize = 15, TextColor3 = Color3.fromRGB(255, 225, 180), Parent = friendsPanel.Body })
+local friendsList = scroller(friendsPanel.Body, UDim2.new(1, 0, 1, -116), UDim2.fromOffset(0, 114))
 new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = friendsList })
 friendsPanel.Refresh = function()
 	clear(friendsList)

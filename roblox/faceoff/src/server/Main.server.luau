@@ -16,6 +16,7 @@ local Story = require(script.Parent.Story)
 local Analytics = require(script.Parent.Analytics)
 local Guard = require(script.Parent.Guard)
 local Tutorial = require(script.Parent.Tutorial)
+local Invites = require(script.Parent.Invites)
 require(script.Parent.Weapons) -- weapon pickups (hooks into Combat)
 
 Workspace.Gravity = Config.Gravity
@@ -285,8 +286,10 @@ local function onPlayerAdded(player)
 		DataService.Release(player) -- left while loading
 		return
 	end
+	local isNew = data.FirstSeen == 0 -- read before SetupPlayer stamps the first visit
 	Profile.SetupPlayer(player)
 	Analytics.Onboarding(player, Analytics.Steps.Joined)
+	Invites.OnJoin(player, isNew)
 	Profile.LoadPasses(player) -- yields (one web call per pass)
 	if not player.Parent then
 		DataService.Release(player)

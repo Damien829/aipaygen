@@ -78,6 +78,7 @@ local DEFAULT = {
 	PlayStarsDay = 0, -- day number (os.time() // 86400) the playground star-hunt gift was paid
 	DailyStreak = 0,
 	StarterBought = false,
+	InvitedFriends = {}, -- ["<UserId>"] = true: new friends who joined from this player's invite (rewarded once each)
 	SeenHelp = false,
 	Receipts = {}, -- recent PurchaseIds (idempotent ProcessReceipt)
 }
