@@ -631,7 +631,7 @@ local storyList = scroller(storyPanel.Body)
 new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = storyList })
 storyPanel.Refresh = function()
 	clear(storyList)
-	label({ Size = UDim2.new(1, -10, 0, 40), Text = "Dr. Junk stole every part in Mix City! Beat each boss to win their part.", TextSize = 16, TextWrapped = true, TextColor3 = Color3.fromRGB(220, 200, 255), LayoutOrder = 0, Parent = storyList })
+	label({ Size = UDim2.new(1, -10, 0, 40), Text = "Dr. Junk stole every part in Mix City! Beat each boss to win their part. Act 2 starts at Chapter 6.", TextSize = 16, TextWrapped = true, TextColor3 = Color3.fromRGB(220, 200, 255), LayoutOrder = 0, Parent = storyList })
 	for i, chapter in Config.Chapters do
 		local cleared = i <= state.StoryCleared
 		local unlocked = i <= state.StoryCleared + 1
