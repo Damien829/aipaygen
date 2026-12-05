@@ -3,6 +3,10 @@ local Config = {}
 
 Config.GameName = "SMASH"
 Config.StartCoins = 150
+-- Invite rewards (server/Invites.luau): a NEW friend joins from your invite while you are in the game.
+Config.InviteRewardCoins = 200 -- to the inviter
+Config.InviteWelcomeCoins = 100 -- to the new friend
+Config.InviteRewardCap = 10 -- friends that pay out, per player, ever
 Config.Gravity = 140 -- heavier, snappier arcs (Smash feels fast because falls are heavy)
 
 -- Fight rules -------------------------------------------------------------------------
