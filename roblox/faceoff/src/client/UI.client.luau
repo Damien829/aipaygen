@@ -78,17 +78,33 @@ local function label(props)
 	return new("TextLabel", props)
 end
 
+-- Buttons look and feel like real buttons: a soft top-light gradient (works with any colour, because a
+-- UIGradient multiplies the BackgroundColor3), a dark rim, outlined text, and a quick squash when pressed.
 local function button(text, color, size, parent, props)
 	local b = new("TextButton", {
 		Text = text,
-		Font = FONT,
+		Font = Enum.Font.GothamBlack,
 		TextSize = 17,
 		TextColor3 = WHITE,
+		TextStrokeTransparency = 0.55,
 		BackgroundColor3 = color,
 		Size = size,
-		AutoButtonColor = true,
+		AutoButtonColor = false,
 		Parent = parent,
-	}, { corner(10), stroke(color:Lerp(Color3.new(0, 0, 0), 0.4), 2) })
+	}, {
+		corner(12),
+		stroke(color:Lerp(Color3.new(0, 0, 0), 0.5), 2.5),
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(175, 175, 185)) }),
+	})
+	local press = new("UIScale", { Parent = b })
+	b.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			TweenService:Create(press, TweenInfo.new(0.07), { Scale = 0.92 }):Play()
+		end
+	end)
+	b.InputEnded:Connect(function()
+		TweenService:Create(press, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end)
 	for k, v in props or {} do
 		b[k] = v
 	end
@@ -277,8 +293,8 @@ local savingOff = label({
 -- "💰 COIN WEEKEND +50% · 1d 4h". Only shown while a free event is running.
 local eventChip = label({
 	Size = UDim2.fromOffset(330, 34),
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 8),
+	AnchorPoint = Vector2.new(1, 0), -- top-right: centred, it covered the goal icon beside MENU on phones
+	Position = UDim2.new(1, -10, 0, 8),
 	BackgroundColor3 = BG,
 	BackgroundTransparency = 0.15,
 	TextSize = 19,
@@ -409,6 +425,11 @@ local function openPanel(name)
 	end
 	closePanels()
 	p.Frame.Visible = true
+	local pop = p.Frame:FindFirstChild("Pop")
+	if pop then -- quick pop-in instead of a hard cut
+		pop.Scale = 0.88
+		TweenService:Create(pop, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
 	openName = name
 	if name == "Play" or name == "Friends" then
 		Remotes.Track:FireServer(name == "Play" and "PlayView" or "FriendsOpen", "Panel") -- analytics funnels
@@ -430,9 +451,14 @@ local function makePanel(name, title, maxSize, color)
 		Visible = false,
 		ZIndex = 10,
 		Parent = gui,
-	}, { corner(14), stroke((color or ACCENT):Lerp(Color3.new(1, 1, 1), 0.2), 1.5), new("UISizeConstraint", { MaxSize = maxSize }), new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 185)) }) })
-	label({ Size = UDim2.new(1, -70, 0, 48), Position = UDim2.fromOffset(18, 4), Text = title, TextSize = 28, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = color or WHITE, Parent = frame })
-	local close = button("X", RED, UDim2.fromOffset(44, 44), frame, { Position = UDim2.new(1, -52, 0, 6), TextSize = 24 })
+	}, { corner(18), stroke((color or ACCENT):Lerp(Color3.new(1, 1, 1), 0.2), 3), new("UISizeConstraint", { MaxSize = maxSize }), new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 185)) }), new("UIScale", { Name = "Pop" }) })
+	-- A coloured header band (the panel's own colour) so every screen has a clear, game-like title bar.
+	new("Frame", { Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = color or ACCENT, BorderSizePixel = 0, ZIndex = 10, Parent = frame }, {
+		corner(18),
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(120, 120, 130)), Transparency = NumberSequence.new(0.15, 0.55) }),
+	})
+	label({ Size = UDim2.new(1, -70, 0, 48), Position = UDim2.fromOffset(18, 4), Text = title, TextSize = 28, Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = WHITE, TextStrokeTransparency = 0.4, ZIndex = 11, Parent = frame })
+	local close = button("X", RED, UDim2.fromOffset(44, 44), frame, { Position = UDim2.new(1, -52, 0, 6), TextSize = 24, ZIndex = 12 })
 	close.Activated:Connect(closePanels)
 	local body = new("Frame", { Size = UDim2.new(1, -24, 1, -66), Position = UDim2.fromOffset(12, 56), BackgroundTransparency = 1, Parent = frame })
 	local p = { Frame = frame, Body = body }

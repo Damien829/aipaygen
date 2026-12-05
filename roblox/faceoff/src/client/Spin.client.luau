@@ -218,6 +218,12 @@ player:GetAttributeChangedSignal("OpenSpin"):Connect(function()
 	panel.Visible = true
 	refresh()
 end)
+-- Opening any MENU panel closes the spin screen, so two screens never stack on a phone.
+player:GetAttributeChangedSignal("PanelOpen"):Connect(function()
+	if player:GetAttribute("PanelOpen") then
+		panel.Visible = false
+	end
+end)
 
 Remotes.State.OnClientEvent:Connect(function(state)
 	if state and state.CanSpin ~= nil then
