@@ -363,5 +363,6 @@ Do these in order. Each one is a few minutes.
 | `src/client/Intro.client.luau` | The fly-over intro with titles when you join |
 
 ## Ideas for later
-- More story chapters (Config.Chapters is easy to extend: copy one and change the text).
+- More story chapters (Config.Chapters is easy to extend: copy one and change the text). Act 2 (chapters 6-8) is in.
+- Studio test hooks for story: workspace attribute StoryAll = true unlocks every chapter; StoryTestChapter = n starts chapter n for the first player (Studio only).
 

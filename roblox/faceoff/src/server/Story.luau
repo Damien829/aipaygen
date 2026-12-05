@@ -263,7 +263,9 @@ function Story.Start(player, index)
 		return false
 	end
 	index = math.floor(index)
-	if index > data.StoryCleared + 1 then
+	-- Studio test hook: workspace attribute StoryAll = true lets any chapter start (never in a live game).
+	local testAll = game:GetService("RunService"):IsStudio() and workspace:GetAttribute("StoryAll") == true
+	if index > data.StoryCleared + 1 and not testAll then
 		Profile.Toast(player, "Beat Chapter " .. data.StoryCleared + 1 .. " first!")
 		return false
 	end
@@ -315,6 +317,16 @@ function Story.Init()
 			return false
 		end
 		return Story.Start(player, ...)
+	end
+	-- Studio test hook: set workspace attribute StoryTestChapter = n to start chapter n for the first player.
+	if game:GetService("RunService"):IsStudio() then
+		workspace:GetAttributeChangedSignal("StoryTestChapter"):Connect(function()
+			local n = workspace:GetAttribute("StoryTestChapter")
+			local first = game:GetService("Players"):GetPlayers()[1]
+			if first and type(n) == "number" then
+				Story.Start(first, n)
+			end
+		end)
 	end
 	Remotes.RequestState.OnServerEvent:Connect(function(player, what)
 		local run = runs[player]

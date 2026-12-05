@@ -989,6 +989,9 @@ Config.Speakers = {
 	Blaze = { Name = "Blaze Jaw", Icon = "🐲", Color = c(255, 110, 30) },
 	Gale = { Name = "Captain Gale", Icon = "🏴‍☠️", Color = c(90, 200, 255) },
 	Mega = { Name = "MEGA JUNK", Icon = "👾", Color = c(255, 60, 90) },
+	Sprocket = { Name = "Sensei Sprocket", Icon = "🥋", Color = c(255, 130, 170) },
+	Orbit = { Name = "Commander Orbit", Icon = "🛰️", Color = c(150, 160, 255) },
+	Titan = { Name = "JUNK TITAN", Icon = "🦾", Color = c(255, 200, 60) },
 	You = { Name = "You", Icon = "😎", Color = c(90, 255, 140) },
 }
 
@@ -1130,6 +1133,90 @@ Config.Chapters = {
 			{ "Bolt", "Because it was never about having the most parts, Doctor. It's how you MIX them." },
 			{ "Junk", "...Hmph. Fine. Take the Thunder King Head. And give me back my screwdriver." },
 			{ "Bolt", "You did it, Mixer! You're a Saga Hero! Now go show the arenas what you can do." },
+		},
+	},
+	-- ACT 2: Dr. Junk escapes with his screwdriver and builds a new army. Same rules: beat each boss for its part.
+	{
+		Name = "Act 2: Sunset Dojo",
+		Arena = "Dojo",
+		Boss = "Sensei Sprocket",
+		Reward = "Claw",
+		Coins = 1100,
+		XP = 320,
+		Intro = {
+			{ "Bolt", "Mixer! Dr. Junk ran off with his screwdriver. He's building something new!" },
+			{ "Junk", "You beat MEGA JUNK with leftovers? Then I'll steal your MOVES instead!" },
+			{ "Junk", "Dojo Bots! Copy that rookie's every punch!" },
+			{ "Bolt", "They block a lot. Use a heavy hit or a grab to break through!" },
+		},
+		Waves = {
+			{ minion("Dojo Bot", { Head = "Bolt", Arms = "Spring", Legs = "SpringLegs" }, c(230, 150, 170)), minion("Dojo Bot", { Head = "Magnet", Arms = "Gloves", Legs = "Sneakers" }, c(230, 150, 170)) },
+			{ minion("Dojo Bot", { Head = "Blaster", Arms = "Drill", Legs = "SpringLegs" }, c(230, 150, 170)), minion("Dojo Bot", { Head = "Frost", Arms = "Spring", Legs = "Wheels" }, c(230, 150, 170)), minion("Dojo Bot", { Head = "Bolt", Arms = "Claw", Legs = "Sneakers" }, c(230, 150, 170)) },
+		},
+		BossIntro = {
+			{ "Sprocket", "I am Sensei Sprocket. My Crab Claws have never lost a grip." },
+			{ "Bolt", "She's fast. Dodge, then hit back while she recovers!" },
+		},
+		BossDef = { Kit = "Speedster", Style = "KungFu", Name = "Sensei Sprocket", Loadout = { Head = "Magnet", Arms = "Claw", Legs = "SpringLegs" }, Color = c(255, 130, 170), Scale = 1.7, Weight = 0.95, Stocks = 3, Speed = 1.1, Skill = 0.75, Boss = true },
+		Outro = {
+			{ "Sprocket", "A true student of the mix. The Crab Claws are yours." },
+			{ "Bolt", "Crab Claws! Grab them and throw them off the edge." },
+			{ "Junk", "Grr! Commander Orbit will launch you into SPACE!" },
+		},
+	},
+	{
+		Name = "Act 2: Orbital Station",
+		Arena = "Harbor",
+		Boss = "Commander Orbit",
+		Reward = "Dragon",
+		Coins = 1250,
+		XP = 340,
+		Intro = {
+			{ "Bolt", "An orbital station, high above Mix City! Watch the edges, it's a long way down." },
+			{ "Junk", "Space Bots! Send this pest back down to Mix City!" },
+		},
+		Waves = {
+			{ minion("Space Bot", { Head = "Blaster", Arms = "Rocket", Legs = "Cloud" }, c(160, 170, 230)), minion("Space Bot", { Head = "Magnet", Arms = "Drill", Legs = "SpringLegs" }, c(160, 170, 230)) },
+			{ minion("Space Bot", { Head = "Frost", Arms = "Hammer", Legs = "Wheels" }, c(160, 170, 230)), minion("Space Bot", { Head = "Bolt", Arms = "Rocket", Legs = "Cloud" }, c(160, 170, 230)), minion("Space Bot", { Head = "Blaster", Arms = "Claw", Legs = "Treads" }, c(160, 170, 230)) },
+		},
+		BossIntro = {
+			{ "Orbit", "Commander Orbit, reporting. My Dragon Head breathes fire in zero-G." },
+			{ "Bolt", "Stay away from his fire breath. Hit him from above!" },
+		},
+		BossDef = { Kit = "Tank", Style = "Kickboxer", Name = "Commander Orbit", Loadout = { Head = "Dragon", Arms = "Rocket", Legs = "Cloud" }, Color = c(150, 160, 255), Scale = 2.0, Weight = 0.8, Stocks = 3, Speed = 1.05, Skill = 0.8, Boss = true },
+		Outro = {
+			{ "Orbit", "Mission... failed. Take the Dragon Head, rookie." },
+			{ "Bolt", "The Dragon Head! Now find Dr. Junk before he finishes his new giant!" },
+			{ "Junk", "Too late! JUNK TITAN is ready on Sky Island. Come and see!" },
+		},
+	},
+	{
+		Name = "Act 2: Sky Island",
+		Arena = "Canyon",
+		Boss = "JUNK TITAN",
+		Reward = "Rocket",
+		Title = "Legend of Mix City",
+		Coins = 1600,
+		XP = 400,
+		Intro = {
+			{ "Bolt", "Sky Island. This is Dr. Junk's last stand. Everything you have, Mixer!" },
+			{ "Junk", "Elite Bots! Wear the rookie down before my TITAN wakes up!" },
+		},
+		Waves = {
+			{ minion("Elite Bot", { Head = "Dragon", Arms = "Hammer", Legs = "RocketBoots" }, c(200, 160, 60)), minion("Elite Bot", { Head = "Frost", Arms = "Claw", Legs = "Cloud" }, c(200, 160, 60)) },
+			{ minion("Elite Bot", { Head = "Thunder", Arms = "Drill", Legs = "Treads" }, c(200, 160, 60)), minion("Elite Bot", { Head = "Magnet", Arms = "Rocket", Legs = "SpringLegs" }, c(200, 160, 60)), minion("Elite Bot", { Head = "Dragon", Arms = "Spring", Legs = "Wheels" }, c(200, 160, 60)) },
+		},
+		BossIntro = {
+			{ "Junk", "Behold JUNK TITAN! Bigger than MEGA JUNK, with Rocket Fists!" },
+			{ "Titan", "TITAN ONLINE. ROCKET FISTS: READY." },
+			{ "Bolt", "It's slow but it hits hard. Dodge the fists, then launch it!" },
+		},
+		BossDef = { Kit = "Tank", Style = "Brawler", Name = "JUNK TITAN", Loadout = { Head = "Thunder", Arms = "Rocket", Legs = "RocketBoots" }, Color = c(255, 200, 60), Scale = 2.4, Weight = 0.65, Stocks = 3, Speed = 1.0, Skill = 0.85, Boss = true },
+		Outro = {
+			{ "Titan", "TITAN... POWERING... DOWN..." },
+			{ "Junk", "Again?! Okay, okay. Maybe I should just enter the arenas like everyone else." },
+			{ "Bolt", "Rocket Fists are yours! You're the Legend of Mix City now!" },
+			{ "Junk", "See you in Ranked, rookie. I'll be practicing." },
 		},
 	},
 }
