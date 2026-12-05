@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aipaygen-mcp"
-version = "2.7.3"
+version = "2.7.4"
 description = "AIPayGen MCP server for stdio clients: 100+ pay-per-call tools for web and company intelligence, AI text and media, and crypto data. Pay with x402 or prepaid credit; a free key includes $0.25 of trial credit. No dependencies."
 readme = "README.md"
 license = "MIT"
