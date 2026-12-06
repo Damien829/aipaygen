@@ -96,14 +96,16 @@ local function button(text, color, size, parent, props)
 		stroke(color:Lerp(Color3.new(0, 0, 0), 0.5), 2.5),
 		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(175, 175, 185)) }),
 	})
-	local press = new("UIScale", { Parent = b })
+	-- Press feedback darkens the button instead of shrinking it: a shrinking button moves its edges out from
+	-- under a finger on phones, and the tap is lost (same bug the factory kit had).
+	local shade = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = b.ZIndex + 1, Parent = b }, { corner(12) })
 	b.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-			TweenService:Create(press, TweenInfo.new(0.07), { Scale = 0.92 }):Play()
+			shade.BackgroundTransparency = 0.72
 		end
 	end)
 	b.InputEnded:Connect(function()
-		TweenService:Create(press, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		TweenService:Create(shade, TweenInfo.new(0.18), { BackgroundTransparency = 1 }):Play()
 	end)
 	for k, v in props or {} do
 		b[k] = v
