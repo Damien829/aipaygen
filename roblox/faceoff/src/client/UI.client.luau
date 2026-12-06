@@ -2350,9 +2350,11 @@ RunService.RenderStepped:Connect(function()
 			timerLabel.Text = ""
 		elseif match.Phase == "Fight" then
 			roundLabel.Text = ""
+			bigLabel.Text = "" -- the last countdown digit must not stay on screen during the fight
 			timerLabel.Text = match.Kind == "Match" and Format.Time(left) or ""
 		else
 			timerLabel.Text = ""
+			bigLabel.Text = ""
 		end
 	end
 	if queueMode then
