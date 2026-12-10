@@ -136,9 +136,21 @@ local function tryRevive(run)
 	-- No countdown is shown: the player decides, and "No thanks" ends it right away.
 	-- The time limit is only a quiet safety net in case the pop-up is ignored.
 	run.ReviveDeclined = false
+	run.ReviveBuying = false
+	run.ReviveExtended = false
 	Remotes.Notify:FireClient(player, { Type = "Revive" })
 	local deadline = os.clock() + Config.ReviveWindow
-	while os.clock() < deadline and player.Parent and not run.Done and not run.ReviveDeclined do
+	while player.Parent and not run.Done and not run.ReviveDeclined do
+		-- While Roblox's buy window is open, or a paid receipt is on its way, never time out:
+		-- the fight must still be waiting when the Second Wind arrives (bug 2026-12-10: Robux taken,
+		-- the 30 s window ran out during the purchase, the player was sent home).
+		if run.ReviveBuying and not run.ReviveExtended then
+			run.ReviveExtended = true
+			deadline = math.max(deadline, os.clock() + Config.ReviveBuyWindow)
+		end
+		if os.clock() >= deadline then
+			break
+		end
 		task.wait(0.2)
 		if data.Revives > 0 then
 			data.Revives -= 1
@@ -332,6 +344,17 @@ function Story.Init()
 		local run = runs[player]
 		if run and what == "DeclineRevive" then
 			run.ReviveDeclined = true
+		elseif run and what == "BuyingRevive" then
+			run.ReviveBuying = true
+		end
+	end)
+	-- Server-side signal too, so a slow or lost client message can't end the fight mid-purchase.
+	game:GetService("MarketplaceService").PromptProductPurchaseFinished:Connect(function(userId, productId, isPurchased)
+		local player = Players:GetPlayerByUserId(userId)
+		local run = player and runs[player]
+		if run and isPurchased and productId == Config.Products.SecondWind.Id then
+			run.ReviveBuying = true
+			run.ReviveExtended = false -- a fresh wait for the receipt
 		end
 	end)
 	Remotes.DialogueDone.OnServerEvent:Connect(function(player)

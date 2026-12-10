@@ -1688,6 +1688,7 @@ task.spawn(function() -- once the live Roblox price is in, show that one
 end)
 local reviveNo = button("No thanks", GRAY, UDim2.fromOffset(120, 48), revive, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 48, 1, -16) })
 reviveBuy.Activated:Connect(function()
+	Remotes.RequestState:FireServer("BuyingRevive") -- keeps the fight waiting while the buy window is open
 	buyProduct("SecondWind")
 end)
 reviveNo.Activated:Connect(function()

@@ -1223,6 +1223,7 @@ Config.Chapters = {
 Config.StoryReplayCoins = 100
 Config.StoryReplayXP = 50
 Config.ReviveWindow = 30 -- safety net only: the Second Wind pop-up shows no timer and "No thanks" ends it at once
+Config.ReviveBuyWindow = 120 -- once the player taps Buy (or Roblox confirms the purchase), wait this long for the receipt
 
 -- Bots for matchmaking fill
 Config.BotNames = { "Bot Sparky", "Bot Gizmo", "Bot Rusty", "Bot Nova", "Bot Pixel", "Bot Turbo", "Bot Widget", "Bot Zappy" }
