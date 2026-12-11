@@ -1,0 +1,12 @@
+{
+  "name": "aipaygen",
+  "version": "0.1.0",
+  "description": "AIPayGen: 100+ pay-per-call tools (web and company intel, AI media, crypto) over remote MCP. Pay per call with x402 or credit; free trial key.",
+  "author": {
+    "name": "Damien829",
+    "url": "https://github.com/Damien829"
+  },
+  "homepage": "https://aipaygen.com",
+  "repository": "https://github.com/Damien829/aipaygen",
+  "keywords": ["mcp", "x402", "tools", "pay-per-call"]
+}

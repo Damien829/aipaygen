@@ -1,0 +1,16 @@
+{
+  "name": "aipaygen",
+  "description": "AIPayGen MCP server for Claude Code",
+  "owner": {
+    "name": "Damien829",
+    "url": "https://github.com/Damien829"
+  },
+  "plugins": [
+    {
+      "name": "aipaygen",
+      "source": "./plugins/aipaygen",
+      "description": "AIPayGen: 100+ pay-per-call tools (web and company intel, AI media, crypto) over remote MCP. x402 or credit; free trial key.",
+      "homepage": "https://aipaygen.com"
+    }
+  ]
+}

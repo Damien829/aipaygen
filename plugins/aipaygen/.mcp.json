@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "aipaygen": {
+      "type": "http",
+      "url": "https://mcp.aipaygen.com/mcp/starter"
+    }
+  }
+}

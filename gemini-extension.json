@@ -1,0 +1,11 @@
+{
+  "name": "aipaygen",
+  "version": "0.1.0",
+  "description": "AIPayGen: 100+ pay-per-call tools (web and company intel, AI media, crypto). Pay per call with x402 or credit; free trial key.",
+  "mcpServers": {
+    "aipaygen": {
+      "httpUrl": "https://mcp.aipaygen.com/mcp/starter"
+    }
+  },
+  "contextFileName": "GEMINI.md"
+}

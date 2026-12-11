@@ -18,6 +18,9 @@
 | Claude.ai | Settings → Connectors → Add custom connector → `https://mcp.aipaygen.com/mcp/starter` |
 | ChatGPT (developer mode) | Settings → Connectors → Create → `https://mcp.aipaygen.com/mcp/starter` |
 | Any stdio client | `npx -y aipaygen-mcp --toolset starter` |
+| Claude Code plugin | `/plugin marketplace add Damien829/aipaygen` then `/plugin install aipaygen@aipaygen` |
+| Gemini CLI | `gemini extensions install https://github.com/Damien829/aipaygen` |
+| Goose | See [docs/goose-extension.md](docs/goose-extension.md) |
 | Coding agents (Cline and others) | Point the agent at [`llms-install.md`](llms-install.md) |
 
 These install the **starter** profile: about a dozen of the most-used tools plus `discover_tools`, which searches and calls the rest, so your agent keeps its tool choice small (agents pick worse past about 15 tools). For every tool use `https://mcp.aipaygen.com/mcp`; focused sets are listed in [the docs](https://aipaygen.com/docs).
