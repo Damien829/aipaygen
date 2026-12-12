@@ -287,6 +287,9 @@ local function onPlayerAdded(player)
 		return
 	end
 	local isNew = data.FirstSeen == 0 -- read before SetupPlayer stamps the first visit
+	if not isNew and next(data.Onboarded) == nil then
+		data.Onboarded["1"] = true -- joined before steps were saved: don't count them as new again
+	end
 	Profile.SetupPlayer(player)
 	Analytics.Onboarding(player, Analytics.Steps.Joined)
 	Invites.OnJoin(player, isNew)

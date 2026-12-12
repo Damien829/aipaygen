@@ -10,6 +10,8 @@
 local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
 
+local DataService = require(script.Parent.DataService)
+
 local Analytics = {}
 
 local CF1 = Enum.AnalyticsCustomFieldKeys.CustomField01.Name
@@ -77,16 +79,25 @@ local STEP_NAMES = {
 Analytics.StepNames = STEP_NAMES
 local onboarded = {} -- [player] = { [step] = true } (avoids resending the same step this session)
 
+-- Each step is logged once per player EVER (saved in data.Onboarded), not once per visit, so a
+-- returning player doesn't count as "Joined" or "First win" again. Players from before this was
+-- saved may log a step one last time.
 function Analytics.Onboarding(player, step)
 	local done = onboarded[player]
 	if not done then
 		done = {}
 		onboarded[player] = done
 	end
-	if done[step] then
+	local data = DataService.Get(player)
+	local saved = data and data.Onboarded
+	local key = tostring(step)
+	if done[step] or (saved and saved[key]) then
 		return
 	end
 	done[step] = true
+	if saved then
+		saved[key] = true
+	end
 	safe(AnalyticsService.LogOnboardingFunnelStepEvent, AnalyticsService, player, step, STEP_NAMES[step])
 end
 
