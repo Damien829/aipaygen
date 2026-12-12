@@ -505,11 +505,11 @@ end
 local build = makePanel("Build", "🔧 BUILD YOUR FIGHTER", Vector2.new(860, 600), Color3.fromRGB(255, 170, 60))
 local buildTab = "Head"
 local buildSummary = label({ Size = UDim2.new(1, 0, 0, 24), Text = "", TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(255, 225, 180), TextTruncate = Enum.TextTruncate.AtEnd, Parent = build.Body })
-local tabRow = new("Frame", { Size = UDim2.new(1, 0, 0, 38), Position = UDim2.fromOffset(0, 28), BackgroundTransparency = 1, Parent = build.Body }, {
+local tabRow = new("Frame", { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 28), BackgroundTransparency = 1, Parent = build.Body }, {
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
-local buildGrid = scroller(build.Body, UDim2.new(1, 0, 1, -74), UDim2.fromOffset(0, 74))
-new("UIGridLayout", { CellSize = UDim2.fromOffset(158, 200), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = buildGrid })
+local buildGrid = scroller(build.Body, UDim2.new(1, 0, 1, -80), UDim2.fromOffset(0, 80))
+new("UIGridLayout", { CellSize = UDim2.fromOffset(158, 212), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = buildGrid })
 local tabs = {
 	{ "Head", "🧠 HEAD" },
 	{ "Arms", "💪 ARMS" },
@@ -520,7 +520,7 @@ local tabs = {
 }
 local tabButtons = {}
 for i, tab in tabs do
-	local b = button(tab[2], CARD, UDim2.fromOffset(100, 36), tabRow, { LayoutOrder = i, TextSize = 15 })
+	local b = button(tab[2], CARD, UDim2.fromOffset(100, 44), tabRow, { LayoutOrder = i, TextSize = 15 })
 	tabButtons[tab[1]] = b
 	b.Activated:Connect(function()
 		buildTab = tab[1]
@@ -563,7 +563,7 @@ local function partCard(key, order)
 	else
 		text, color = "🔒 " .. part.Source, Color3.fromRGB(70, 70, 90)
 	end
-	local b = button(text, color, UDim2.new(1, -12, 0, 32), c, { Position = UDim2.new(0, 6, 1, -38), TextSize = 13, TextWrapped = true })
+	local b = button(text, color, UDim2.new(1, -12, 0, 44), c, { Position = UDim2.new(0, 6, 1, -50), TextSize = 13, TextWrapped = true })
 	b.Activated:Connect(function()
 		if equipped then
 			return
@@ -598,7 +598,7 @@ local function paintCard(key, order)
 	else
 		text, bcolor = "🔒 " .. paint.Source, Color3.fromRGB(70, 70, 90)
 	end
-	local b = button(text, bcolor, UDim2.new(1, -12, 0, 32), c, { Position = UDim2.new(0, 6, 1, -38), TextSize = 13, TextWrapped = true })
+	local b = button(text, bcolor, UDim2.new(1, -12, 0, 44), c, { Position = UDim2.new(0, 6, 1, -50), TextSize = 13, TextWrapped = true })
 	b.Activated:Connect(function()
 		if state.Paint == key then
 			return
@@ -650,7 +650,7 @@ build.Refresh = function()
 			else
 				text, color = "LEARN 💰" .. Format.Number(price), GOLD:Lerp(Color3.new(0, 0, 0), 0.15)
 			end
-			local b = button(text, color, UDim2.new(1, -12, 0, 32), c, { Position = UDim2.new(0, 6, 1, -38), TextSize = 14 })
+			local b = button(text, color, UDim2.new(1, -12, 0, 44), c, { Position = UDim2.new(0, 6, 1, -50), TextSize = 14 })
 			b.Activated:Connect(function()
 				if not current then
 					invoke(Remotes.SetStyle, key)
@@ -672,7 +672,7 @@ build.Refresh = function()
 		for i, title in state.Titles do
 			local c = card(buildGrid, i, state.Title == title and GOLD or GRAY)
 			label({ Size = UDim2.new(1, -10, 0, 90), Position = UDim2.fromOffset(5, 20), Text = "🏷️\n" .. title, TextSize = 18, TextWrapped = true, Parent = c })
-			local b = button(state.Title == title and "WEARING" or "WEAR", state.Title == title and GRAY or GREEN, UDim2.new(1, -12, 0, 32), c, { Position = UDim2.new(0, 6, 1, -38) })
+			local b = button(state.Title == title and "WEARING" or "WEAR", state.Title == title and GRAY or GREEN, UDim2.new(1, -12, 0, 44), c, { Position = UDim2.new(0, 6, 1, -50) })
 			b.Activated:Connect(function()
 				invoke(Remotes.SetTitle, title)
 			end)
@@ -844,7 +844,7 @@ shopPanel.Refresh = function()
 		else
 			text, bcolor = "R$ " .. info.Price, GREEN
 		end
-		local b = button(text, bcolor, UDim2.new(1, -14, 0, 38), c, { Position = UDim2.new(0, 7, 1, -44) })
+		local b = button(text, bcolor, UDim2.new(1, -14, 0, 44), c, { Position = UDim2.new(0, 7, 1, -50) })
 		b.Activated:Connect(function()
 			if not owned then
 				onBuy()
@@ -861,7 +861,7 @@ shopPanel.Refresh = function()
 		label({ Size = UDim2.new(1, 0, 0, 50), Position = UDim2.fromOffset(0, 6), Text = "🎬", TextSize = 40, Parent = c })
 		label({ Size = UDim2.new(1, -10, 0, 24), Position = UDim2.fromOffset(5, 56), Text = "Free Coins", TextSize = 18, Parent = c })
 		label({ Size = UDim2.new(1, -14, 0, 76), Position = UDim2.fromOffset(7, 82), Text = "Watch a short video ad to get " .. reward.Coins .. " coins. Totally optional.", TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = Color3.fromRGB(215, 215, 235), Parent = c })
-		local watch = button("Watch ad: +" .. reward.Coins .. " 💰", GREEN, UDim2.new(1, -14, 0, 38), c, { Position = UDim2.new(0, 7, 1, -44), TextSize = 15 })
+		local watch = button("Watch ad: +" .. reward.Coins .. " 💰", GREEN, UDim2.new(1, -14, 0, 44), c, { Position = UDim2.new(0, 7, 1, -50), TextSize = 15 })
 		watch.Activated:Connect(function()
 			c.Visible = false
 			Remotes.WatchAd:FireServer()
@@ -1097,7 +1097,7 @@ fightersPanel.Refresh = function()
 		else
 			text, color = "🔒 " .. Config.RankFor(def.Rank).Name .. " rank", Color3.fromRGB(70, 70, 90)
 		end
-		local b = button(text, color, UDim2.new(1, -12, 0, 34), c, { Position = UDim2.new(0, 6, 1, -40), TextSize = 14 })
+		local b = button(text, color, UDim2.new(1, -12, 0, 44), c, { Position = UDim2.new(0, 6, 1, -50), TextSize = 14 })
 		b.Activated:Connect(function()
 			if not current then
 				invoke(Remotes.SetCharacter, key)
@@ -1579,7 +1579,7 @@ local fightChoices =new("Frame", { Visible = false, Parent = gui }) -- (kept so 
 
 local queueBar = new("Frame", { Size = UDim2.fromOffset(420, 56), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), BackgroundColor3 = BG, Visible = false, Parent = gui }, { corner(14), stroke(GOLD, 2) })
 local queueText = label({ Size = UDim2.new(1, -130, 1, 0), Position = UDim2.fromOffset(12, 0), Text = "", TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, Parent = queueBar })
-local leaveButton = button("Leave", RED, UDim2.fromOffset(100, 40), queueBar, { Position = UDim2.new(1, -110, 0.5, -20) })
+local leaveButton = button("Leave", RED, UDim2.fromOffset(100, 44), queueBar, { Position = UDim2.new(1, -110, 0.5, -22) })
 leaveButton.Activated:Connect(function()
 	Remotes.Queue:FireServer(nil)
 end)
