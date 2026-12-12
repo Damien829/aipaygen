@@ -53,18 +53,55 @@ function Profile.HasPass(player, key)
 	return owned ~= nil and owned[key] == true
 end
 
+-- Asks Roblox if the player owns a pass. Retries twice, so one web hiccup on join doesn't hide
+-- a pass someone paid for. Returns nil if every try failed.
+local function ownsPass(player, passId)
+	for attempt = 1, 3 do
+		local ok, owns = pcall(function()
+			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
+		end)
+		if ok then
+			return owns
+		end
+		if attempt < 3 then
+			task.wait(attempt)
+		end
+	end
+	return nil
+end
+
 function Profile.LoadPasses(player)
 	passes[player] = passes[player] or {}
+	local failed = {}
 	for key, info in Config.GamePasses do
 		if info.Id ~= 0 then
-			local ok, owns = pcall(function()
-				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, info.Id)
-			end)
-			if ok and owns then
+			local owns = ownsPass(player, info.Id)
+			if owns then
 				passes[player][key] = true
+			elseif owns == nil then
+				table.insert(failed, key)
 			end
 		end
 	end
+	if #failed == 0 then
+		return
+	end
+	-- Still failing: check again in the background and turn the pass on quietly if owned.
+	task.delay(30, function()
+		for _, key in failed do
+			if not player.Parent or not passes[player] then
+				return
+			end
+			if ownsPass(player, Config.GamePasses[key].Id) then
+				passes[player][key] = true
+				if key == "VIP" then
+					Profile.DressCharacter(player)
+				end
+				Profile.RefreshTag(player)
+				Profile.Push(player)
+			end
+		end
+	end)
 end
 
 function Profile.GrantPass(player, key)

@@ -71,6 +71,11 @@ local function processReceipt(receipt)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	if table.find(data.Receipts, receipt.PurchaseId) then
+		-- Already granted on an earlier try. Only confirm once it is saved, or a server crash
+		-- before the next autosave would lose a paid item that Roblox thinks was delivered.
+		if not DataService.Save(player) then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 
