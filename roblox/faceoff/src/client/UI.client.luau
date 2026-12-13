@@ -300,11 +300,13 @@ local eventChip = label({
 	BackgroundColor3 = BG,
 	BackgroundTransparency = 0.15,
 	TextSize = 19,
+	TextScaled = true, -- long event names shrink to fit narrow phones
 	TextColor3 = GOLD,
 	Text = "",
 	Visible = false,
 	Parent = gui,
 })
+new("UITextSizeConstraint", { MaxTextSize = 19, MinTextSize = 10, Parent = eventChip })
 new("UICorner", { CornerRadius = UDim.new(0, 17), Parent = eventChip })
 new("UIStroke", { Color = GOLD, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = eventChip })
 task.spawn(function()
@@ -373,7 +375,7 @@ do
 				child.Visible = not value
 			end
 		end
-		TweenService:Create(lobbyGoal, TweenInfo.new(0.25), { Size = value and UDim2.fromOffset(62, 62) or UDim2.fromOffset(320, 62) }):Play()
+		TweenService:Create(lobbyGoal, TweenInfo.new(0.25), { Size = value and UDim2.fromOffset(62, 62) or UDim2.fromOffset(lobbyGoal:GetAttribute("FullW") or 320, 62) }):Play()
 	end
 	local function expandForAWhile()
 		token += 1
@@ -1329,6 +1331,17 @@ local function fitScreen()
 	local vp = camera.ViewportSize
 	menuScale.Scale = math.clamp(vp.Y / 700, 0.8, 1.15)
 	dailyScale.Scale = math.clamp((math.min(vp.X * 0.94, 760) - 24) / 690, 0.4, 1)
+	-- Narrow portrait phones: the goal card and event chip must not run off-screen or cover MENU / each other.
+	local narrow = vp.X < 560
+	local left = narrow and 170 or 224
+	local fullW = math.clamp(vp.X - left - 10, 150, 320)
+	lobbyGoal:SetAttribute("FullW", fullW)
+	lobbyGoal.Position = UDim2.fromOffset(left, 8)
+	if lobbyGoal.Size.X.Offset > 70 then
+		lobbyGoal.Size = UDim2.fromOffset(fullW, 62) -- (62 = tucked away to just its icon)
+	end
+	eventChip.Size = UDim2.fromOffset(math.clamp(vp.X - 20, 180, 330), 34)
+	eventChip.Position = UDim2.new(1, -10, 0, narrow and 78 or 8) -- below the MENU / goal row on phones
 end
 fitScreen()
 Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(fitScreen)
@@ -1772,7 +1785,15 @@ resUI.Bar = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Colo
 resUI.LevelUp = label({ Size = UDim2.fromScale(1, 1), Text = "", TextSize = 16, Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.2, Parent = resUI.BarBack })
 local resLines = label({ Size = UDim2.new(1, -40, 0, 112), Position = UDim2.fromOffset(20, 170), Text = "", TextSize = 19, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left, Parent = results })
 celBlocked = function()
-	return results.Visible
+	-- also wait out the loading screen and the intro tour (the UI is hidden then, so a card would be lost)
+	return results.Visible or player:GetAttribute("Loading") == true or player:GetAttribute("IntroPlaying") == true
+end
+for _, attr in { "Loading", "IntroPlaying" } do
+	player:GetAttributeChangedSignal(attr):Connect(function()
+		if not celShowing and #celQueue > 0 and not celBlocked() then
+			task.delay(0.8, showNextCelebration)
+		end
+	end)
 end
 results:GetPropertyChangedSignal("Visible"):Connect(function()
 	if results.Visible and celShowing and celCurrent then

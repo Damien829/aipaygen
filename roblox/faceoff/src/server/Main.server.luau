@@ -179,7 +179,17 @@ Remotes.RequestState.OnServerEvent:Connect(function(player, what)
 	if what == "HelpSeen" then
 		Profile.MarkHelpSeen(player)
 	elseif what == "IntroDone" then
-		Tutorial.MaybeStart(player) -- brand-new players go straight into the guided first fight
+		-- Brand-new players go straight into the guided first fight. If their data or character is not
+		-- ready yet (slow save load), try again for a few seconds instead of leaving them standing idle.
+		task.spawn(function()
+			for _ = 1, 8 do
+				local data = DataService.Get(player)
+				if not player.Parent or (data and data.TutorialDone) or Tutorial.MaybeStart(player) then
+					return
+				end
+				task.wait(1)
+			end
+		end)
 	elseif what == "SkipTutorial" then
 		Tutorial.Skip(player)
 	elseif what == "TourSeen" then
