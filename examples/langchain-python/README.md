@@ -1,6 +1,6 @@
 # LangChain / LangGraph (Python)
 
-Loads AIPayGen tools through `langchain-mcp-adapters` and runs a LangGraph agent with `stock_quote` ($0.001) and `web_search` ($0.005).
+Loads AIPayGen tools through `langchain-mcp-adapters` and runs a LangGraph agent with `web_search` ($0.005) and `dns_lookup` ($0.001).
 
 1. `python -m venv .venv && . .venv/bin/activate` (Windows: `.venv\Scripts\activate`)
 2. `pip install -r requirements.txt`
@@ -9,4 +9,4 @@ Loads AIPayGen tools through `langchain-mcp-adapters` and runs a LangGraph agent
 5. `set -a; . ./.env; set +a` (PowerShell: set the variables with `$env:NAME="value"`)
 6. `python main.py`
 
-Expected: a sentence with Apple's latest price, naming `stock_quote`. Cost about $0.001 plus your model tokens.
+Expected: one sentence about the x402 payment protocol, naming `web_search`. Cost about $0.005 plus your model tokens.
