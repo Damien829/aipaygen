@@ -20,10 +20,10 @@ async def main() -> None:
     )
     all_tools = await client.get_tools()
     # 111 tools is a lot of context: keep the two this agent needs.
-    tools = [t for t in all_tools if t.name in {"web_search", "stock_quote"}]
+    tools = [t for t in all_tools if t.name in {"web_search", "dns_lookup"}]
     agent = create_agent(MODEL, tools)  # a LangGraph graph under the hood
     result = await agent.ainvoke(
-        {"messages": [{"role": "user", "content": "What is AAPL trading at right now? Name the tool you used."}]}
+        {"messages": [{"role": "user", "content": "Search the web for the x402 payment protocol and give me one sentence about it. Name the tool you used."}]}
     )
     print(result["messages"][-1].content)
 
