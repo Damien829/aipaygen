@@ -1,6 +1,6 @@
 # OpenAI Agents SDK (Python)
 
-Connects an agent to `https://mcp.aipaygen.com/mcp` and lets it call `stock_quote` ($0.001) or `web_search` ($0.005).
+Connects an agent to `https://mcp.aipaygen.com/mcp` and lets it call `dns_lookup` ($0.001) or `page_to_markdown` ($0.002).
 
 1. `python -m venv .venv && . .venv/bin/activate` (Windows: `.venv\Scripts\activate`)
 2. `pip install -r requirements.txt`
@@ -9,4 +9,4 @@ Connects an agent to `https://mcp.aipaygen.com/mcp` and lets it call `stock_quot
 5. `set -a; . ./.env; set +a` (PowerShell: set the two variables with `$env:NAME="value"`)
 6. `python main.py`
 
-Expected: two sentences giving Apple's latest price and naming `stock_quote`. Cost about $0.001 plus your model tokens.
+Expected: two sentences saying stripe.com's DNS is hosted by Amazon Route 53 and naming `dns_lookup`. Cost about $0.001 plus your model tokens.

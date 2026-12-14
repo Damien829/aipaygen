@@ -4,7 +4,7 @@
 Claude Code, VS Code, Windsurf and others. It relays to the hosted server at
 `https://mcp.aipaygen.com/mcp` and has no dependencies.
 
-**Remote server, 111 tools.** Most cost $0.001 to $0.01 per call. Pay per call with x402 (USDC on Base) or from
+**Remote server, 109 tools.** Most cost $0.001 to $0.01 per call. Pay per call with x402 (USDC on Base) or from
 prepaid credit (top up by card or USDC). Set `AIPAYGEN_API_KEY` to your key. A free key comes with $0.25 of trial
 credit (about 50 to 250 calls on the cheaper tools, no card): `curl -X POST https://aipaygen.com/v1/keys`. A few
 keyless free calls a day work on `page_to_markdown` and `web_search`.

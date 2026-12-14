@@ -14,17 +14,17 @@ const mcp = await createMCPClient({
 });
 
 try {
-  // 111 tools is a lot of context: keep the two this agent needs.
+  // 109 tools is a lot of context: keep the two this agent needs.
   const all = await mcp.tools();
-  const tools = { web_search: all.web_search, page_to_markdown: all.page_to_markdown };
+  const tools = { dns_lookup: all.dns_lookup, page_to_markdown: all.page_to_markdown };
 
   const { text, steps } = await generateText({
     model: anthropic(process.env.MODEL ?? "claude-sonnet-4-5"),
     tools,
     stopWhen: stepCountIs(5),
     prompt:
-      "Search the web for 'x402 payment protocol', read the top result with page_to_markdown, " +
-      "and summarize it in two sentences. Name the tools you used.",
+      "Use dns_lookup to find who hosts the DNS for stripe.com, read https://example.com with page_to_markdown, " +
+      "and describe both in two sentences. Name the tools you used.",
   });
   console.log(text);
   console.log("tool calls:", steps.flatMap((s) => s.toolCalls.map((c) => c.toolName)));

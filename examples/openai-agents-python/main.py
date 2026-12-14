@@ -14,8 +14,8 @@ async def main() -> None:
             "url": "https://mcp.aipaygen.com/mcp",
             "headers": {"Authorization": f"Bearer {KEY}"},
         },
-        # 111 tools is a lot of context: expose only the ones this agent needs.
-        tool_filter=create_static_tool_filter(allowed_tool_names=["web_search", "stock_quote"]),
+        # 109 tools is a lot of context: expose only the ones this agent needs.
+        tool_filter=create_static_tool_filter(allowed_tool_names=["dns_lookup", "page_to_markdown"]),
         cache_tools_list=True,
     ) as aipaygen:
         agent = Agent(
@@ -23,7 +23,7 @@ async def main() -> None:
             instructions="Use the tools. Answer in two sentences and name the tool you used.",
             mcp_servers=[aipaygen],
         )
-        result = await Runner.run(agent, "What is AAPL trading at right now?")
+        result = await Runner.run(agent, "Which provider hosts the DNS for stripe.com? Name the tool you used.")
         print(result.final_output)
 
 

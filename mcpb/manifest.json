@@ -3,7 +3,7 @@
   "name": "aipaygen",
   "display_name": "AIPayGen",
   "version": "2.7.4",
-  "description": "111 pay-per-call tools for web and company intelligence, AI text and media, and crypto data. Free key includes $0.25 trial credit.",
+  "description": "109 pay-per-call tools for web and company intelligence, AI text and media, and crypto data. Free key includes $0.25 trial credit.",
   "long_description": "AIPayGen gives Claude 100+ pay-per-call tools: domain and company due diligence, web search and page-to-markdown, DNS/SSL/tech-stack checks, crypto and market data, AI text, image and audio tools. Most calls cost $0.001 to $0.01, paid from prepaid credit or per call with x402. The API key is optional: without one, a few calls a day are free on cheap tools. Get a free key with $0.25 of trial credit at https://aipaygen.com. This bundle relays Claude Desktop to the hosted server, starting with the starter profile (about a dozen of the most-used tools plus discover_tools, which searches and calls the rest). Set AIPAYGEN_TOOLSET to a focused set, or remove it, to list every tool.",
   "author": {
     "name": "AIPayGen",
@@ -137,10 +137,6 @@
       "description": "Follow a link through up to 5 HTTP redirects (bit.ly, t.co, tracking links, http-to-https) and show each hop and where it really ends..."
     },
     {
-      "name": "geocode",
-      "description": "Turn an address or place name into coordinates, or coordinates into a street address, anywhere in the world (OpenStreetMap)."
-    },
-    {
       "name": "earthquakes",
       "description": "Recent earthquakes worldwide or near a location from the USGS: magnitude, place, time, depth, tsunami flag and alert level."
     },
@@ -159,26 +155,6 @@
     {
       "name": "gas_price",
       "description": "Current gas price on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain and Avalanche, in gwei, with the latest block number."
-    },
-    {
-      "name": "prediction_markets",
-      "description": "Near-live (up to 60 s old) crowd-forecast odds from Polymarket: search any topic (elections, crypto prices, sports, AI, economy) or list..."
-    },
-    {
-      "name": "stock_quote",
-      "description": "Latest available price (may be delayed), daily change, day range, 52-week range and volume for up to 10 stocks, ETFs, indices, futures..."
-    },
-    {
-      "name": "defi_tvl",
-      "description": "Total value locked (TVL) in DeFi from DefiLlama: the top chains ranked by TVL, one chain's TVL and rank, or one protocol's TVL (aave,..."
-    },
-    {
-      "name": "defi_yields",
-      "description": "Best DeFi yields from DefiLlama's 15,000+ pools: filter by chain, protocol, token and stablecoin-only, with APY (base + rewards), 30-day..."
-    },
-    {
-      "name": "stablecoins",
-      "description": "Supply and peg health of the largest stablecoins (up to 100, or one by symbol) (USDT, USDC, USDS, PYUSD...): circulating supply,..."
     },
     {
       "name": "news_search",
@@ -475,6 +451,22 @@
     {
       "name": "account_balance",
       "description": "Show the remaining credit balance of the API key sent with this request."
+    },
+    {
+      "name": "find_tool_pro",
+      "description": "Like find_tool, plus a live check made now of the top outside x402 options: is it up, how fast it answered, whether it still returns a valid x402 quote and what price and network it quotes today, next"
+    },
+    {
+      "name": "find_leads",
+      "description": "Find up to 10 local businesses for a niche and city from public pages: site, public business email or phone, size signals, public rating and complaints, a 0-100 fit score and a one-line pitch angle. B"
+    },
+    {
+      "name": "vat_check",
+      "description": "Check whether an EU VAT number is valid, straight from the European Commission's VIES service: yes or no, plus the registered company name and address when the member state shares them. Pass the numbe"
+    },
+    {
+      "name": "sanctions_name_check",
+      "description": "Screen a person, company, vessel or aircraft name against the US Treasury OFAC SDN sanctions list (public data, includes aliases): none, possible or strong match, with the list entry, programs and a l"
     }
   ],
   "tools_generated": true,

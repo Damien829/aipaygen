@@ -28,7 +28,7 @@ These install the **starter** profile: about a dozen of the most-used tools plus
 These connect with no key: the tool list and a few calls a day are free, and paid tools answer with an x402 price. To
 use your $0.25 trial credit, add your key as the `Authorization: Bearer apg_...` header, or set `AIPAYGEN_API_KEY` for `npx`.
 
-AIPayGen is a remote MCP server at `https://mcp.aipaygen.com/mcp` that lists 111 tools for agents. Most cost
+AIPayGen is a remote MCP server at `https://mcp.aipaygen.com/mcp` that lists 109 tools for agents. Most cost
 $0.001 to $0.01 per call. You pay per call with [x402](https://aipaygen.com/x402) (USDC on Base) or from prepaid
 credit that you top up by card or USDC.
 
@@ -75,7 +75,7 @@ Tools, prices and docs: [aipaygen.com/tools](https://aipaygen.com/tools) and [ai
 
 ## Integrations
 
-Copy-paste examples, each with a short README. All call real tools on production (`stock_quote` $0.001, `web_search` $0.005, `page_to_markdown` $0.002).
+Copy-paste examples, each with a short README. All call real tools on production (`dns_lookup` $0.001, `page_to_markdown` $0.002, `company_profile` $0.01).
 
 | Framework | Example |
 |---|---|

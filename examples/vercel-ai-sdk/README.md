@@ -1,6 +1,6 @@
 # Vercel AI SDK (TypeScript, via MCP)
 
-Uses `@ai-sdk/mcp` to load AIPayGen tools from `https://mcp.aipaygen.com/mcp`, then `generateText` calls `web_search` ($0.005) and `page_to_markdown` ($0.002).
+Uses `@ai-sdk/mcp` to load AIPayGen tools from `https://mcp.aipaygen.com/mcp`, then `generateText` calls `dns_lookup` ($0.001) and `page_to_markdown` ($0.002).
 
 1. `npm install`
 2. Free trial key: `curl -s -X POST https://aipaygen.com/v1/keys`
@@ -8,4 +8,4 @@ Uses `@ai-sdk/mcp` to load AIPayGen tools from `https://mcp.aipaygen.com/mcp`, t
 4. `node --env-file=.env --import tsx index.ts` (same as `npm start`)
 5. `npm run check` type-checks it.
 
-Expected: a two-sentence summary of a page about x402, then `tool calls: [ 'web_search', 'page_to_markdown' ]`. Cost about $0.007 plus model tokens.
+Expected: two sentences (stripe.com's DNS is hosted by Amazon Route 53; example.com is a documentation placeholder page), then `tool calls: [ 'dns_lookup', 'page_to_markdown' ]`. Cost about $0.003 plus model tokens.

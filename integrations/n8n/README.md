@@ -49,7 +49,7 @@ Pick an **Operation** on the AIPayGen node. Each one shows only its own fields. 
 | Translate | `translate` | Translate text between 100+ languages (up to 2,000 characters) | $0.003 |
 | Call Tool | any | Any AIPayGen tool by name, with JSON parameters, GET or POST | the tool's price |
 
-**Call Tool** takes a **Tool Name** (for example `stock_quote`; the list is at [aipaygen.com/tools](https://aipaygen.com/tools)), an **HTTP Method** and **Parameters (JSON)**. With GET the parameters go in the query string (arrays are joined with commas); with POST they are the JSON body.
+**Call Tool** takes a **Tool Name** (for example `dns_lookup`; the list is at [aipaygen.com/tools](https://aipaygen.com/tools)), an **HTTP Method** and **Parameters (JSON)**. With GET the parameters go in the query string (arrays are joined with commas); with POST they are the JSON body.
 
 ## Example: SHA-256 of "hello"
 

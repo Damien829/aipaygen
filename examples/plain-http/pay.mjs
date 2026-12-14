@@ -4,7 +4,7 @@ import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
 import { ExactEvmScheme } from "@x402/evm";
 import { privateKeyToAccount } from "viem/accounts";
 
-const url = "https://aipaygen.com/v1/stock_quote?symbols=AAPL"; // $0.001
+const url = "https://aipaygen.com/v1/company_profile?domain=figma.com"; // $0.01
 
 if (!process.env.AGENT_KEY) {
   const res = await fetch(url);

@@ -10,10 +10,10 @@ interface Env {
   WALLET_PRIVATE_KEY?: string; // optional: pay per call in USDC on Base (x402)
 }
 
-// GET /agents/paying-agent/demo?symbols=AAPL,MSFT
+// GET /agents/paying-agent/demo?domain=stripe.com
 export class PayingAgent extends Agent<Env> {
   async onRequest(request: Request): Promise<Response> {
-    const symbols = (new URL(request.url).searchParams.get("symbols") ?? "AAPL").split(",");
+    const domain = new URL(request.url).searchParams.get("domain") ?? "stripe.com";
 
     const headers: Record<string, string> = {};
     if (this.env.AIPAYGEN_API_KEY) headers.Authorization = `Bearer ${this.env.AIPAYGEN_API_KEY}`;
@@ -26,7 +26,7 @@ export class PayingAgent extends Agent<Env> {
     );
 
     if (!this.env.WALLET_PRIVATE_KEY) {
-      const result = await mcp.callTool({ name: "stock_quote", arguments: { symbols } });
+      const result = await mcp.callTool({ name: "dns_lookup", arguments: { domain } });
       return Response.json(result);
     }
 
@@ -41,7 +41,7 @@ export class PayingAgent extends Agent<Env> {
         console.log("paying", quotes.map((q) => `${q.amount} atomic USDC to ${q.payTo}`));
         return true; // approve; return false to decline
       },
-      { name: "stock_quote", arguments: { symbols } },
+      { name: "dns_lookup", arguments: { domain } },
     );
     return Response.json(result);
   }
