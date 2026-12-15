@@ -568,6 +568,11 @@ Config.Chaos = { Max = 6, SoloBots = 3, DropEvery = { 3, 5 }, MaxDrops = 4, Lava
 Config.KotH = { Max = 4, SoloBots = 3, Target = 30, ZoneHalf = 6 }
 Config.FeaturedXP = 0.25 -- +25% Star XP in the featured mode
 -- (Use emoji Roblox can draw: 🪙 shows as an empty box, so coins are 💰 like the coin counter.)
+-- Match and raid payouts only. Friday 17:00 through Monday 05:00 UTC (exclusive).
+Config.CoinEvents = {
+	{ name = "Double Coins Weekend", startUtc = 1797613200, endUtc = 1797829200, mult = 2 },
+}
+
 -- Free events (live-ops). Everyone gets them just by playing; nothing is for sale and nothing is random.
 -- The first one on the list that is running wins. Add dated ones like:
 --   { Id = "Winter26", Name = "Snow Smash", Icon = "❄️", Start = <unix>, End = <unix>, Coins = 2 },

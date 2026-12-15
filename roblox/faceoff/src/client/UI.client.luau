@@ -318,10 +318,17 @@ task.spawn(function()
 			local left = math.max(0, event.EndsAt - Workspace:GetServerTimeNow())
 			local d, h, m = math.floor(left / 86400), math.floor(left % 86400 / 3600), math.floor(left % 3600 / 60)
 			local time = d > 0 and (d .. "d " .. h .. "h") or (h > 0 and (h .. "h " .. m .. "m") or (m .. "m"))
-			eventChip.Text = event.Icon .. " " .. string.upper(event.Name) .. " +" .. math.floor((event.Coins - 1) * 100 + 0.5) .. "% · " .. time
+			if event.Scheduled then
+				eventChip.Text = event.Coins .. "x COINS WEEKEND! Ends in " .. (left < 60 and "<1m" or time)
+			else
+				eventChip.Text = event.Icon .. " " .. string.upper(event.Name) .. " +" .. math.floor((event.Coins - 1) * 100 + 0.5) .. "% · " .. time
+			end
+			if left <= 0 then
+				event = nil
+			end
 		end
 		eventChip.Visible = event ~= nil and topBar.Visible and not player:GetAttribute("WinPopup")
-		task.wait(5)
+		task.wait(1)
 	end
 end)
 
@@ -1943,10 +1950,11 @@ local function showResults(msg)
 	resUI.Token += 1
 	local token = resUI.Token
 	local lines = {}
+	resUI.Coins.TextScaled = msg.CoinEventMult ~= nil
 	resUI.Coins.Text, resUI.XP.Text = "", ""
 	if (msg.Coins or 0) > 0 then
 		countUp(msg.Coins, token, function(n)
-			resUI.Coins.Text = "💰 +" .. Format.Number(n)
+			resUI.Coins.Text = "💰 +" .. Format.Number(n) .. (msg.CoinEventMult and (" x" .. msg.CoinEventMult .. " event") or "")
 		end)
 	end
 	if (msg.XP or 0) > 0 then

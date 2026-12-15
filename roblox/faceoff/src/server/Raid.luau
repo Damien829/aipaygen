@@ -230,6 +230,7 @@ local function finish(raid, won)
 					BossDamage = math.floor(entry.BossDamage or 0),
 					Boss = R.Boss.Name,
 					Coins = summary.Coins,
+					CoinEventMult = summary.CoinEventMult,
 					XP = summary.XP,
 					Trophies = 0,
 					Streak = 0,
