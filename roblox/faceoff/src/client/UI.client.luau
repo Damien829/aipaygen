@@ -1196,7 +1196,7 @@ local menuItems = {
 	{ "Spin", "🎡", "Daily Spin", Color3.fromRGB(255, 120, 60) },
 	{ "Emotes", "😀", "Emotes", Color3.fromRGB(255, 190, 60) },
 	{ "Settings", "⚙️", "Settings", Color3.fromRGB(110, 115, 140) },
-	{ "Daily", "📅", "Daily", Color3.fromRGB(255, 120, 60) }, -- hidden card: Daily pops up on its own
+	{ "Daily", "📅", "Daily", Color3.fromRGB(255, 120, 60) },
 }
 for i, item in menuItems do
 	local tile = button("", item[4], UDim2.fromScale(1, 1), menuGrid, { LayoutOrder = i, Visible = item[1] ~= "Daily" })
@@ -1919,6 +1919,17 @@ local function showResults(msg)
 	animateLevel(msg.Before, msg.After, token)
 	setResGoal(Goals.Pick(state))
 	resGoal.Visible = resGoal:GetAttribute("HasGoal") == true
+	if state and state.DailyNext then
+		local today = state.DailyNext
+		local reward = Config.Daily[today % #Config.Daily + 1]
+		if state.CanClaimDaily then
+			local current = Config.Daily[(today - 1) % #Config.Daily + 1]
+			table.insert(lines, "<font size='16'>🎁 Claim " .. current.Coins .. " coins at the lobby chest! Come back tomorrow for " .. reward.Coins .. ".</font>")
+		else
+			local nextDay = today + 1
+			table.insert(lines, "📅 Tomorrow: Day " .. nextDay .. " = 💰 " .. reward.Coins .. (reward.XP and (" + ⭐ " .. reward.XP .. " XP") or ""))
+		end
+	end
 	if msg.Story then
 		resTitle.Text = msg.Won and "CHAPTER CLEARED!" or "DEFEATED"
 		resTitle.TextColor3 = msg.Won and GOLD or RED
@@ -1963,12 +1974,6 @@ local function showResults(msg)
 		end
 		if msg.PartyBonus then
 			table.insert(lines, "<font color='#6CFF9A'>👥 Party bonus: +10% Star XP</font>")
-		end
-		-- Come back tomorrow: the real next daily reward.
-		if state and not state.CanClaimDaily then
-			local nextDay = (state.DailyStreak or 0) + 1
-			local reward = Config.Daily[(nextDay - 1) % #Config.Daily + 1]
-			table.insert(lines, "📅 Tomorrow: Day " .. nextDay .. " = 💰 " .. reward.Coins .. (reward.XP and (" + ⭐ " .. reward.XP .. " XP") or ""))
 		end
 		if msg.PartyQuest then
 			table.insert(lines, "👥 Party quest: " .. msg.PartyQuest.Count .. "/" .. msg.PartyQuest.Goal .. " matches together" .. (msg.PartyQuest.Done and " ✅" or ""))
@@ -2502,6 +2507,7 @@ local function refresh()
 	end
 	dots.Quests.Visible = questReady
 	dots.Daily.Visible = state.CanClaimDaily
+	dots.Daily.Parent.Visible = dots.Daily.Visible
 	dots.Spin.Visible = state.CanSpin == true -- a free spin is ready: the dot shows on MENU too
 	dots.Story.Visible = false -- red dots only for things that are really ready to claim
 	if openName and panels[openName].Refresh then
