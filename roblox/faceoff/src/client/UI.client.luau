@@ -2531,6 +2531,7 @@ function resUI.popupChanged()
 	player:SetAttribute("WinPopup", popup)
 	feed.Visible = not popup and player:GetAttribute("AskShowing") ~= "Favorite"
 	refreshVisibility()
+	updateLobbyGoal() -- the lobby goal card hides under results and celebrations; bring it back when they close
 end
 player:GetAttributeChangedSignal("AskShowing"):Connect(function()
 	refreshPartyBar()
