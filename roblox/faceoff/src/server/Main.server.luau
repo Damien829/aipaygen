@@ -152,6 +152,10 @@ Remotes.Track.OnServerEvent:Connect(function(player, kind, detail)
 		Analytics.PlayClick(player, detail)
 	elseif kind == "FriendsOpen" then
 		Analytics.PartyStep(player, 1)
+	elseif kind == "ShareShown" or kind == "ShareTap" or kind == "ShareAccepted" then
+		if detail == "KO" or detail == "win" then
+			Analytics.Share(player, kind, detail)
+		end
 	end
 end)
 -- Play time: once a minute (10-minute gift, session-length funnel).

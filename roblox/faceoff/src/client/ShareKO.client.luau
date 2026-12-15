@@ -30,6 +30,12 @@ local capture = nil
 local token = 0
 local lastOffer = -math.huge
 
+local function trackShare(kind, label)
+	pcall(function()
+		Remotes.Track:FireServer(kind, label)
+	end)
+end
+
 local function ensureButton()
 	if button then
 		return button
@@ -62,13 +68,17 @@ local function ensureButton()
 	s.Parent = button
 	button.Activated:Connect(function()
 		button.Visible = false
+		local label = button.Text:match("%S+$")
+		trackShare("ShareTap", label)
 		local shot = capture
 		capture = nil
 		if not shot then
 			return
 		end
 		pcall(function()
-			CaptureService:PromptShareCapture(Content.fromObject(shot), "", function() end, function() end)
+			CaptureService:PromptShareCapture(Content.fromObject(shot), "", function()
+				trackShare("ShareAccepted", label)
+			end, function() end)
 		end)
 	end)
 	return button
@@ -92,6 +102,7 @@ local function offerShareCapture(label: string?)
 				local b = ensureButton()
 				b.Text = label or "📸 Share this KO"
 				b.Visible = true
+				trackShare("ShareShown", b.Text:match("%S+$"))
 				token += 1
 				local mine = token
 				task.delay(SHOW_FOR, function()
