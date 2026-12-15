@@ -1389,7 +1389,7 @@ RunService.Heartbeat:Connect(function(dt)
 	bar.Visible = editing or (match ~= nil and not player:GetAttribute("PanelOpen") and not player:GetAttribute("WinPopup"))
 	-- Charging a smash: the Heavy button swells and glows gold until you let go.
 	local heavy = buttons.Heavy and buttons.Heavy.Button
-	if heavy then
+	if bar.Visible and heavy then
 		local k = chargeStart and math.clamp((os.clock() - chargeStart) / CHARGE_TIME, 0, 1) or 0
 		local st = heavy:FindFirstChildOfClass("UIStroke")
 		if st then
