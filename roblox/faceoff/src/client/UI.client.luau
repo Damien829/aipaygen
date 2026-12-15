@@ -1,3 +1,5 @@
+-- 231 top-level locals (222 declaration lines). Luau limits active registers to 200 per function.
+-- Rule: new state goes on a table, not a new top-level local.
 -- The whole UI, built in code: top bar, menu, Fight button + queue bar, panels (Build, Story,
 -- Star Road, Quests, Shop, Help, Daily), fight HUD, story dialogue, results and pop-ups.
 local Debris = game:GetService("Debris")
@@ -1615,16 +1617,17 @@ local function popupFrame(color, height)
 	}, { corner(18), stroke(color, 3), new("UISizeConstraint", { MaxSize = Vector2.new(440, height) }) })
 end
 
-local celebrate = popupFrame(GOLD, 280)
-celebrate.Size = UDim2.new(0.92, 0, 0, 280)
-local celIcon = label({ Size = UDim2.new(1, 0, 0, 70), Position = UDim2.fromOffset(0, 10), Text = "", TextSize = 56, Parent = celebrate })
-local celTitle = label({ Size = UDim2.new(1, -20, 0, 40), Position = UDim2.fromOffset(10, 82), Text = "", TextSize = 30, TextColor3 = GOLD, Parent = celebrate })
-local celText = label({ Size = UDim2.new(1, -30, 0, 80), Position = UDim2.fromOffset(15, 124), Text = "", TextSize = 17, TextWrapped = true, Parent = celebrate })
-local celOk = button("AWESOME!", GREEN, UDim2.fromOffset(180, 46), celebrate, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), TextSize = 20 })
-local celQueue = {}
-local celShowing = false
-local celCurrent = nil
-local celBlocked = function()
+local popups = {}
+popups.celebrate = popupFrame(GOLD, 280)
+popups.celebrate.Size = UDim2.new(0.92, 0, 0, 280)
+popups.celIcon = label({ Size = UDim2.new(1, 0, 0, 70), Position = UDim2.fromOffset(0, 10), Text = "", TextSize = 56, Parent = popups.celebrate })
+popups.celTitle = label({ Size = UDim2.new(1, -20, 0, 40), Position = UDim2.fromOffset(10, 82), Text = "", TextSize = 30, TextColor3 = GOLD, Parent = popups.celebrate })
+popups.celText = label({ Size = UDim2.new(1, -30, 0, 80), Position = UDim2.fromOffset(15, 124), Text = "", TextSize = 17, TextWrapped = true, Parent = popups.celebrate })
+popups.celOk = button("AWESOME!", GREEN, UDim2.fromOffset(180, 46), popups.celebrate, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), TextSize = 20 })
+popups.celQueue = {}
+popups.celShowing = false
+popups.celCurrent = nil
+popups.celBlocked = function()
 	return false
 end -- set below: celebrations wait while the results screen is up
 local function confetti()
@@ -1642,120 +1645,120 @@ local function confetti()
 	end
 end
 local function showNextCelebration()
-	celShowing = false
-	celCurrent = nil
-	if celBlocked() or #celQueue == 0 then
-		celebrate.Visible = false
+	popups.celShowing = false
+	popups.celCurrent = nil
+	if popups.celBlocked() or #popups.celQueue == 0 then
+		popups.celebrate.Visible = false
 		return
 	end
-	local card = table.remove(celQueue, 1)
-	card.short = card.short or #celQueue > 0
-	celCurrent = card
+	local card = table.remove(popups.celQueue, 1)
+	card.short = card.short or #popups.celQueue > 0
+	popups.celCurrent = card
 	-- Each presentation gets a fresh token, even when replaying an interrupted card.
 	local token = { started = os.clock() }
-	celShowing = token
+	popups.celShowing = token
 	local item = card.message
-	celIcon.Text = item.Icon or "🎉"
-	celTitle.Text = item.Title or ""
-	celText.Text = item.Text or ""
-	celebrate.Visible = true
+	popups.celIcon.Text = item.Icon or "🎉"
+	popups.celTitle.Text = item.Title or ""
+	popups.celText.Text = item.Text or ""
+	popups.celebrate.Visible = true
 	confetti()
 	sound(1.6, 0.6)
 	task.delay(card.short and 2.5 or 6, function()
-		if celShowing == token then
+		if popups.celShowing == token then
 			showNextCelebration()
 		end
 	end)
 end
-celOk.Activated:Connect(function()
-	if celShowing then
+popups.celOk.Activated:Connect(function()
+	if popups.celShowing then
 		showNextCelebration()
 	end
 end)
 local function celebrateMsg(msg)
-	table.insert(celQueue, { message = msg, short = celShowing ~= false or #celQueue > 0 })
-	if not celShowing then
+	table.insert(popups.celQueue, { message = msg, short = popups.celShowing ~= false or #popups.celQueue > 0 })
+	if not popups.celShowing then
 		showNextCelebration()
-	elseif not celCurrent.short then
+	elseif not popups.celCurrent.short then
 		-- A second message can arrive after the first timer has already started.
-		celCurrent.short = true
-		local token = celShowing
+		popups.celCurrent.short = true
+		local token = popups.celShowing
 		task.delay(math.max(0, 2.5 - (os.clock() - token.started)), function()
-			if celShowing == token then
+			if popups.celShowing == token then
 				showNextCelebration()
 			end
 		end)
 	end
 end
 
-local offer = popupFrame(GREEN, 220)
-offer.Size = UDim2.new(0.92, 0, 0, 220)
-local offerText = label({ Size = UDim2.new(1, -30, 0, 100), Position = UDim2.fromOffset(15, 16), Text = "", TextSize = 18, TextWrapped = true, Parent = offer })
-local offerBuy = button("", GREEN, UDim2.fromOffset(180, 48), offer, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, -6, 1, -16) })
-local offerNo = button("No thanks", GRAY, UDim2.fromOffset(150, 48), offer, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 6, 1, -16) })
-local offerData = nil
-offerBuy.Activated:Connect(function()
-	offer.Visible = false
-	if offerData then
-		if offerData.Kind == "Pass" then
-			buyPass(offerData.Key)
+popups.offer = popupFrame(GREEN, 220)
+popups.offer.Size = UDim2.new(0.92, 0, 0, 220)
+popups.offerText = label({ Size = UDim2.new(1, -30, 0, 100), Position = UDim2.fromOffset(15, 16), Text = "", TextSize = 18, TextWrapped = true, Parent = popups.offer })
+popups.offerBuy = button("", GREEN, UDim2.fromOffset(180, 48), popups.offer, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, -6, 1, -16) })
+popups.offerNo = button("No thanks", GRAY, UDim2.fromOffset(150, 48), popups.offer, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 6, 1, -16) })
+popups.offerData = nil
+popups.offerBuy.Activated:Connect(function()
+	popups.offer.Visible = false
+	if popups.offerData then
+		if popups.offerData.Kind == "Pass" then
+			buyPass(popups.offerData.Key)
 		else
-			buyProduct(offerData.Key)
+			buyProduct(popups.offerData.Key)
 		end
 	end
 end)
-offerNo.Activated:Connect(function()
-	offer.Visible = false
+popups.offerNo.Activated:Connect(function()
+	popups.offer.Visible = false
 end)
 
-local revive = popupFrame(Color3.fromRGB(110, 200, 255), 240)
-revive.Size = UDim2.new(0.92, 0, 0, 240)
-local reviveText = label({ Size = UDim2.new(1, -30, 0, 120), Position = UDim2.fromOffset(15, 14), Text = "", TextSize = 18, TextWrapped = true, Parent = revive })
-local reviveBuy = button("💨 Second Wind (R$ " .. Config.Products.SecondWind.Price .. ")", Color3.fromRGB(60, 160, 230), UDim2.fromOffset(240, 48), revive, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, 40, 1, -16), TextSize = 16 })
+popups.revive = popupFrame(Color3.fromRGB(110, 200, 255), 240)
+popups.revive.Size = UDim2.new(0.92, 0, 0, 240)
+popups.reviveText = label({ Size = UDim2.new(1, -30, 0, 120), Position = UDim2.fromOffset(15, 14), Text = "", TextSize = 18, TextWrapped = true, Parent = popups.revive })
+popups.reviveBuy = button("💨 Second Wind (R$ " .. Config.Products.SecondWind.Price .. ")", Color3.fromRGB(60, 160, 230), UDim2.fromOffset(240, 48), popups.revive, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, 40, 1, -16), TextSize = 16 })
 task.spawn(function() -- once the live Roblox price is in, show that one
 	require(ReplicatedStorage.Shared.Prices).Apply()
-	reviveBuy.Text = "💨 Second Wind (R$ " .. Config.Products.SecondWind.Price .. ")"
+	popups.reviveBuy.Text = "💨 Second Wind (R$ " .. Config.Products.SecondWind.Price .. ")"
 end)
-local reviveNo = button("No thanks", GRAY, UDim2.fromOffset(120, 48), revive, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 48, 1, -16) })
-reviveBuy.Activated:Connect(function()
+popups.reviveNo = button("No thanks", GRAY, UDim2.fromOffset(120, 48), popups.revive, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 48, 1, -16) })
+popups.reviveBuy.Activated:Connect(function()
 	Remotes.RequestState:FireServer("BuyingRevive") -- keeps the fight waiting while the buy window is open
 	buyProduct("SecondWind")
 end)
-reviveNo.Activated:Connect(function()
+popups.reviveNo.Activated:Connect(function()
 	Remotes.RequestState:FireServer("DeclineRevive")
-	revive.Visible = false
+	popups.revive.Visible = false
 end)
 
 -- Incoming challenge: Accept / No thanks (it quietly expires if ignored).
-local challengePopup = popupFrame(Color3.fromRGB(255, 160, 60), 200)
-challengePopup.Size = UDim2.new(0.92, 0, 0, 200)
-local challengeText = label({ Size = UDim2.new(1, -30, 0, 90), Position = UDim2.fromOffset(15, 14), Text = "", TextSize = 22, TextWrapped = true, Parent = challengePopup })
-local challengeYes = button("⚔ ACCEPT", GREEN, UDim2.fromOffset(170, 50), challengePopup, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, -8, 1, -16), TextSize = 19 })
-local challengeNo = button("No thanks", GRAY, UDim2.fromOffset(150, 50), challengePopup, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 8, 1, -16), TextSize = 17 })
-local challengeBlock = button("🚫 Block", GRAY, UDim2.fromOffset(96, 34), challengePopup, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), TextSize = 14 })
-local challengeFrom = nil
-local challengeKind = "Challenge" -- or "Party" (same safe pop-up, different question)
-local challengeToken = 0
-challengeBlock.Activated:Connect(function()
-	challengePopup.Visible = false
-	local other = challengeFrom and Players:GetPlayerByUserId(challengeFrom)
+popups.challengePopup = popupFrame(Color3.fromRGB(255, 160, 60), 200)
+popups.challengePopup.Size = UDim2.new(0.92, 0, 0, 200)
+popups.challengeText = label({ Size = UDim2.new(1, -30, 0, 90), Position = UDim2.fromOffset(15, 14), Text = "", TextSize = 22, TextWrapped = true, Parent = popups.challengePopup })
+popups.challengeYes = button("⚔ ACCEPT", GREEN, UDim2.fromOffset(170, 50), popups.challengePopup, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, -8, 1, -16), TextSize = 19 })
+popups.challengeNo = button("No thanks", GRAY, UDim2.fromOffset(150, 50), popups.challengePopup, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 8, 1, -16), TextSize = 17 })
+popups.challengeBlock = button("🚫 Block", GRAY, UDim2.fromOffset(96, 34), popups.challengePopup, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), TextSize = 14 })
+popups.challengeFrom = nil
+popups.challengeKind = "Challenge" -- or "Party" (same safe pop-up, different question)
+popups.challengeToken = 0
+popups.challengeBlock.Activated:Connect(function()
+	popups.challengePopup.Visible = false
+	local other = popups.challengeFrom and Players:GetPlayerByUserId(popups.challengeFrom)
 	if other then
-		Remotes.Challenge:FireServer(challengeKind == "Party" and "PartyDecline" or "Decline", challengeFrom)
+		Remotes.Challenge:FireServer(popups.challengeKind == "Party" and "PartyDecline" or "Decline", popups.challengeFrom)
 		blockPlayer(other)
 		toast(other.DisplayName .. " is blocked. You won't get their challenges.")
 	end
 end)
-challengeYes.Activated:Connect(function()
-	challengePopup.Visible = false
-	if challengeFrom then
+popups.challengeYes.Activated:Connect(function()
+	popups.challengePopup.Visible = false
+	if popups.challengeFrom then
 		closePanels()
-		Remotes.Challenge:FireServer(challengeKind == "Party" and "PartyAccept" or "Accept", challengeFrom)
+		Remotes.Challenge:FireServer(popups.challengeKind == "Party" and "PartyAccept" or "Accept", popups.challengeFrom)
 	end
 end)
-challengeNo.Activated:Connect(function()
-	challengePopup.Visible = false
-	if challengeFrom then
-		Remotes.Challenge:FireServer(challengeKind == "Party" and "PartyDecline" or "Decline", challengeFrom)
+popups.challengeNo.Activated:Connect(function()
+	popups.challengePopup.Visible = false
+	if popups.challengeFrom then
+		Remotes.Challenge:FireServer(popups.challengeKind == "Party" and "PartyDecline" or "Decline", popups.challengeFrom)
 	end
 end)
 
@@ -1780,7 +1783,7 @@ local results = popupFrame(GOLD, RES_H)
 results.Size = UDim2.new(0.92, 0, 0, RES_H)
 do
 	local resScale = new("UIScale", { Parent = results }) -- shrinks on short (phone) screens
-	local celScale = new("UIScale", { Parent = celebrate })
+	local celScale = new("UIScale", { Parent = popups.celebrate })
 	local function fitResults()
 		local h = gui.AbsoluteSize.Y
 		celScale.Scale = math.clamp(h * 0.88 / 280, 0.6, 1)
@@ -1808,21 +1811,21 @@ resUI.Details = new("ScrollingFrame", {
 	ScrollingDirection = Enum.ScrollingDirection.Y, Parent = results,
 })
 local resLines = label({ Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = "", TextSize = 19, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left, Parent = resUI.Details })
-celBlocked = function()
+popups.celBlocked = function()
 	-- also wait out the loading screen and the intro tour (the UI is hidden then, so a card would be lost)
 	return match ~= nil or results.Visible or player:GetAttribute("Loading") == true or player:GetAttribute("IntroPlaying") == true
 end
-function celQueue.refresh(delaySeconds)
-	if celBlocked() then
-		if celShowing then
-			table.insert(celQueue, 1, celCurrent)
-			celCurrent = nil
-			celShowing = false
-			celebrate.Visible = false
+function popups.celQueue.refresh(delaySeconds)
+	if popups.celBlocked() then
+		if popups.celShowing then
+			table.insert(popups.celQueue, 1, popups.celCurrent)
+			popups.celCurrent = nil
+			popups.celShowing = false
+			popups.celebrate.Visible = false
 		end
-	elseif not celShowing and #celQueue > 0 then
+	elseif not popups.celShowing and #popups.celQueue > 0 then
 		task.delay(delaySeconds, function()
-			if not celShowing then
+			if not popups.celShowing then
 				showNextCelebration()
 			end
 		end)
@@ -1830,11 +1833,11 @@ function celQueue.refresh(delaySeconds)
 end
 for _, attr in { "Loading", "IntroPlaying" } do
 	player:GetAttributeChangedSignal(attr):Connect(function()
-		celQueue.refresh(0.8)
+		popups.celQueue.refresh(0.8)
 	end)
 end
 results:GetPropertyChangedSignal("Visible"):Connect(function()
-	celQueue.refresh(0.3)
+	popups.celQueue.refresh(0.3)
 end)
 local resGoal, setResGoal = goalCard(results, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -72), Size = UDim2.new(1, -30, 0, 62) })
 local resOk = button("LOBBY", GRAY, UDim2.fromOffset(150, 48), results, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 8, 1, -14), TextSize = 20 })
@@ -2500,7 +2503,7 @@ local function updateLobbyGoal()
 		and not player:GetAttribute("PanelOpen")
 		and not player:GetAttribute("IntroPlaying")
 		and not results.Visible
-		and not celebrate.Visible
+		and not popups.celebrate.Visible
 end
 player:GetAttributeChangedSignal("PanelOpen"):Connect(updateLobbyGoal)
 player:GetAttributeChangedSignal("IntroPlaying"):Connect(updateLobbyGoal)
@@ -2514,7 +2517,7 @@ function refreshVisibility()
 	refreshPartyBar()
 	local inFight = match ~= nil
 	local showcase = player:GetAttribute("Showcase") == true -- the showcase stage has its own buttons
-	local popup = results.Visible or celebrate.Visible
+	local popup = results.Visible or popups.celebrate.Visible
 	hud.Visible = inFight and not popup
 	menu.Visible = not inFight and not showcase
 	fightButton.Visible = not popup and not inFight and queueMode == nil and not showcase
@@ -2533,7 +2536,7 @@ function resUI.popupChanged()
 	if not results.Visible then
 		resUI.hideInvite()
 	end
-	local popup = results.Visible or celebrate.Visible
+	local popup = results.Visible or popups.celebrate.Visible
 	player:SetAttribute("WinPopup", popup)
 	-- Keep the latest toast and give it a full display interval after both popups close.
 	toastLabel.Visible = not popup
@@ -2549,7 +2552,7 @@ player:GetAttributeChangedSignal("AskShowing"):Connect(function()
 	feed.Visible = not player:GetAttribute("WinPopup") and player:GetAttribute("AskShowing") ~= "Favorite"
 end)
 results:GetPropertyChangedSignal("Visible"):Connect(resUI.popupChanged)
-celebrate:GetPropertyChangedSignal("Visible"):Connect(resUI.popupChanged)
+popups.celebrate:GetPropertyChangedSignal("Visible"):Connect(resUI.popupChanged)
 
 resUI.FirstState = true -- (register limit: kept on a table)
 local function refresh()
@@ -2625,7 +2628,7 @@ Remotes.Match.OnClientEvent:Connect(function(payload)
 	local oldPhase = match and match.Phase
 	match = payload.Phase ~= "None" and payload or nil
 	if wasIn ~= (match ~= nil) then
-		celQueue.refresh(0)
+		popups.celQueue.refresh(0)
 	end
 	if match and not wasIn then
 		closePanels()
@@ -2644,7 +2647,7 @@ Remotes.Match.OnClientEvent:Connect(function(payload)
 		bigLabel.Text = ""
 		roundLabel.Text = ""
 		tutorialCard.Visible = false
-		revive.Visible = false
+		popups.revive.Visible = false
 		if dialogueLines then
 			finishDialogue()
 		end
@@ -2674,11 +2677,11 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		if match then
 			return
 		end
-		offerData = msg
+		popups.offerData = msg
 		local info = msg.Kind == "Pass" and Config.GamePasses[msg.Key] or Config.Products[msg.Key]
-		offerText.Text = msg.Text
-		offerBuy.Text = "Get it (R$ " .. info.Price .. ")"
-		offer.Visible = true
+		popups.offerText.Text = msg.Text
+		popups.offerBuy.Text = "Get it (R$ " .. info.Price .. ")"
+		popups.offer.Visible = true
 	elseif t == "Queue" then
 		queueMode = msg.Mode
 		queueSince = msg.Since or serverNow()
@@ -2702,18 +2705,18 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		if match or blockedHere[msg.FromId] then
 			return
 		end
-		challengeFrom = msg.FromId
-		challengeKind = t == "PartyInvite" and "Party" or "Challenge"
-		challengeYes.Text = t == "PartyInvite" and "👥 JOIN" or "⚔ ACCEPT"
-		challengeText.Text = t == "PartyInvite" and ("👥 " .. msg.FromName .. " invites you to their party!\nQueue together and get +10% Star XP.")
+		popups.challengeFrom = msg.FromId
+		popups.challengeKind = t == "PartyInvite" and "Party" or "Challenge"
+		popups.challengeYes.Text = t == "PartyInvite" and "👥 JOIN" or "⚔ ACCEPT"
+		popups.challengeText.Text = t == "PartyInvite" and ("👥 " .. msg.FromName .. " invites you to their party!\nQueue together and get +10% Star XP.")
 			or ("⚔ " .. msg.FromName .. " challenges you to a 1v1!\nA friendly match: no bots, no trophies.")
-		challengePopup.Visible = true
+		popups.challengePopup.Visible = true
 		sound(1.2, 0.5)
-		challengeToken += 1
-		local token = challengeToken
+		popups.challengeToken += 1
+		local token = popups.challengeToken
 		task.delay(msg.Seconds or 20, function()
-			if challengeToken == token then
-				challengePopup.Visible = false
+			if popups.challengeToken == token then
+				popups.challengePopup.Visible = false
 			end
 		end)
 	elseif t == "Tutorial" then
@@ -2735,10 +2738,10 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 			showResults(msg)
 		end)
 	elseif t == "Revive" then
-		reviveText.Text = "Out of lives!\nSecond Wind refills your 3 lives right here.\nOr retry the chapter for free anytime from the Story menu."
-		revive.Visible = true
+		popups.reviveText.Text = "Out of lives!\nSecond Wind refills your 3 lives right here.\nOr retry the chapter for free anytime from the Story menu."
+		popups.revive.Visible = true
 	elseif t == "ReviveClose" then
-		revive.Visible = false
+		popups.revive.Visible = false
 	elseif t == "StarTier" then
 		showSplash("⭐ TIER " .. msg.Tier .. "!", GOLD)
 		local reward = Config.StarRoad[msg.Tier]
