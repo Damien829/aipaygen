@@ -1,5 +1,4 @@
--- Cinematic intro: a camera fly-over of the lobby with big titles, then it lands behind you.
--- New players see the full tour; returning players get a short title shot. Always skippable.
+-- New players see the training goal and controls. Returning players skip the intro.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -20,8 +19,7 @@ local function look(from, at)
 	return CFrame.lookAt(from, at)
 end
 
--- First-timer tour: the camera visits each activity with one big, plain label (returning players skip
--- straight to the lobby; the branded loading screen already showed the logo).
+-- Replay tour visits each activity before showing the controls.
 local function stop(at, from, title, caption)
 	return { From = look(at + from, at), To = look(at + from * 0.8 + Vector3.new(from.Z * 0.15, 0, -from.X * 0.15), at), Time = 2.2, Title = title, Caption = caption }
 end
@@ -154,8 +152,9 @@ local function showText(t, c)
 	TweenService:Create(titleScale, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
-local function playTour(camera, run)
-	for _, shot in SHOTS do
+local function playTour(camera, run, firstVisit)
+	local shots = if firstVisit then {} else SHOTS
+	for _, shot in shots do
 		if run.finished then
 			return
 		end
@@ -174,7 +173,8 @@ local function playTour(camera, run)
 	if run.finished then return end
 	if root then
 		local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-		showText("LET'S GO!", touchOnly and "Left thumb: move · Right side: big attack buttons" or "Click or J: jab · E/K: heavy · Q/L: special · F/Shift: dodge")
+		local controls = touchOnly and "Left thumb: move · Right side: big attack buttons" or "Click or J: jab · E/K: heavy · Q/L: special · F/Shift: dodge"
+		showText("LET'S GO!", if firstVisit then "First: beat the training robot! " .. controls else controls)
 		local behind = root.CFrame * CFrame.new(0, 4, 12)
 		local tween = TweenService:Create(camera, TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.lookAt(behind.Position, root.Position + Vector3.new(0, 2, 0)) })
 		run.tween = tween
@@ -219,7 +219,7 @@ task.spawn(function()
 		return
 	end
 	touring = true
-	playTour(camera, initialTour)
+	playTour(camera, initialTour, true)
 end)
 
 -- Menu > Help > "Replay tour" sets this attribute: play the activity tour again.
@@ -241,5 +241,5 @@ player:GetAttributeChangedSignal("ReplayTour"):Connect(function()
 	end
 	local camera = Workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	task.spawn(playTour, camera, tour)
+	task.spawn(playTour, camera, tour, false)
 end)
