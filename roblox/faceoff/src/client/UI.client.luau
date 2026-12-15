@@ -989,9 +989,13 @@ local SocialService = game:GetService("SocialService")
 local partyMembers = {} -- names in your party (empty = no party)
 local friendsPanel = makePanel("Friends", "👥 PLAY WITH FRIENDS", Vector2.new(620, 520), Color3.fromRGB(255, 160, 60))
 local inviteButton = button("📨 INVITE FRIENDS", GREEN, UDim2.new(1, -20, 0, 52), friendsPanel.Body, { Position = UDim2.fromOffset(10, 4), TextSize = 20 })
-inviteButton.Activated:Connect(function()
+function friendsPanel.CanInvite()
 	local ok, can = pcall(SocialService.CanSendGameInviteAsync, SocialService, player)
-	if ok and can then
+	return ok and can == true
+end
+
+function friendsPanel.Invite()
+	if friendsPanel.CanInvite() then
 		-- The invite carries who sent it, so a NEW friend who joins pays out coins to both of you (server/Invites).
 		local options = Instance.new("ExperienceInviteOptions")
 		options.LaunchData = game:GetService("HttpService"):JSONEncode({ inv = player.UserId })
@@ -1000,7 +1004,8 @@ inviteButton.Activated:Connect(function()
 	else
 		toast("Invites aren't available right now.")
 	end
-end)
+end
+inviteButton.Activated:Connect(friendsPanel.Invite)
 label({ Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(10, 62), Text = "🎁 A new friend joins you: you get +" .. Config.InviteRewardCoins .. " coins, they get +" .. Config.InviteWelcomeCoins .. "!", TextSize = 15, TextColor3 = Color3.fromRGB(140, 255, 170), Parent = friendsPanel.Body })
 label({ Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(10, 86), Text = "👥 Party up (+10% Star XP together) or ⚔ challenge to a private 1v1:", TextSize = 15, TextColor3 = Color3.fromRGB(255, 225, 180), Parent = friendsPanel.Body })
 local friendsList = scroller(friendsPanel.Body, UDim2.new(1, 0, 1, -116), UDim2.fromOffset(0, 114))
@@ -1852,6 +1857,23 @@ resAgain.Activated:Connect(function()
 	end)
 end)
 local resToken = 0
+resUI.InviteShows = 0
+resUI.Invite = button("👋 Invite a friend: +" .. Config.InviteRewardCoins .. " coins for you, +" .. Config.InviteWelcomeCoins .. " for a new friend",
+	GREEN, resGoal.Size, results, {
+		AnchorPoint = resGoal.AnchorPoint, Position = resGoal.Position,
+		Visible = false, TextWrapped = true, TextScaled = true,
+	})
+new("UITextSizeConstraint", { MaxTextSize = 18, Parent = resUI.Invite })
+resUI.Invite.Activated:Connect(function()
+	if not results.Visible or not resUI.Invite.Visible then
+		return
+	end
+	resUI.InviteTapped = true
+	resUI.Invite.Visible = false
+	resGoal.Visible = resGoal:GetAttribute("HasGoal") == true
+	Remotes.Track:FireServer("InviteResultsTap", "win")
+	friendsPanel.Invite()
+end)
 -- Numbers that count up (0 -> +50) with a little tick sound: earning feels like earning.
 local function countUp(target, token, render)
 	task.spawn(function()
@@ -1917,6 +1939,7 @@ local function showResults(msg)
 		end)
 	end
 	animateLevel(msg.Before, msg.After, token)
+	resUI.Invite.Visible = false
 	setResGoal(Goals.Pick(state))
 	resGoal.Visible = resGoal:GetAttribute("HasGoal") == true
 	if state and state.DailyNext then
@@ -2023,6 +2046,16 @@ local function showResults(msg)
 	resOk.Position = againAction and UDim2.new(0.5, 8, 1, -14) or UDim2.new(0.5, 0, 1, -14)
 	resLines.Text = table.concat(lines, "\n")
 	results.Visible = true
+	-- Only public queues offer a replay outside Story. Reuse the goal slot for eligible wins.
+	if msg.Won and againAction and not msg.Story and not msg.Private and not resUI.InviteTapped and resUI.InviteShows < 3 then
+		task.spawn(function()
+			if friendsPanel.CanInvite() and resToken == token and results.Visible then
+				resUI.InviteShows += 1
+				resGoal.Visible = false
+				resUI.Invite.Visible = true
+			end
+		end)
+	end
 	sound(msg.Won and 1.6 or 0.8, 0.6)
 	if msg.Won then
 		confetti()
@@ -2486,7 +2519,7 @@ local function refresh()
 	setLobbyGoal(goal)
 	if results.Visible then
 		setResGoal(goal) -- the new state (after the match) usually lands just after the results
-		resGoal.Visible = resGoal:GetAttribute("HasGoal") == true
+		resGoal.Visible = not resUI.Invite.Visible and resGoal:GetAttribute("HasGoal") == true
 	end
 	updateLobbyGoal()
 	local total = #Config.StarRoad
