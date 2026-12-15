@@ -12,6 +12,7 @@ local EVENTS = {
 	"Dialogue", -- server -> client: story lines
 	"DialogueDone", -- client -> server
 	"Queue", -- client -> server: "Ranked" | "FFA" | nil (leave)
+	"RequestPreview", -- client -> server: fighter key
 	"RequestState", -- client -> server
 	"WatchAd", -- client -> server: the player chose to watch a rewarded video; server -> client: result
 	"Challenge", -- client -> server: ("Send", userId) | ("Accept", userId) | ("Decline", userId)

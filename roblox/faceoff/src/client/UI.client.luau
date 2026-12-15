@@ -1074,12 +1074,13 @@ new("UIGridLayout", { CellSize = UDim2.fromOffset(196, 290), CellPadding = UDim2
 local spinning = {} -- preview models turning in their viewports
 local function preview(parent, key)
 	local vp = new("ViewportFrame", { Size = UDim2.new(1, -12, 0, 160), Position = UDim2.fromOffset(6, 6), BackgroundColor3 = Color3.fromRGB(24, 26, 36), Ambient = Color3.fromRGB(150, 150, 165), LightColor = Color3.fromRGB(255, 240, 225), LightDirection = Vector3.new(-1, -1, -1), Parent = parent }, { corner(10) })
-	local folder = ReplicatedStorage:FindFirstChild("CharacterPreviews")
-	local source = folder and folder:FindFirstChild(key)
-	if not source then
-		label({ Size = UDim2.fromScale(1, 1), Text = Config.Characters[key].Icon, TextSize = 80, Parent = vp })
-		return
+	local icon = label({ Size = UDim2.fromScale(1, 1), Text = Config.Characters[key].Icon, TextSize = 80, Parent = vp })
+	if Config.Characters[key].Kit then
+		fightersPanel.Pending[key] = { Viewport = vp, Icon = icon }
 	end
+end
+
+function fightersPanel.ShowPreview(vp, source)
 	local model = source:Clone()
 	local _, size = model:GetBoundingBox()
 	model:PivotTo(CFrame.new())
@@ -1092,6 +1093,8 @@ local function preview(parent, key)
 end
 fightersPanel.Refresh = function()
 	clear(fightersGrid)
+	fightersPanel.Pending = {}
+	fightersPanel.NextCheck = os.clock() + 0.05 -- wait for grid layout
 	spinning = {}
 	for i, key in Config.CharacterOrder do
 		local def = Config.Characters[key]
@@ -1123,6 +1126,31 @@ fightersPanel.Refresh = function()
 end
 RunService.RenderStepped:Connect(function(dt)
 	if fightersPanel.Frame.Visible then
+		if fightersPanel.Pending and next(fightersPanel.Pending) and os.clock() >= fightersPanel.NextCheck then
+			fightersPanel.NextCheck = os.clock() + 0.1
+			-- Grid layout settles after Refresh. Only load cards intersecting the scroll window.
+			local top = fightersGrid.AbsolutePosition.Y
+			local bottom = top + fightersGrid.AbsoluteWindowSize.Y
+			local folder = player.PlayerGui:FindFirstChild("CharacterPreviews")
+			local now = os.clock()
+			for key, item in fightersPanel.Pending do
+				local vp = item.Viewport
+				local y = vp.AbsolutePosition.Y
+				if item.Deadline and now >= item.Deadline then
+					fightersPanel.Pending[key] = nil -- keep the icon until the next refresh
+				elseif vp.AbsoluteSize.Y > 0 and y < bottom and y + vp.AbsoluteSize.Y > top then
+					local source = folder and folder:FindFirstChild(key)
+					if source and #source:GetDescendants() >= (source:GetAttribute("PreviewSize") or math.huge) then
+						fightersPanel.Pending[key] = nil
+						fightersPanel.ShowPreview(vp, source)
+						item.Icon:Destroy()
+					elseif not item.Deadline then
+						item.Deadline = now + 8
+						Remotes.RequestPreview:FireServer(key)
+					end
+				end
+			end
+		end
 		for _, model in spinning do
 			if model.Parent then
 				model:PivotTo(model:GetPivot() * CFrame.Angles(0, dt * 0.8, 0))

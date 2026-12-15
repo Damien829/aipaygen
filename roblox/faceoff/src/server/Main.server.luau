@@ -45,21 +45,66 @@ Story.Init()
 local Raid = require(script.Parent.Raid)
 Raid.Init()
 
--- 3D previews for the character-select screen
-task.spawn(function()
-	local folder = Instance.new("Folder")
-	folder.Name = "CharacterPreviews"
-	for key, def in Config.Characters do
-		if def.Kit then
-			local ok, model = pcall(Npc.BuildPreview, def)
-			if ok and model then
-				model.Name = key
-				model.Parent = folder
+-- Keep templates off the replication tree. Only the requesting player's
+-- PlayerGui receives a copy, even when joining a server with a warm cache.
+local previews = {}
+local building = {}
+local function preparePreview(key, player)
+	local def = Config.Characters[key]
+	if not def or not def.Kit then
+		return
+	end
+	if not previews[key] then
+		if building[key] then
+			if player then
+				building[key][player] = true
 			end
+			return
+		end
+		local waiting = {}
+		building[key] = waiting
+		local ok, model = pcall(Npc.BuildPreview, def)
+		building[key] = nil
+		if not ok or not model then
+			return
+		end
+		model.Name = key
+		model:SetAttribute("PreviewSize", #model:GetDescendants())
+		previews[key] = model
+		for other in waiting do
+			task.defer(preparePreview, key, other)
 		end
 	end
-	folder.Parent = ReplicatedStorage
+	if not player or player.Parent ~= Players then
+		return
+	end
+	local gui = player:FindFirstChildOfClass("PlayerGui")
+	if not gui then
+		return
+	end
+	local folder = gui:FindFirstChild("CharacterPreviews")
+	if not folder then
+		folder = Instance.new("ScreenGui")
+		folder.Name = "CharacterPreviews"
+		folder.ResetOnSpawn = false
+		folder.Enabled = false
+		folder.Parent = gui
+	end
+	if not folder:FindFirstChild(key) then
+		previews[key]:Clone().Parent = folder
+	end
+end
+
+Remotes.RequestPreview.OnServerEvent:Connect(function(player, key)
+	if Guard.Allow(player, "RequestPreview") and type(key) == "string" and #key <= 64 then
+		preparePreview(key, player)
+	end
 end)
+for key, def in Config.Characters do
+	if def.Kit and def.Unlock == "Free" then
+		task.spawn(preparePreview, key)
+	end
+end
 
 -- Quest hooks from combat
 Combat.Hooks.OnDamage = function(attacker, target, amount)
@@ -333,6 +378,11 @@ local function onPlayerAdded(player)
 	if not player.Parent then
 		DataService.Release(player) -- left while loading
 		return
+	end
+	for key, def in Config.Characters do
+		if def.Kit and (def.Unlock == "Free" or key == data.Character) then
+			task.spawn(preparePreview, key, player)
+		end
 	end
 	local isNew = data.FirstSeen == 0 -- read before SetupPlayer stamps the first visit
 	if isNew then

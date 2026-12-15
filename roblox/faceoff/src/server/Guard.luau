@@ -8,6 +8,7 @@ Guard.Limits = {
 	Attack = { Rate = 12, Burst = 16 },
 	Dodge = { Rate = 5, Burst = 6 },
 	Queue = { Rate = 2, Burst = 4 },
+	RequestPreview = { Rate = 5, Burst = 20 }, -- allow a fast scroll through the roster
 	RequestState = { Rate = 2, Burst = 5 },
 	StoryState = { Rate = 2, Burst = 5 },
 	DialogueDone = { Rate = 4, Burst = 6 },
