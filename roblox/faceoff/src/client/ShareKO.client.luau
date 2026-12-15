@@ -47,8 +47,9 @@ local function ensureButton()
 	button.TextSize = 20
 	button.TextColor3 = DARK
 	button.BackgroundColor3 = GOLD
-	button.AnchorPoint = Vector2.new(0.5, 1)
-	button.Position = UDim2.new(0.5, 0, 1, -110)
+	-- Mid-left clears the expanding KO splash, bottom-left feed, and right-side fight controls.
+	button.AnchorPoint = Vector2.new(0, 0.5)
+	button.Position = UDim2.new(0, 16, 0.52, 0)
 	button.Size = UDim2.fromOffset(220, 50)
 	button.Visible = false
 	button.Parent = gui
