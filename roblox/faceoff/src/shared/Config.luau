@@ -569,6 +569,13 @@ Config.KotH = { Max = 4, SoloBots = 3, Target = 30, ZoneHalf = 6 }
 Config.FeaturedXP = 0.25 -- +25% Star XP in the featured mode
 -- (Use emoji Roblox can draw: 🪙 shows as an empty box, so coins are 💰 like the coin counter.)
 -- Match and raid payouts only. Friday 17:00 through Monday 05:00 UTC (exclusive).
+Config.CoinEventRule = {
+	name = "Double Coins Weekend",
+	everyNWeeks = 2,
+	anchorUtc = 1797613200,
+	durationHours = 60,
+	mult = 2,
+}
 Config.CoinEvents = {
 	{ name = "Double Coins Weekend", startUtc = 1797613200, endUtc = 1797829200, mult = 2 },
 }
