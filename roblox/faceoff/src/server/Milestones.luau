@@ -37,9 +37,10 @@ function Milestones.CoinEvent(player, data, event)
 	if data.CoinEventsSeen[key] then
 		return
 	end
-	data.CoinEventsSeen[key] = true
 	local ok, err = pcall(AnalyticsService.LogCustomEvent, AnalyticsService, player, "CoinEventActive", 1)
-	if not ok then
+	if ok then
+		data.CoinEventsSeen[key] = true -- only after success, so a failed call retries on the next push
+	else
 		warn("[Milestones]", err)
 	end
 end
