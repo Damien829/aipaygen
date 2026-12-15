@@ -19,9 +19,8 @@ local function idle()
 	end
 
 	-- UI.client's popupFrame puts results and celebrations directly under Safe at ZIndex 30.
-	local share = playerGui:FindFirstChild("ShareKO")
-	local shareButton = share and share:FindFirstChild("Share")
-	if shareButton and shareButton.Visible then
+	local ask = player:GetAttribute("AskShowing")
+	if ask and ask ~= "Favorite" then
 		return false
 	end
 	local screen = playerGui:FindFirstChild("MixUI")
@@ -52,8 +51,8 @@ local function showCard()
 	local card = Instance.new("Frame")
 	card.BackgroundColor3 = Color3.fromRGB(16, 17, 24)
 	card.Size = UDim2.fromOffset(244, 116)
-	-- ShareKO is centered at 52% with a 25 px half-height.
-	card.AnchorPoint = Vector2.new(0, 1)
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
 	card.Parent = gui
 	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 12)
 
@@ -96,18 +95,23 @@ local function showCard()
 			end)
 		end
 	end)
-	local function positionCard()
-		card.Position = UDim2.fromOffset(16, math.max(120, gui.AbsoluteSize.Y * 0.52 - 34))
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(positionCard)
+	player:SetAttribute("AskShowing", "Favorite")
+	local changed = player:GetAttributeChangedSignal("AskShowing"):Connect(function()
+		if player:GetAttribute("AskShowing") ~= "Favorite" then
+			gui:Destroy()
+		end
+	end)
 	gui.Parent = playerGui
-	positionCard()
 	track("FavShown")
 	local expires = os.clock() + 8
 	while gui.Parent and idle() and os.clock() < expires do
 		task.wait(0.1)
 	end
+	changed:Disconnect()
 	gui:Destroy()
+	if player:GetAttribute("AskShowing") == "Favorite" then
+		player:SetAttribute("AskShowing", nil)
+	end
 end
 
 Remotes.Match.OnClientEvent:Connect(function(payload)

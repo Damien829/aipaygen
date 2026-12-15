@@ -318,7 +318,7 @@ task.spawn(function()
 			local time = d > 0 and (d .. "d " .. h .. "h") or (h > 0 and (h .. "h " .. m .. "m") or (m .. "m"))
 			eventChip.Text = event.Icon .. " " .. string.upper(event.Name) .. " +" .. math.floor((event.Coins - 1) * 100 + 0.5) .. "% · " .. time
 		end
-		eventChip.Visible = event ~= nil and topBar.Visible
+		eventChip.Visible = event ~= nil and topBar.Visible and not player:GetAttribute("WinPopup")
 		task.wait(5)
 	end
 end)
@@ -1769,7 +1769,7 @@ partyLeave.Activated:Connect(function()
 	Remotes.Challenge:FireServer("PartyLeave", 0)
 end)
 function refreshPartyBar()
-	partyBar.Visible = #partyMembers >= 2 and match == nil
+	partyBar.Visible = #partyMembers >= 2 and match == nil and not player:GetAttribute("WinPopup") and not player:GetAttribute("AskShowing")
 	partyText.Text = "👥 " .. table.concat(partyMembers, ", ") .. "\n<font color='#6CFF9A'>+10% Star XP together</font>"
 	partyText.RichText = true
 end
@@ -1780,14 +1780,14 @@ local results = popupFrame(GOLD, RES_H)
 results.Size = UDim2.new(0.92, 0, 0, RES_H)
 do
 	local resScale = new("UIScale", { Parent = results }) -- shrinks on short (phone) screens
+	local celScale = new("UIScale", { Parent = celebrate })
 	local function fitResults()
-		local h = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize.Y or 800
-		resScale.Scale = math.clamp((h - 70) / RES_H, 0.6, 1)
+		local h = gui.AbsoluteSize.Y
+		celScale.Scale = math.clamp(h * 0.88 / 280, 0.6, 1)
+		resScale.Scale = math.clamp(h * 0.88 / RES_H, 0.6, 1)
 	end
 	fitResults()
-	if Workspace.CurrentCamera then
-		Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitResults)
-	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitResults)
 end
 local resTitle = label({ Size = UDim2.new(1, -20, 0, 56), Position = UDim2.fromOffset(10, 10), Text = "", TextSize = 42, Parent = results })
 local resSub = label({ Size = UDim2.new(1, -20, 0, 24), Position = UDim2.fromOffset(10, 66), Text = "", TextSize = 17, TextColor3 = Color3.fromRGB(220, 220, 240), Parent = results })
@@ -1800,7 +1800,14 @@ resUI.Level = label({ Size = UDim2.fromOffset(110, 24), Position = UDim2.fromOff
 resUI.BarBack = new("Frame", { Size = UDim2.new(1, -150, 0, 18), Position = UDim2.fromOffset(130, 141), BackgroundColor3 = Color3.fromRGB(50, 52, 66), BorderSizePixel = 0, Parent = results }, { corner(9) })
 resUI.Bar = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(255, 220, 80), BorderSizePixel = 0, Parent = resUI.BarBack }, { corner(9) })
 resUI.LevelUp = label({ Size = UDim2.fromScale(1, 1), Text = "", TextSize = 16, Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.2, Parent = resUI.BarBack })
-local resLines = label({ Size = UDim2.new(1, -40, 0, 112), Position = UDim2.fromOffset(20, 170), Text = "", TextSize = 19, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left, Parent = results })
+-- Keep long quest/bonus lists inside the gap above the goal or Invite.
+resUI.Details = new("ScrollingFrame", {
+	Size = UDim2.new(1, -40, 0, 100), Position = UDim2.fromOffset(20, 170),
+	BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4,
+	CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	ScrollingDirection = Enum.ScrollingDirection.Y, Parent = results,
+})
+local resLines = label({ Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = "", TextSize = 19, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left, Parent = resUI.Details })
 celBlocked = function()
 	-- also wait out the loading screen and the intro tour (the UI is hidden then, so a card would be lost)
 	return match ~= nil or results.Visible or player:GetAttribute("Loading") == true or player:GetAttribute("IntroPlaying") == true
@@ -1856,6 +1863,12 @@ resAgain.Activated:Connect(function()
 		end
 	end)
 end)
+function resUI.hideInvite()
+	resUI.Invite.Visible = false
+	if player:GetAttribute("AskShowing") == "Invite" then
+		player:SetAttribute("AskShowing", nil)
+	end
+end
 local resToken = 0
 resUI.InviteShows = 0
 resUI.Invite = button("👋 Invite a friend: +" .. Config.InviteRewardCoins .. " coins for you, +" .. Config.InviteWelcomeCoins .. " for a new friend",
@@ -1869,7 +1882,7 @@ resUI.Invite.Activated:Connect(function()
 		return
 	end
 	resUI.InviteTapped = true
-	resUI.Invite.Visible = false
+	resUI.hideInvite()
 	resGoal.Visible = resGoal:GetAttribute("HasGoal") == true
 	Remotes.Track:FireServer("InviteResultsTap", "win")
 	friendsPanel.Invite()
@@ -1939,7 +1952,7 @@ local function showResults(msg)
 		end)
 	end
 	animateLevel(msg.Before, msg.After, token)
-	resUI.Invite.Visible = false
+	resUI.hideInvite()
 	setResGoal(Goals.Pick(state))
 	resGoal.Visible = resGoal:GetAttribute("HasGoal") == true
 	if state and state.DailyNext then
@@ -2044,6 +2057,7 @@ local function showResults(msg)
 	resAgain.Visible = againAction ~= nil
 	resOk.AnchorPoint = againAction and Vector2.new(0, 1) or Vector2.new(0.5, 1)
 	resOk.Position = againAction and UDim2.new(0.5, 8, 1, -14) or UDim2.new(0.5, 0, 1, -14)
+	resUI.Details.CanvasPosition = Vector2.zero
 	resLines.Text = table.concat(lines, "\n")
 	results.Visible = true
 	-- Only public queues offer a replay outside Story. Reuse the goal slot for eligible wins.
@@ -2052,6 +2066,7 @@ local function showResults(msg)
 			if friendsPanel.CanInvite() and resToken == token and results.Visible then
 				resUI.InviteShows += 1
 				resGoal.Visible = false
+				player:SetAttribute("AskShowing", "Invite")
 				resUI.Invite.Visible = true
 			end
 		end)
@@ -2483,8 +2498,6 @@ local function updateLobbyGoal()
 end
 player:GetAttributeChangedSignal("PanelOpen"):Connect(updateLobbyGoal)
 player:GetAttributeChangedSignal("IntroPlaying"):Connect(updateLobbyGoal)
-results:GetPropertyChangedSignal("Visible"):Connect(updateLobbyGoal)
-celebrate:GetPropertyChangedSignal("Visible"):Connect(updateLobbyGoal)
 
 local refreshVisibility
 player:GetAttributeChangedSignal("Showcase"):Connect(function()
@@ -2495,20 +2508,37 @@ function refreshVisibility()
 	refreshPartyBar()
 	local inFight = match ~= nil
 	local showcase = player:GetAttribute("Showcase") == true -- the showcase stage has its own buttons
-	hud.Visible = inFight
+	local popup = results.Visible or celebrate.Visible
+	hud.Visible = inFight and not popup
 	menu.Visible = not inFight and not showcase
-	fightButton.Visible = not inFight and queueMode == nil and not showcase
-	queueBar.Visible = not inFight and queueMode ~= nil
+	fightButton.Visible = not popup and not inFight and queueMode == nil and not showcase
+	queueBar.Visible = not popup and not inFight and queueMode ~= nil
 	if inFight then
 		fightChoices.Visible = false
 	end
 	topBar.Visible = not inFight
-	eventChip.Visible = not inFight and state ~= nil and state.Event ~= nil
+	eventChip.Visible = not popup and not inFight and state ~= nil and state.Event ~= nil
 	-- Keyboard hints only make sense with a keyboard (touch players have labeled buttons).
 	hint.Visible = inFight and not touchMenu and match.Kind ~= "Tutorial" and (match.Kind == "Story" or (state ~= nil and state.Wins < 3))
 end
 
 -- Top bar + dots refresh -----------------------------------------------------------------------------------------------
+function resUI.popupChanged()
+	if not results.Visible then
+		resUI.hideInvite()
+	end
+	local popup = results.Visible or celebrate.Visible
+	player:SetAttribute("WinPopup", popup)
+	feed.Visible = not popup and player:GetAttribute("AskShowing") ~= "Favorite"
+	refreshVisibility()
+end
+player:GetAttributeChangedSignal("AskShowing"):Connect(function()
+	refreshPartyBar()
+	feed.Visible = not player:GetAttribute("WinPopup") and player:GetAttribute("AskShowing") ~= "Favorite"
+end)
+results:GetPropertyChangedSignal("Visible"):Connect(resUI.popupChanged)
+celebrate:GetPropertyChangedSignal("Visible"):Connect(resUI.popupChanged)
+
 local firstState = true
 local function refresh()
 	if not state then

@@ -36,6 +36,14 @@ local function trackShare(kind, label)
 	end)
 end
 
+local function hideShare()
+	button.Visible = false
+	capture = nil
+	if player:GetAttribute("AskShowing") == "Share" then
+		player:SetAttribute("AskShowing", nil)
+	end
+end
+
 local function ensureButton()
 	if button then
 		return button
@@ -48,15 +56,32 @@ local function ensureButton()
 	button = Instance.new("TextButton")
 	button.Name = "Share"
 	button.Font = Enum.Font.GothamBold
-	button.TextScaled = false
+	button.TextScaled = true
+	Instance.new("UITextSizeConstraint", button).MaxTextSize = 20
 	button.TextSize = 20
 	button.TextColor3 = DARK
 	button.BackgroundColor3 = GOLD
 	-- Mid-left clears the expanding KO splash, bottom-left feed, and right-side fight controls.
 	button.AnchorPoint = Vector2.new(0, 0.5)
-	button.Position = UDim2.new(0, 16, 0.52, 0)
-	button.Size = UDim2.fromOffset(220, 50)
+	-- Leave the centre clear even for the unscaled 440px celebration.
+	local function fit()
+		local popup = player:GetAttribute("WinPopup")
+		local width = popup and math.min(220, (gui.AbsoluteSize.X - 440) / 2 - 24) or 220
+		button.Position = UDim2.new(0, 16, popup and 0.4 or 0.52, 0)
+		button.Size = UDim2.fromOffset(math.max(0, width), 50)
+		if button.Visible and width < 120 then
+			hideShare()
+		end
+	end
 	button.Visible = false
+	player:GetAttributeChangedSignal("WinPopup"):Connect(fit)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	player:GetAttributeChangedSignal("AskShowing"):Connect(function()
+		if button.Visible and player:GetAttribute("AskShowing") ~= "Share" then
+			hideShare()
+		end
+	end)
 	button.Parent = gui
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, 12)
@@ -67,11 +92,10 @@ local function ensureButton()
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = button
 	button.Activated:Connect(function()
-		button.Visible = false
+		local shot = capture
+		hideShare()
 		local label = button.Text:match("%S+$")
 		trackShare("ShareTap", label)
-		local shot = capture
-		capture = nil
 		if not shot then
 			return
 		end
@@ -98,8 +122,12 @@ local function offerShareCapture(label: string?)
 				if result ~= Enum.ScreenshotCaptureResult.Success or not shot then
 					return
 				end
-				capture = shot
 				local b = ensureButton()
+				if player:GetAttribute("AskShowing") == "Invite" or b.Size.X.Offset < 120 then
+					return
+				end
+				player:SetAttribute("AskShowing", "Share")
+				capture = shot
 				b.Text = label or "📸 Share this KO"
 				b.Visible = true
 				trackShare("ShareShown", b.Text:match("%S+$"))
@@ -107,7 +135,7 @@ local function offerShareCapture(label: string?)
 				local mine = token
 				task.delay(SHOW_FOR, function()
 					if token == mine then
-						b.Visible = false
+						hideShare()
 					end
 				end)
 			end, { UICaptureMode = Enum.UICaptureMode.All })
