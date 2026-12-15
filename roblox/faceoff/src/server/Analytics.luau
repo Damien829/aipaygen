@@ -133,6 +133,10 @@ function Analytics.MatchOutcome(player, mode, map, won, placement)
 	})
 end
 
+function Analytics.Share(player, kind, label)
+	safe(AnalyticsService.LogCustomEvent, AnalyticsService, player, kind, 1, { [CF1] = "Label - " .. tostring(label) })
+end
+
 function Analytics.WeaponPickup(player, weapon)
 	safe(AnalyticsService.LogCustomEvent, AnalyticsService, player, "WeaponPickup", 1, { [CF1] = "Weapon - " .. tostring(weapon) })
 end
