@@ -195,12 +195,10 @@ function Profile.Spend(player, amount, sku)
 	return true
 end
 
-function Profile.CoinMult(player)
-	-- VIP bonus x the live-ops multiplier (LiveConfig "coinMultiplier", 1 unless an event is on).
-	local event = Calendar.ActiveEvent(Config.Events, os.time())
-	return (Profile.HasPass(player, "VIP") and Config.Rewards.VIPCoins or 1)
-		* (Config.Rewards.LiveMultiplier or 1)
-		* (event and event.Coins or 1)
+function Profile.CoinMult(player, matchReward)
+	local bonus, eventMult = Calendar.CoinBonus(Config.Events, matchReward and Config.CoinEvents, os.time())
+	local vip = Profile.HasPass(player, "VIP") and Config.Rewards.VIPCoins or 1
+	return vip * (Config.Rewards.LiveMultiplier or 1) * bonus, eventMult
 end
 
 function Profile.XPMult(player)
@@ -975,7 +973,8 @@ function Profile.MatchResult(player, r)
 		xp = math.floor(xp * R.BotScale)
 	end
 	local friendBonus = (r.Friend and not r.Private) and 0.2 or 0
-	coins = math.floor(coins * (1 + streakBonus + friendBonus) * Profile.CoinMult(player))
+	local payoutMult, eventMult = Profile.CoinMult(player, true)
+	coins = math.floor(coins * (1 + streakBonus + friendBonus) * payoutMult)
 	data.Coins += coins
 	Analytics.CoinsEarned(player, coins, data.Coins, "Gameplay", "Match")
 
@@ -1033,6 +1032,7 @@ function Profile.MatchResult(player, r)
 		After = { Tier = data.StarTier, XP = data.StarXP, Need = Config.StarXPFor(math.min(data.StarTier + 1, #Config.StarRoad)) },
 		Ticks = ticks,
 		Coins = coins,
+		CoinEventMult = eventMult,
 		XP = xpGained,
 		Trophies = trophyDelta,
 		Streak = data.WinStreak,
@@ -1063,7 +1063,8 @@ function Profile.RaidResult(player, r)
 	if r.Party then
 		xp = math.floor(xp * (1 + Config.Party.XP))
 	end
-	coins = math.floor(coins * Profile.CoinMult(player))
+	local payoutMult, eventMult = Profile.CoinMult(player, true)
+	coins = math.floor(coins * payoutMult)
 	data.Coins += coins
 	Analytics.CoinsEarned(player, coins, data.Coins, "Gameplay", "Raid")
 	local firstClear = false
@@ -1107,6 +1108,7 @@ function Profile.RaidResult(player, r)
 	end
 	return {
 		Coins = coins,
+		CoinEventMult = eventMult,
 		XP = xpGained,
 		BossWins = data.BossWins,
 		FirstClear = firstClear,
@@ -1242,7 +1244,13 @@ local function snapshot(player, data)
 		BossWins = data.BossWins,
 		Featured = Config.FeaturedMode(Calendar.Week(os.time())),
 		Event = (function()
-			local event, endsAt = Calendar.ActiveEvent(Config.Events, os.time())
+			local now = os.time()
+			local weekend = Calendar.CoinEvent(Config.CoinEvents, now)
+			if weekend then
+				Milestones.CoinEvent(player, data, weekend)
+				return { Scheduled = true, Coins = weekend.mult, EndsAt = weekend.endUtc }
+			end
+			local event, endsAt = Calendar.ActiveEvent(Config.Events, now)
 			return event and { Name = event.Name, Icon = event.Icon, Coins = event.Coins, EndsAt = endsAt } or nil
 		end)(),
 	}
@@ -1287,7 +1295,12 @@ function Profile.SetupPlayer(player)
 		-- event is on: "welcome back" with the event. A first visit gets the tutorial instead.
 		local week = Calendar.Week(os.time())
 		local event = Calendar.ActiveEvent(Config.Events, os.time())
+		local weekend = Calendar.CoinEvent(Config.CoinEvents, os.time())
 		local eventLine = event and ("\n" .. event.Icon .. " " .. event.Name .. ": +" .. math.floor((event.Coins - 1) * 100 + 0.5) .. "% coins!") or ""
+		if weekend then
+			event = { Icon = "💰" }
+			eventLine = "\n💰 " .. weekend.name .. ": " .. weekend.mult .. "x match and raid coins!"
+		end
 		local returning = data.FirstSeen ~= 0 and Calendar.Day(os.time()) > Calendar.Day(data.FirstSeen)
 		if data.LastWeekSeen ~= 0 and data.LastWeekSeen ~= week then
 			local names = { Raid = "Boss Raid", Chaos = "Chaos FFA", FFA = "Quick Match", KotH = "King of the Hill", Duo = "2v2 Teams", Ranked = "Ranked" }

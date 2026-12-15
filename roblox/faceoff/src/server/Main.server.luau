@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Calendar = require(ReplicatedStorage.Shared.Calendar)
 local Remotes = require(ReplicatedStorage.Shared.Remotes) -- creates the remotes first
 local DataService = require(script.Parent.DataService)
 local Combat = require(script.Parent.Combat)
@@ -383,6 +384,21 @@ Players.PlayerAdded:Connect(function(player)
 	task.spawn(onPlayerAdded, player)
 end)
 Players.PlayerRemoving:Connect(onPlayerRemoving)
+
+-- Refresh idle lobbies on schedule changes, including ConfigService replacements.
+task.spawn(function()
+	local previous
+	while true do
+		local current = Calendar.CoinEvent(Config.CoinEvents, os.time())
+		if current ~= previous then
+			previous = current
+			for _, player in Players:GetPlayers() do
+				Profile.Push(player)
+			end
+		end
+		task.wait(1)
+	end
+end)
 for _, player in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, player)
 end

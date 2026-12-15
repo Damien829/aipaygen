@@ -54,4 +54,35 @@ function Calendar.ActiveEvent(events, t)
 	return nil, nil
 end
 
+-- First matching window wins. Callers supply server time so boundary tests need no clock.
+function Calendar.ValidCoinEvent(event)
+	local function integer(n)
+		return type(n) == "number" and n >= 0 and n % 1 == 0
+	end
+	return type(event) == "table" and type(event.name) == "string" and event.name ~= ""
+		and integer(event.startUtc) and integer(event.endUtc) and event.startUtc < event.endUtc
+		and integer(event.mult) and event.mult > 1
+end
+
+function Calendar.CoinEvent(events, now)
+	for _, event in ipairs(events or {}) do
+		if Calendar.ValidCoinEvent(event) and now >= event.startUtc and now < event.endUtc then
+			return event, event.mult
+		end
+	end
+	return nil, 1
+end
+
+-- Only match and raid payouts supply a schedule. It supersedes the weekly bonus.
+function Calendar.CoinBonus(recurring, schedule, now)
+	if schedule then
+		local event, mult = Calendar.CoinEvent(schedule, now)
+		if event then
+			return mult, mult
+		end
+	end
+	local regular = Calendar.ActiveEvent(recurring, now)
+	return regular and regular.Coins or 1, nil
+end
+
 return Calendar

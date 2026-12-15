@@ -5,11 +5,13 @@
 --
 -- To use one: Creator Hub > your experience > Configs > add a key with the exact name below
 -- (same type as the default), then Publish. Running servers pick it up within a few minutes.
-local ConfigService = game:GetService("ConfigService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
+local Calendar = require(ReplicatedStorage.Shared.Calendar)
+local defaultEvents = Config.CoinEvents
 local F = Config.Fight
 local LiveConfig = {}
 
@@ -69,7 +71,19 @@ function LiveConfig.Apply(key, value)
 	return true
 end
 
+-- Creator Hub key coinEvent is one JSON object with the fields in Config.CoinEvents.
+-- Replace the entire window atomically. Deleting the key restores the shipped schedule.
+function LiveConfig.ApplyCoinEvent(value)
+	if type(value) == "string" then
+		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, value)
+		value = ok and decoded or nil
+	end
+	Config.CoinEvents = Calendar.ValidCoinEvent(value) and { value } or defaultEvents
+end
+
 local function applyAll(snapshot)
+	local read, window = pcall(snapshot.GetValue, snapshot, "coinEvent")
+	LiveConfig.ApplyCoinEvent(read and window or nil)
 	for key in KEYS do
 		local ok, value = pcall(snapshot.GetValue, snapshot, key)
 		if ok and value ~= nil then
@@ -81,7 +95,7 @@ end
 function LiveConfig.Init()
 	task.spawn(function()
 		local ok, snapshot = pcall(function()
-			return ConfigService:GetConfigAsync()
+			return game:GetService("ConfigService"):GetConfigAsync()
 		end)
 		if not ok or not snapshot then
 			return -- no configs published yet (or offline): defaults from Config.luau stay in place

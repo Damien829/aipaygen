@@ -32,6 +32,18 @@ function Milestones.Record(player, name)
 	end
 end
 
+function Milestones.CoinEvent(player, data, event)
+	local key = event.name .. ":" .. event.startUtc
+	if data.CoinEventsSeen[key] then
+		return
+	end
+	data.CoinEventsSeen[key] = true
+	local ok, err = pcall(AnalyticsService.LogCustomEvent, AnalyticsService, player, "CoinEventActive", 1)
+	if not ok then
+		warn("[Milestones]", err)
+	end
+end
+
 function Milestones.Result(player, won)
 	Milestones.Record(player, "FirstMatchEnd")
 	if won then

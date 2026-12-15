@@ -342,6 +342,7 @@ local function award(ctx, entry)
 			Of = #ctx.Entries,
 			KOs = entry.KOs,
 			Coins = summary.Coins,
+			CoinEventMult = summary.CoinEventMult,
 			XP = summary.XP,
 			Trophies = summary.Trophies,
 			Streak = summary.Streak,
