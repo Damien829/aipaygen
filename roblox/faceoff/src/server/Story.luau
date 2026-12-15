@@ -324,11 +324,14 @@ end
 
 function Story.Init()
 	local Guard = require(script.Parent.Guard)
-	Remotes.StartStory.OnServerInvoke = function(player, ...)
+	Remotes.StartStory.OnServerInvoke = function(player, index)
 		if not Guard.Allow(player, "Shop") then
 			return false
 		end
-		return Story.Start(player, ...)
+		if type(index) ~= "number" or not (index >= 1 and index <= #Config.Chapters) or index % 1 ~= 0 then
+			return false
+		end
+		return Story.Start(player, index)
 	end
 	-- Studio test hook: set workspace attribute StoryTestChapter = n to start chapter n for the first player.
 	if game:GetService("RunService"):IsStudio() then
@@ -342,7 +345,7 @@ function Story.Init()
 	end
 	Remotes.RequestState.OnServerEvent:Connect(function(player, what)
 		local run = runs[player]
-		if run and what == "DeclineRevive" then
+		if run and what == "DeclineRevive" and Guard.Allow(player, "StoryState") then
 			run.ReviveDeclined = true
 		elseif run and what == "BuyingRevive" then
 			run.ReviveBuying = true
@@ -358,6 +361,9 @@ function Story.Init()
 		end
 	end)
 	Remotes.DialogueDone.OnServerEvent:Connect(function(player)
+		if not Guard.Allow(player, "DialogueDone") then
+			return
+		end
 		local run = runs[player]
 		if run then
 			run.WaitingDialogue = false

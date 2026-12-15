@@ -898,7 +898,13 @@ Remotes.Attack.OnServerEvent:Connect(function(player, kind, charge)
 	if not Guard.Allow(player, "Attack") then
 		return -- far faster than any real player can click: ignore
 	end
-	if kind == "Heavy" and type(charge) == "number" and charge == charge then
+	if type(kind) ~= "string" or #kind > 64 then
+		return
+	end
+	if charge ~= nil and (type(charge) ~= "number" or not (math.abs(charge) < math.huge)) then
+		return
+	end
+	if kind == "Heavy" and charge ~= nil then
 		-- Hold-to-charge smash: up to +60% damage and a harder launch (the client can't send more).
 		local rec = Combat.ForPlayer(player)
 		if rec then

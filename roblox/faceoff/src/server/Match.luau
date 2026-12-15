@@ -1037,6 +1037,10 @@ function Match.ClearPlayer(player)
 	end
 end
 
+local function validUserId(id)
+	return type(id) == "number" and math.abs(id) < 2 ^ 53 and id % 1 == 0
+end
+
 function Match.Init(info)
 	pads = info.Pads
 	lobbySpawn = info.Spawn
@@ -1046,6 +1050,9 @@ function Match.Init(info)
 		end
 		local character = player.Character
 		if not character then
+			return
+		end
+		if mode ~= nil and (type(mode) ~= "string" or #mode > 64) then
 			return
 		end
 		if MODES[mode] and pads[mode] then
@@ -1073,14 +1080,14 @@ function Match.Init(info)
 	end)
 	-- Challenges: pick anyone in the server for a private 1v1 (no bots, no trophies).
 	Remotes.Challenge.OnServerEvent:Connect(function(player, action, userId)
-		if not Guard.Allow(player, "Challenge") or type(action) ~= "string" then
+		if not Guard.Allow(player, "Challenge") or type(action) ~= "string" or #action > 64 then
 			return
 		end
 		if action == "PartyLeave" then
 			leaveParty(player)
 			return
 		end
-		if type(userId) ~= "number" then
+		if not validUserId(userId) then
 			return
 		end
 		local other = Players:GetPlayerByUserId(userId)
@@ -1221,7 +1228,7 @@ function Match.Init(info)
 		end
 	end)
 	Remotes.Block.OnServerEvent:Connect(function(player, action, value)
-		if not Guard.Allow(player, "Block") then
+		if not Guard.Allow(player, "Block") or type(action) ~= "string" or #action > 64 then
 			return
 		end
 		local list = blocked[player] or {}
@@ -1229,18 +1236,21 @@ function Match.Init(info)
 		if action == "Sync" and type(value) == "table" then
 			local count = 0
 			for _, id in value do
-				if type(id) == "number" and count < 500 then
+				if count >= 500 then
+					break
+				end
+				count += 1
+				if validUserId(id) then
 					list[id] = true
-					count += 1
 				end
 			end
-		elseif action == "Add" and type(value) == "number" then
+		elseif action == "Add" and validUserId(value) then
 			list[value] = true
 			local c = challenges[player]
 			if c and c.From.UserId == value then
 				challenges[player] = nil
 			end
-		elseif action == "Remove" and type(value) == "number" then
+		elseif action == "Remove" and validUserId(value) then
 			list[value] = nil
 		end
 	end)
