@@ -196,7 +196,8 @@ function Profile.Spend(player, amount, sku)
 end
 
 function Profile.CoinMult(player, matchReward)
-	local bonus, eventMult = Calendar.CoinBonus(Config.Events, matchReward and Config.CoinEvents, os.time())
+	local now = os.time()
+	local bonus, eventMult = Calendar.CoinBonus(Config.Events, matchReward and Calendar.CoinSchedule(Config, now), now)
 	local vip = Profile.HasPass(player, "VIP") and Config.Rewards.VIPCoins or 1
 	return vip * (Config.Rewards.LiveMultiplier or 1) * bonus, eventMult
 end
@@ -1245,7 +1246,7 @@ local function snapshot(player, data)
 		Featured = Config.FeaturedMode(Calendar.Week(os.time())),
 		Event = (function()
 			local now = os.time()
-			local weekend = Calendar.CoinEvent(Config.CoinEvents, now)
+			local weekend = Calendar.CoinEvent(Calendar.CoinSchedule(Config, now), now)
 			if weekend then
 				Milestones.CoinEvent(player, data, weekend)
 				return { Scheduled = true, Coins = weekend.mult, EndsAt = weekend.endUtc }
@@ -1295,7 +1296,8 @@ function Profile.SetupPlayer(player)
 		-- event is on: "welcome back" with the event. A first visit gets the tutorial instead.
 		local week = Calendar.Week(os.time())
 		local event = Calendar.ActiveEvent(Config.Events, os.time())
-		local weekend = Calendar.CoinEvent(Config.CoinEvents, os.time())
+		local now = os.time()
+		local weekend = Calendar.CoinEvent(Calendar.CoinSchedule(Config, now), now)
 		local eventLine = event and ("\n" .. event.Icon .. " " .. event.Name .. ": +" .. math.floor((event.Coins - 1) * 100 + 0.5) .. "% coins!") or ""
 		if weekend then
 			event = { Icon = "💰" }

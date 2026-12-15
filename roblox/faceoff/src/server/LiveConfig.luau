@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local Calendar = require(ReplicatedStorage.Shared.Calendar)
 local defaultEvents = Config.CoinEvents
+local defaultRule = Config.CoinEventRule
 local F = Config.Fight
 local LiveConfig = {}
 
@@ -78,7 +79,13 @@ function LiveConfig.ApplyCoinEvent(value)
 		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, value)
 		value = ok and decoded or nil
 	end
-	Config.CoinEvents = Calendar.ValidCoinEvent(value) and { value } or defaultEvents
+	if Calendar.ValidCoinEvent(value) then
+		Config.CoinEvents = { value }
+		Config.CoinEventRule = nil
+	else
+		Config.CoinEvents = defaultEvents
+		Config.CoinEventRule = defaultRule
+	end
 end
 
 local function applyAll(snapshot)

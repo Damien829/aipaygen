@@ -64,6 +64,29 @@ function Calendar.ValidCoinEvent(event)
 		and integer(event.mult) and event.mult > 1
 end
 
+-- The anchor is the first occurrence. In a gap, return the upcoming window.
+function Calendar.RecurringCoinEvents(now, rule)
+	local period = rule.everyNWeeks * Calendar.WEEK
+	local duration = rule.durationHours * 3600
+	local cycles = math.max(0, math.floor((now - rule.anchorUtc) / period))
+	local start = rule.anchorUtc + cycles * period
+	if now >= start + duration then
+		start += period
+	end
+	return { { name = rule.name, startUtc = start, endUtc = start + duration, mult = rule.mult } }
+end
+
+-- Explicit windows take priority over the recurring weekend.
+function Calendar.CoinSchedule(config, now)
+	local events = config.CoinEvents or {}
+	if not config.CoinEventRule then
+		return events
+	end
+	local schedule = table.clone(events)
+	table.insert(schedule, Calendar.RecurringCoinEvents(now, config.CoinEventRule)[1])
+	return schedule
+end
+
 function Calendar.CoinEvent(events, now)
 	for _, event in ipairs(events or {}) do
 		if Calendar.ValidCoinEvent(event) and now >= event.startUtc and now < event.endUtc then

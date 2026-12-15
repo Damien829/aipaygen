@@ -389,8 +389,13 @@ Players.PlayerRemoving:Connect(onPlayerRemoving)
 task.spawn(function()
 	local previous
 	while true do
-		local current = Calendar.CoinEvent(Config.CoinEvents, os.time())
-		if current ~= previous then
+		local now = os.time()
+		local current = Calendar.CoinEvent(Calendar.CoinSchedule(Config, now), now)
+		-- Recurring windows are rebuilt each tick. Compare their contents.
+		if (current == nil) ~= (previous == nil) or (current and previous and (
+			current.startUtc ~= previous.startUtc or current.endUtc ~= previous.endUtc
+			or current.name ~= previous.name or current.mult ~= previous.mult
+		)) then
 			previous = current
 			for _, player in Players:GetPlayers() do
 				Profile.Push(player)
