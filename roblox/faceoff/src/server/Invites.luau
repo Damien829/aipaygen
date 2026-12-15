@@ -1,5 +1,5 @@
 -- Invite rewards: when a friend who is NEW to SMASH joins from your invite, you both get coins.
--- The invite carries LaunchData {"inv": <inviter UserId>} (set by the client's INVITE FRIENDS button).
+-- Our invite button sets LaunchData.inv. Roblox also supplies a native referrer for other invites.
 -- Honest and earnable only: the inviter must be in the same server when the friend arrives (invites join
 -- your server), each friend counts once, and there is a cap. No chat, no text input, nothing tradeable.
 local HttpService = game:GetService("HttpService")
@@ -12,17 +12,16 @@ local Profile = require(script.Parent.Profile)
 
 local Invites = {}
 
--- Pure: the inviter's UserId from an invite's LaunchData, or nil (bad data, or yourself).
-function Invites.ParseInviter(launchData, selfId)
-	if type(launchData) ~= "string" or #launchData == 0 or #launchData > 200 then
-		return nil
+function Invites.ParseInviter(launchData, selfId, referredByPlayerId)
+	local id = referredByPlayerId
+	if type(launchData) == "string" and #launchData > 0 and #launchData <= 200 then
+		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, launchData)
+		if ok and type(decoded) == "table" and decoded.inv ~= nil then
+			-- An explicit inv takes precedence, even if it fails validation.
+			id = tonumber(decoded.inv)
+		end
 	end
-	local ok, decoded = pcall(HttpService.JSONDecode, HttpService, launchData)
-	if not ok or type(decoded) ~= "table" then
-		return nil
-	end
-	local id = tonumber(decoded.inv)
-	if not id or id <= 0 or id ~= math.floor(id) or id == selfId then
+	if type(id) ~= "number" or id <= 0 or id > 9007199254740991 or id % 1 ~= 0 or id == selfId then
 		return nil
 	end
 	return id
@@ -42,13 +41,20 @@ function Invites.OnJoin(player, isNew)
 		return
 	end
 	local okJoin, joinData = pcall(player.GetJoinData, player)
-	local inviterId = okJoin and type(joinData) == "table" and Invites.ParseInviter(joinData.LaunchData, player.UserId)
+	if not okJoin or type(joinData) ~= "table" then
+		return
+	end
+	local inviterId = Invites.ParseInviter(joinData.LaunchData, player.UserId, joinData.ReferredByPlayerId)
 	if not inviterId then
 		return
 	end
 	Profile.AddCoins(player, Config.InviteWelcomeCoins)
-	task.delay(14, function() -- after the loading screen
-		-- Only defer the notification. The coins were already granted on join.
+	task.defer(function()
+		local showAt = os.clock() + 14 -- after the loading screen
+		if not DataService.Save(player) then
+			return
+		end
+		task.wait(math.max(0, showAt - os.clock()))
 		local deadline = os.clock() + 120
 		while player.Parent and Profile.GetActivity(player) do
 			if os.clock() >= deadline then
@@ -72,7 +78,11 @@ function Invites.OnJoin(player, isNew)
 	end
 	data.InvitedFriends[key] = true
 	Profile.AddCoins(inviter, Config.InviteRewardCoins)
-	Profile.Celebrate(inviter, "YOUR FRIEND JOINED!", player.DisplayName .. " came from your invite.\n+" .. Config.InviteRewardCoins .. " coins!", "📨")
+	task.defer(function()
+		if DataService.Save(inviter) and inviter.Parent then
+			Profile.Celebrate(inviter, "YOUR FRIEND JOINED!", player.DisplayName .. " came from your invite.\n+" .. Config.InviteRewardCoins .. " coins!", "📨")
+		end
+	end)
 end
 
 return Invites
