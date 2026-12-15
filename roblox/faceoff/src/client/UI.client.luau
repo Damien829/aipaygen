@@ -169,7 +169,7 @@ local function toast(text, color)
 	toastLabel.TextTransparency = 0
 	toastLabel.BackgroundTransparency = 0.15
 	task.delay(3.2, function()
-		if toastToken == token then
+		if toastToken == token and toastLabel.Visible then
 			TweenService:Create(toastLabel, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
 		end
 	end)
@@ -2248,7 +2248,7 @@ local tutorialCard = new("Frame", {
 	Size = UDim2.fromOffset(600, 132),
 	-- PC: bottom center, under the fighters. Touch: the bottom belongs to the thumbstick and the move buttons
 	-- (the card covered Dodge on iPad), and the middle belongs to the fighters (on a phone the card hid your
-	-- own fighter), so it sits at the very top, between the names and % numbers of the two health bars.
+	-- own fighter), so it sits above the two health bars.
 	AnchorPoint = touchOnlyDevice and Vector2.new(0.5, 0) or Vector2.new(0.5, 1),
 	Position = touchOnlyDevice and UDim2.fromOffset(0, 4) + UDim2.fromScale(0.5, 0) or UDim2.new(0.5, 0, 1, -18),
 	BackgroundColor3 = BG,
@@ -2269,10 +2269,16 @@ end)
 local function fitTutorial()
 	local camera = Workspace.CurrentCamera
 	if camera then
-		tutorialCard.UIScale.Scale = math.clamp(camera.ViewportSize.X * 0.56 / 600, 0.5, 1)
+		local width = camera.ViewportSize.X
+		local scale = math.clamp(touchOnlyDevice and (width - 24) / 640 or width * 0.56 / 600, 0.5, 1)
+		tutorialCard.UIScale.Scale = scale
+		tutSkip.Size = UDim2.fromOffset(116, math.max(48, math.ceil(44 / scale)))
+		-- Reserve the full 140px intro height so the bars stay still during the tween.
+		versus.Position = UDim2.fromOffset(0, touchOnlyDevice and tutorialCard.Visible and math.ceil(140 * scale) or 0)
 	end
 end
 fitTutorial()
+tutorialCard:GetPropertyChangedSignal("Visible"):Connect(fitTutorial)
 if Workspace.CurrentCamera then
 	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitTutorial)
 end
@@ -2529,6 +2535,11 @@ function resUI.popupChanged()
 	end
 	local popup = results.Visible or celebrate.Visible
 	player:SetAttribute("WinPopup", popup)
+	-- Keep the latest toast and give it a full display interval after both popups close.
+	toastLabel.Visible = not popup
+	if not popup and toastLabel.TextTransparency == 0 then
+		toast(toastLabel.Text, toastLabel.TextColor3)
+	end
 	feed.Visible = not popup and player:GetAttribute("AskShowing") ~= "Favorite"
 	refreshVisibility()
 	updateLobbyGoal() -- the lobby goal card hides under results and celebrations; bring it back when they close
