@@ -1869,7 +1869,7 @@ function resUI.hideInvite()
 		player:SetAttribute("AskShowing", nil)
 	end
 end
-local resToken = 0
+resUI.Token = 0 -- on resUI, not a local: UI.client is at the 200-local register limit
 resUI.InviteShows = 0
 resUI.Invite = button("👋 Invite a friend: +" .. Config.InviteRewardCoins .. " coins for you, +" .. Config.InviteWelcomeCoins .. " for a new friend",
 	GREEN, resGoal.Size, results, {
@@ -1892,7 +1892,7 @@ local function countUp(target, token, render)
 	task.spawn(function()
 		local steps = math.clamp(math.floor(target / 3), 1, 24)
 		for i = 1, steps do
-			if resToken ~= token then
+			if resUI.Token ~= token then
 				return
 			end
 			render(math.floor(target * i / steps + 0.5))
@@ -1920,7 +1920,7 @@ local function animateLevel(before, after, token)
 			local t1 = TweenService:Create(resUI.Bar, TweenInfo.new(0.7, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(1, 1) })
 			t1:Play()
 			t1.Completed:Wait()
-			if resToken ~= token then
+			if resUI.Token ~= token then
 				return
 			end
 			resUI.LevelUp.Text = "LEVEL UP!"
@@ -1929,7 +1929,7 @@ local function animateLevel(before, after, token)
 			task.wait(0.6)
 			resUI.Bar.Size = UDim2.fromScale(0, 1)
 		end
-		if resToken ~= token then
+		if resUI.Token ~= token then
 			return
 		end
 		local k = after.Need > 0 and math.clamp(after.XP / after.Need, 0, 1) or 1
@@ -1937,8 +1937,8 @@ local function animateLevel(before, after, token)
 	end)
 end
 local function showResults(msg)
-	resToken += 1
-	local token = resToken
+	resUI.Token += 1
+	local token = resUI.Token
 	local lines = {}
 	resUI.Coins.Text, resUI.XP.Text = "", ""
 	if (msg.Coins or 0) > 0 then
@@ -2063,7 +2063,7 @@ local function showResults(msg)
 	-- Only public queues offer a replay outside Story. Reuse the goal slot for eligible wins.
 	if msg.Won and againAction and not msg.Story and not msg.Private and not resUI.InviteTapped and resUI.InviteShows < 3 then
 		task.spawn(function()
-			if friendsPanel.CanInvite() and resToken == token and results.Visible then
+			if friendsPanel.CanInvite() and resUI.Token == token and results.Visible then
 				resUI.InviteShows += 1
 				resGoal.Visible = false
 				player:SetAttribute("AskShowing", "Invite")
@@ -2076,7 +2076,7 @@ local function showResults(msg)
 		confetti()
 	end
 	task.delay(againAction and 14 or 8, function()
-		if resToken == token then
+		if resUI.Token == token then
 			results.Visible = false
 		end
 	end)
@@ -2551,7 +2551,7 @@ end)
 results:GetPropertyChangedSignal("Visible"):Connect(resUI.popupChanged)
 celebrate:GetPropertyChangedSignal("Visible"):Connect(resUI.popupChanged)
 
-local firstState = true
+resUI.FirstState = true -- (register limit: kept on a table)
 local function refresh()
 	if not state then
 		return
@@ -2588,8 +2588,8 @@ local function refresh()
 	if openName and panels[openName].Refresh then
 		panels[openName].Refresh()
 	end
-	if firstState then
-		firstState = false
+	if resUI.FirstState then
+		resUI.FirstState = false
 		task.delay(1, function()
 			while player:GetAttribute("IntroPlaying") do
 				task.wait(0.2) -- let the intro finish first
