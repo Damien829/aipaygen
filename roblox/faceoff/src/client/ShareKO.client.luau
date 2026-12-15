@@ -41,7 +41,6 @@ local function ensureButton()
 	gui.Parent = player:WaitForChild("PlayerGui")
 	button = Instance.new("TextButton")
 	button.Name = "Share"
-	button.Text = "📸 Share this KO"
 	button.Font = Enum.Font.GothamBold
 	button.TextScaled = false
 	button.TextSize = 20
@@ -75,7 +74,7 @@ local function ensureButton()
 	return button
 end
 
-local function offerShareCapture()
+local function offerShareCapture(label: string?)
 	if allowed ~= true then
 		return
 	end
@@ -91,6 +90,7 @@ local function offerShareCapture()
 				end
 				capture = shot
 				local b = ensureButton()
+				b.Text = label or "📸 Share this KO"
 				b.Visible = true
 				token += 1
 				local mine = token
@@ -113,6 +113,8 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		if msg.Model ~= nil and msg.Model ~= player.Character and msg.Name ~= "Dummy" then
 			offerShareCapture()
 		end
+	elseif msg.Type == "Results" and msg.Won == true and (msg.Story == true or msg.Raid == true) then
+		offerShareCapture("📸 Share this win")
 	elseif msg.Type == "Winner" then
 		-- Only the winner gets the offer.
 		if msg.Name == player.DisplayName or msg.Name == player.Name then
