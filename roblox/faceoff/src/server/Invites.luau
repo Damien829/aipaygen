@@ -48,7 +48,15 @@ function Invites.OnJoin(player, isNew)
 	end
 	Profile.AddCoins(player, Config.InviteWelcomeCoins)
 	task.delay(14, function() -- after the loading screen
-		if player.Parent then
+		-- Only defer the notification. The coins were already granted on join.
+		local deadline = os.clock() + 120
+		while player.Parent and Profile.GetActivity(player) do
+			if os.clock() >= deadline then
+				return
+			end
+			task.wait(2)
+		end
+		if player.Parent and os.clock() <= deadline then
 			Profile.Celebrate(player, "A FRIEND INVITED YOU!", "+" .. Config.InviteWelcomeCoins .. " coins to start. Have fun!", "🎁")
 		end
 	end)

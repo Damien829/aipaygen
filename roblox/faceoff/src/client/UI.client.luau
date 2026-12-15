@@ -1637,37 +1637,49 @@ local function confetti()
 	end
 end
 local function showNextCelebration()
-	if celBlocked() then
-		celShowing = false
-		celebrate.Visible = false
-		return -- runs again when the results close
-	end
-	local item = table.remove(celQueue, 1)
-	if not item then
-		celShowing = false
+	celShowing = false
+	celCurrent = nil
+	if celBlocked() or #celQueue == 0 then
 		celebrate.Visible = false
 		return
 	end
-	celShowing = true
-	celCurrent = item
+	local card = table.remove(celQueue, 1)
+	card.short = card.short or #celQueue > 0
+	celCurrent = card
+	-- Each presentation gets a fresh token, even when replaying an interrupted card.
+	local token = { started = os.clock() }
+	celShowing = token
+	local item = card.message
 	celIcon.Text = item.Icon or "🎉"
 	celTitle.Text = item.Title or ""
 	celText.Text = item.Text or ""
 	celebrate.Visible = true
 	confetti()
 	sound(1.6, 0.6)
-	local token = item
-	task.delay(6, function()
-		if celShowing and celIcon.Text == (token.Icon or "🎉") and celTitle.Text == (token.Title or "") then
+	task.delay(card.short and 2.5 or 6, function()
+		if celShowing == token then
 			showNextCelebration()
 		end
 	end)
 end
-celOk.Activated:Connect(showNextCelebration)
+celOk.Activated:Connect(function()
+	if celShowing then
+		showNextCelebration()
+	end
+end)
 local function celebrateMsg(msg)
-	table.insert(celQueue, msg)
+	table.insert(celQueue, { message = msg, short = celShowing ~= false or #celQueue > 0 })
 	if not celShowing then
 		showNextCelebration()
+	elseif not celCurrent.short then
+		-- A second message can arrive after the first timer has already started.
+		celCurrent.short = true
+		local token = celShowing
+		task.delay(math.max(0, 2.5 - (os.clock() - token.started)), function()
+			if celShowing == token then
+				showNextCelebration()
+			end
+		end)
 	end
 end
 
@@ -1786,25 +1798,31 @@ resUI.LevelUp = label({ Size = UDim2.fromScale(1, 1), Text = "", TextSize = 16, 
 local resLines = label({ Size = UDim2.new(1, -40, 0, 112), Position = UDim2.fromOffset(20, 170), Text = "", TextSize = 19, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left, Parent = results })
 celBlocked = function()
 	-- also wait out the loading screen and the intro tour (the UI is hidden then, so a card would be lost)
-	return results.Visible or player:GetAttribute("Loading") == true or player:GetAttribute("IntroPlaying") == true
+	return match ~= nil or results.Visible or player:GetAttribute("Loading") == true or player:GetAttribute("IntroPlaying") == true
+end
+function celQueue.refresh(delaySeconds)
+	if celBlocked() then
+		if celShowing then
+			table.insert(celQueue, 1, celCurrent)
+			celCurrent = nil
+			celShowing = false
+			celebrate.Visible = false
+		end
+	elseif not celShowing and #celQueue > 0 then
+		task.delay(delaySeconds, function()
+			if not celShowing then
+				showNextCelebration()
+			end
+		end)
+	end
 end
 for _, attr in { "Loading", "IntroPlaying" } do
 	player:GetAttributeChangedSignal(attr):Connect(function()
-		if not celShowing and #celQueue > 0 and not celBlocked() then
-			task.delay(0.8, showNextCelebration)
-		end
+		celQueue.refresh(0.8)
 	end)
 end
 results:GetPropertyChangedSignal("Visible"):Connect(function()
-	if results.Visible and celShowing and celCurrent then
-		-- A level-up card arrived just before the results: show it after them instead.
-		table.insert(celQueue, 1, celCurrent)
-		celShowing = false
-		celebrate.Visible = false
-	end
-	if not results.Visible and not celShowing and #celQueue > 0 then
-		task.delay(0.3, showNextCelebration)
-	end
+	celQueue.refresh(0.3)
 end)
 local resGoal, setResGoal = goalCard(results, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -72), Size = UDim2.new(1, -30, 0, 62) })
 local resOk = button("LOBBY", GRAY, UDim2.fromOffset(150, 48), results, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 8, 1, -14), TextSize = 20 })
@@ -2525,6 +2543,9 @@ Remotes.Match.OnClientEvent:Connect(function(payload)
 	local wasIn = match ~= nil
 	local oldPhase = match and match.Phase
 	match = payload.Phase ~= "None" and payload or nil
+	if wasIn ~= (match ~= nil) then
+		celQueue.refresh(0)
+	end
 	if match and not wasIn then
 		closePanels()
 		bigLabel.Text = ""
