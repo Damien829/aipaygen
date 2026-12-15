@@ -9,6 +9,7 @@ Guard.Limits = {
 	Dodge = { Rate = 5, Burst = 6 },
 	Queue = { Rate = 2, Burst = 4 },
 	RequestState = { Rate = 2, Burst = 5 },
+	StoryState = { Rate = 2, Burst = 5 },
 	DialogueDone = { Rate = 4, Burst = 6 },
 	WatchAd = { Rate = 0.2, Burst = 1 },
 	Challenge = { Rate = 1, Burst = 3 },

@@ -95,31 +95,53 @@ local function guarded(fn)
 		return fn(player, ...)
 	end
 end
+local function shortString(value)
+	return type(value) == "string" and #value <= 64
+end
+local function finite(value)
+	return type(value) == "number" and math.abs(value) < math.huge
+end
+local function claimArg(fn)
+	return guarded(function(player, index)
+		if not finite(index) or index < 1 or index % 1 ~= 0 then
+			return false
+		end
+		return fn(player, index)
+	end)
+end
 local function stringArg(fn)
 	return guarded(function(player, key)
-		if type(key) ~= "string" then
+		if not shortString(key) then
 			return false
 		end
 		return fn(player, key)
 	end)
 end
 Remotes.Equip.OnServerInvoke = guarded(function(player, slot, key)
+	if not shortString(slot) or not shortString(key) then
+		return false
+	end
 	return Profile.Equip(player, slot, key)
 end)
 Remotes.BuyPart.OnServerInvoke = stringArg(Profile.BuyPart)
 Remotes.BuyPaint.OnServerInvoke = stringArg(Profile.BuyPaint)
 Remotes.SetPaint.OnServerInvoke = stringArg(Profile.SetPaint)
 Remotes.ClaimDaily.OnServerInvoke = guarded(Profile.ClaimDaily)
-Remotes.ClaimQuest.OnServerInvoke = guarded(Profile.ClaimQuest)
-Remotes.ClaimWeekly.OnServerInvoke = guarded(Profile.ClaimWeekly)
-Remotes.SetTitle.OnServerInvoke = guarded(Profile.SetTitle)
-Remotes.SetStyle.OnServerInvoke = guarded(Profile.SetStyle)
-Remotes.SetCharacter.OnServerInvoke = guarded(Profile.SetCharacter)
-Remotes.SetCosmetic.OnServerInvoke = guarded(Profile.SetCosmetic)
+Remotes.ClaimQuest.OnServerInvoke = claimArg(Profile.ClaimQuest)
+Remotes.ClaimWeekly.OnServerInvoke = claimArg(Profile.ClaimWeekly)
+Remotes.SetTitle.OnServerInvoke = stringArg(Profile.SetTitle)
+Remotes.SetStyle.OnServerInvoke = stringArg(Profile.SetStyle)
+Remotes.SetCharacter.OnServerInvoke = stringArg(Profile.SetCharacter)
+Remotes.SetCosmetic.OnServerInvoke = guarded(function(player, kind, key, variant)
+	if not shortString(kind) or not shortString(key) or (variant ~= nil and not shortString(variant)) then
+		return false
+	end
+	return Profile.SetCosmetic(player, kind, key, variant)
+end)
 Remotes.Spin.OnServerInvoke = guarded(Profile.Spin)
 -- Analytics steps from the UI (whitelisted).
 Remotes.Track.OnServerEvent:Connect(function(player, kind, detail)
-	if not Guard.Allow(player, "Track") or type(kind) ~= "string" then
+	if not Guard.Allow(player, "Track") or not shortString(kind) then
 		return
 	end
 	detail = type(detail) == "string" and string.sub(detail, 1, 40) or ""
@@ -158,10 +180,14 @@ Remotes.SetControls.OnServerInvoke = guarded(function(player, prefs)
 	if not data or type(prefs) ~= "table" then
 		return false
 	end
-	local clean = { Size = math.clamp(tonumber(prefs.Size) or 1, 0.7, 1.5), Opacity = math.clamp(tonumber(prefs.Opacity) or 0.1, 0, 0.8), Offsets = {} }
+	if (prefs.Size ~= nil and not finite(prefs.Size)) or (prefs.Opacity ~= nil and not finite(prefs.Opacity)) then
+		return false
+	end
+	local clean = { Size = math.clamp(prefs.Size or 1, 0.7, 1.5), Opacity = math.clamp(prefs.Opacity or 0.1, 0, 0.8), Offsets = {} }
 	if type(prefs.Offsets) == "table" then
-		for kind, off in prefs.Offsets do
-			if CONTROL_KINDS[kind] and type(off) == "table" and tonumber(off[1]) and tonumber(off[2]) then
+		for kind in CONTROL_KINDS do
+			local off = prefs.Offsets[kind]
+			if type(off) == "table" and finite(off[1]) and finite(off[2]) then
 				clean.Offsets[kind] = { math.clamp(math.floor(off[1]), -600, 600), math.clamp(math.floor(off[2]), -600, 600) }
 			end
 		end
@@ -172,7 +198,7 @@ Remotes.SetControls.OnServerInvoke = guarded(function(player, prefs)
 end)
 -- The client asks for its state once its UI is ready (the join-time push can arrive too early).
 Remotes.RequestState.OnServerEvent:Connect(function(player, what)
-	if not Guard.Allow(player, "RequestState") then
+	if not Guard.Allow(player, "RequestState") or (what ~= nil and not shortString(what)) then
 		return
 	end
 	if what == "HelpSeen" then

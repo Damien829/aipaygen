@@ -657,7 +657,7 @@ function Club.Build(parent, liveFights)
 	kiosks()
 	folder.Parent = parent
 	Remotes.Emote.OnServerEvent:Connect(function(player, key)
-		if Guard.Allow(player, "Emote") and type(key) == "string" then
+		if Guard.Allow(player, "Emote") and type(key) == "string" and #key <= 64 then
 			Club.PlayEmote(player, key)
 		end
 	end)
