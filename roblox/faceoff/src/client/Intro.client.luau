@@ -83,7 +83,8 @@ Remotes.Match.OnClientEvent:Connect(function(payload)
 end)
 
 local playerGui = player:WaitForChild("PlayerGui")
-if tour.finished then return end
+-- No early return here even if a fight already started: the Skip and Replay Tour hookups below must still
+-- register. finish() already hid the gui, and the first-visit flow checks initialTour.finished itself.
 gui.Parent = playerGui
 
 local function bar(top)
