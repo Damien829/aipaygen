@@ -2379,7 +2379,37 @@ RunService.RenderStepped:Connect(function()
 			bigLabel.Text = ""
 		end
 	end
-	if queueMode then
+	if queueMode == "FFA" or queueMode == "Ranked" then
+		local now = serverNow()
+		-- Queue notifications omit the count. The replicated pad sign shows "N/max waiting".
+		local title = queueMode == "FFA" and "FREE-FOR-ALL" or "1v1 RANKED"
+		local sign = Remotes.QueueSign
+		if not sign or not sign:IsDescendantOf(workspace) or sign.Text:split("\n")[1] ~= title then
+			sign = nil
+			local lobby = workspace:FindFirstChild("Lobby")
+			if lobby and now >= (Remotes.NextSignCheck or 0) then
+				Remotes.NextSignCheck = now + 1
+				for _, anchor in lobby:GetChildren() do
+					local gui = anchor.Name == "Anchor" and anchor:FindFirstChild("Sign")
+					local label = gui and gui:FindFirstChildOfClass("TextLabel")
+					if label and label.Text:split("\n")[1] == title then
+						sign = label
+						break
+					end
+				end
+			end
+			Remotes.QueueSign = sign
+		end
+		local count = sign and tonumber(sign.Text:match("\n(%d+)/%d+ waiting")) or 0
+		local left = math.ceil(Config.Fight.BotFillSeconds - (now - queueSince))
+		if count >= 2 then
+			queueText.Text = count .. " players ready · starting soon"
+		elseif left > 0 then
+			queueText.Text = "Stay on the pad · bots join in " .. left .. "s"
+		else
+			queueText.Text = "Starting…"
+		end
+	elseif queueMode then
 		local modeNames = { Ranked = "1v1 Ranked", FFA = "Free-for-All", Raid = "Boss Raid", Chaos = "Chaos FFA", KotH = "King of the Hill", Duo = "2v2 Teams", Tag = "Tag Team" }
 		queueText.Text = "In " .. (modeNames[queueMode] or "a") .. " queue · " .. Format.Time(serverNow() - queueSince)
 	end
