@@ -14,6 +14,7 @@ local Npc = require(script.Parent.Npc)
 local Profile = require(script.Parent.Profile)
 local Weapons = require(script.Parent.Weapons)
 local Analytics = require(script.Parent.Analytics)
+local Milestones = require(script.Parent.Milestones)
 local Guard = require(script.Parent.Guard)
 local Lava = require(script.Parent.Lava)
 
@@ -129,6 +130,7 @@ local function joinQueue(player, mode)
 	table.insert(queues[mode], player)
 	queueOf[player] = mode
 	joinedAt[player] = os.clock()
+	Milestones.Record(player, "FirstQueue")
 	Remotes.Notify:FireClient(player, { Type = "Queue", Mode = mode, Since = serverNow() })
 end
 
@@ -305,6 +307,9 @@ local function award(ctx, entry)
 	end
 	local won = entry.Place == 1
 	Analytics.MatchOutcome(player, ctx.Mode, ctx.Name, won, entry.Place)
+	if queues[ctx.Mode] then
+		Milestones.Result(player, won)
+	end
 	Analytics.Onboarding(player, Analytics.Steps.FirstMatchDone)
 	if won then
 		Analytics.Onboarding(player, Analytics.Steps.FirstWin)
@@ -832,6 +837,9 @@ local function runMatch(slot, mode, players, botCount, holder)
 	for _, entry in ctx.Entries do
 		if entry.Player then
 			Analytics.MatchStep(entry.Player, 2)
+			if queues[mode] then
+				Milestones.Record(entry.Player, "FirstMatchStart")
+			end
 			Analytics.Onboarding(entry.Player, Analytics.Steps.FirstFight)
 		end
 	end

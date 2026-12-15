@@ -81,6 +81,7 @@ local DEFAULT = {
 	InvitedFriends = {}, -- ["<UserId>"] = true: new friends who joined from this player's invite (rewarded once each)
 	SeenHelp = false,
 	Onboarded = {}, -- ["3"] = true: onboarding funnel steps already logged (once per player, ever)
+	FirstSession = {}, -- enrollment and independent custom event flags
 	Receipts = {}, -- recent PurchaseIds (idempotent ProcessReceipt)
 }
 

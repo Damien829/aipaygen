@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Analytics = require(script.Parent.Analytics)
+local Milestones = require(script.Parent.Milestones)
 local Arena = require(script.Parent.Arena)
 local Combat = require(script.Parent.Combat)
 local DataService = require(script.Parent.DataService)
@@ -59,6 +60,7 @@ local function finish(run, completed)
 	local data = DataService.Get(player)
 	if data then
 		data.TutorialDone = true
+		Milestones.Record(player, completed and "TutorialDone" or "TutorialSkip")
 		data.SeenHelp = true -- the tutorial taught it; no need to pop the help panel too
 		if completed then
 			data.Coins += Tutorial.Reward
@@ -237,6 +239,7 @@ function Tutorial.MaybeStart(player)
 	Match.Broadcast(ctx)
 	send(run)
 	Analytics.TutorialStep(player, 1)
+	Milestones.Record(player, "TutorialStart")
 	task.spawn(watch, run)
 	return true
 end

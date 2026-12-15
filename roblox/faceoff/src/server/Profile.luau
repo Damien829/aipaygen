@@ -12,6 +12,7 @@ local DataService = require(script.Parent.DataService)
 local Npc = require(script.Parent.Npc)
 local Visuals = require(script.Parent.Visuals)
 local Analytics = require(script.Parent.Analytics)
+local Milestones = require(script.Parent.Milestones)
 local Calendar = require(ReplicatedStorage.Shared.Calendar)
 
 local Profile = {}
@@ -1311,6 +1312,7 @@ function Profile.SetupPlayer(player)
 			data.FirstSeen = os.time()
 		elseif today == Calendar.Day(data.FirstSeen) + 1 then
 			Analytics.Onboarding(player, Analytics.Steps.CameBackNextDay)
+			Milestones.Record(player, "ReturnNextDay")
 		end
 	else
 		player:SetAttribute("LogoIndex", math.random(1, 3))

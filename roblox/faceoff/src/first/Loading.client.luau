@@ -280,3 +280,10 @@ end
 task.wait(fadeTime)
 player:SetAttribute("Loading", false)
 gui:Destroy()
+
+-- The loading screen can time out before the server has loaded the profile.
+if player:GetAttribute("LogoIndex") == nil then
+	player:GetAttributeChangedSignal("LogoIndex"):Wait()
+end
+local remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
+remotes:WaitForChild("Track"):FireServer("LoadDone")
