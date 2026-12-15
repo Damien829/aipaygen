@@ -4,7 +4,7 @@ AIPayGen is a remote MCP server with about 108 pay-per-call tools: web search, p
 
 ## 1. Get a key (optional, free)
 
-The tool list and a few calls a day on `page_to_markdown` and `web_search` work with no key. For everything else, create a free key with $0.25 of trial credit (no card):
+The tool list and a few calls a day on `page_to_markdown` and `dns_lookup` work with no key. For everything else, create a free key with $0.25 of trial credit (no card):
 
 ```bash
 curl -X POST https://aipaygen.com/v1/keys

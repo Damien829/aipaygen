@@ -3,7 +3,7 @@
   "name": "aipaygen",
   "display_name": "AIPayGen",
   "version": "2.7.4",
-  "description": "109 pay-per-call tools for web and company intelligence, AI text and media, and crypto data. Free key includes $0.25 trial credit.",
+  "description": "104 pay-per-call tools for web and company intelligence, AI text and media, and crypto data. Free key includes $0.25 trial credit.",
   "long_description": "AIPayGen gives Claude 100+ pay-per-call tools: domain and company due diligence, web search and page-to-markdown, DNS/SSL/tech-stack checks, crypto and market data, AI text, image and audio tools. Most calls cost $0.001 to $0.01, paid from prepaid credit or per call with x402. The API key is optional: without one, a few calls a day are free on cheap tools. Get a free key with $0.25 of trial credit at https://aipaygen.com. This bundle relays Claude Desktop to the hosted server, starting with the starter profile (about a dozen of the most-used tools plus discover_tools, which searches and calls the rest). Set AIPAYGEN_TOOLSET to a focused set, or remove it, to list every tool.",
   "author": {
     "name": "AIPayGen",
@@ -207,10 +207,6 @@
     {
       "name": "check_before_paying",
       "description": "Before paying a marketplace listing, get go / caution / avoid with every reason, dated where it was measured, from AIPayGen's stored..."
-    },
-    {
-      "name": "web_search",
-      "description": "Search the whole web and get ranked results: title, URL, snippet, site and publish date, plus top news when relevant."
     },
     {
       "name": "paid_fetch",
@@ -455,10 +451,6 @@
     {
       "name": "find_tool_pro",
       "description": "Like find_tool, plus a live check made now of the top outside x402 options: is it up, how fast it answered, whether it still returns a valid x402 quote and what price and network it quotes today, next"
-    },
-    {
-      "name": "find_leads",
-      "description": "Find up to 10 local businesses for a niche and city from public pages: site, public business email or phone, size signals, public rating and complaints, a 0-100 fit score and a one-line pitch angle. B"
     },
     {
       "name": "vat_check",

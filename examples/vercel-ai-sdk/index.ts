@@ -14,7 +14,7 @@ const mcp = await createMCPClient({
 });
 
 try {
-  // 109 tools is a lot of context: keep the two this agent needs.
+  // 104 tools is a lot of context: keep the two this agent needs.
   const all = await mcp.tools();
   const tools = { dns_lookup: all.dns_lookup, page_to_markdown: all.page_to_markdown };
 

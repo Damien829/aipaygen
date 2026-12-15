@@ -14,7 +14,7 @@ async def main() -> None:
             "url": "https://mcp.aipaygen.com/mcp",
             "headers": {"Authorization": f"Bearer {KEY}"},
         },
-        # 109 tools is a lot of context: expose only the ones this agent needs.
+        # 104 tools is a lot of context: expose only the ones this agent needs.
         tool_filter=create_static_tool_filter(allowed_tool_names=["dns_lookup", "page_to_markdown"]),
         cache_tools_list=True,
     ) as aipaygen:
