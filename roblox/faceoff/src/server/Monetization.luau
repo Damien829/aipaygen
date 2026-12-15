@@ -70,23 +70,19 @@ local function processReceipt(receipt)
 	if not player or not data then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	if table.find(data.Receipts, receipt.PurchaseId) then
-		return Enum.ProductPurchaseDecision.PurchaseGranted
+	if not table.find(data.Receipts, receipt.PurchaseId) then
+		if not grant(player, data, receipt.ProductId) then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+
+		table.insert(data.Receipts, receipt.PurchaseId)
+		while #data.Receipts > MAX_RECEIPTS do
+			table.remove(data.Receipts, 1)
+		end
 	end
 
-	if not grant(player, data, receipt.ProductId) then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-
-	table.insert(data.Receipts, receipt.PurchaseId)
-	while #data.Receipts > MAX_RECEIPTS do
-		table.remove(data.Receipts, 1)
-	end
-
+	-- A receipt in memory prevents a second grant but may still need saving.
 	if not DataService.Save(player) then
-		-- Could not persist yet. The item is already granted, so KEEP the receipt id in memory:
-		-- Roblox will retry, the table.find check above then confirms it without a second grant,
-		-- and the normal autosave / leave-save persists the data and the receipt together.
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	return Enum.ProductPurchaseDecision.PurchaseGranted
