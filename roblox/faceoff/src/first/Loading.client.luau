@@ -44,14 +44,8 @@ gui.DisplayOrder = 100
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
--- Which logo this visit (wait a moment for the server's choice, else pick one).
-local index = player:GetAttribute("LogoIndex")
-local waited = 0
-while not index and waited < 1.2 do
-	waited += task.wait(0.1)
-	index = player:GetAttribute("LogoIndex")
-end
-index = math.clamp(tonumber(index) or (os.time() % 3 + 1), 1, 3)
+-- Draw immediately, using a local theme until the server picks one.
+local index = math.clamp(tonumber(player:GetAttribute("LogoIndex")) or (os.time() % 3 + 1), 1, 3)
 local theme = THEMES[index]
 
 local bg = Instance.new("Frame")
@@ -105,7 +99,7 @@ logo.Parent = holder
 local logoScale = Instance.new("UIScale")
 logoScale.Scale = 3
 logoScale.Parent = logo
-local art = LogoArt.Build(logo, index) -- a child of the logo, so it slams and pulses with it
+local art, setTheme = LogoArt.Build(logo, index) -- a child of the logo, so it slams and pulses with it
 local sizeLimit = Instance.new("UISizeConstraint")
 sizeLimit.MaxSize = Vector2.new(900, 640)
 sizeLimit.Parent = logo
@@ -179,27 +173,32 @@ end
 
 -- The intro: slam, squash, shake, flash, sparks, then the shine.
 local landed = false
+local fading = false
 task.spawn(function()
 	task.wait(0.25)
+	if fading then return end
 	TweenService:Create(logo, TweenInfo.new(0.18), { ImageTransparency = 0 }):Play() -- (no-op while the drawn logo is shown)
 	local slam = TweenService:Create(logoScale, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.86 })
 	slam:Play()
 	slam.Completed:Wait()
+	if fading then return end
 	flash.BackgroundTransparency = 0.25
 	TweenService:Create(flash, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
 	sparks()
 	TweenService:Create(logoScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	local t0 = os.clock()
-	while os.clock() - t0 < 0.3 do -- screen shake
+	while not fading and os.clock() - t0 < 0.3 do -- screen shake
 		local k = 1 - (os.clock() - t0) / 0.3
 		holder.Position = UDim2.new(0.5, (math.random() - 0.5) * 30 * k, 0.45, (math.random() - 0.5) * 22 * k)
 		task.wait()
 	end
 	holder.Position = UDim2.fromScale(0.5, 0.45)
+	if fading then return end
 	TweenService:Create(tip, TweenInfo.new(0.4), { TextTransparency = 0 }):Play()
 	shine.Visible = true
 	TweenService:Create(shineGrad, TweenInfo.new(0.7, Enum.EasingStyle.Sine), { Offset = Vector2.new(1, 0) }):Play()
 	task.wait(0.7)
+	if fading then return end
 	shine.Visible = false
 	landed = true
 end)
@@ -243,9 +242,19 @@ end)
 local started = os.clock()
 local shown = 0
 while true do
+	local choice = tonumber(player:GetAttribute("LogoIndex"))
+	if choice and THEMES[choice] and choice ~= index then
+		index = choice
+		theme = THEMES[index]
+		setTheme(index)
+		grad.Color = ColorSequence.new(theme[1], theme[2])
+		for _, ray in rays:GetChildren() do
+			ray.BackgroundColor3 = theme[3]
+		end
+	end
 	shown += (progress - shown) * 0.15
 	percent.Text = "Loading " .. math.floor(shown + 0.5) .. "%"
-	if progress >= 100 and shown > 99 and os.clock() - started > 3.2 and landed then
+	if progress >= 100 then
 		break
 	end
 	if os.clock() - started > 40 then
@@ -254,18 +263,20 @@ while true do
 	task.wait()
 end
 percent.Text = "Loading 100%"
-task.wait(0.3)
+task.wait(0.25)
+fading = true
+idle:Disconnect()
+local fadeTime = 0.35
 for _, d in gui:GetDescendants() do
 	if d:IsA("GuiObject") then
-		TweenService:Create(d, TweenInfo.new(0.45), { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(d, TweenInfo.new(fadeTime), { BackgroundTransparency = 1 }):Play()
 		if d:IsA("TextLabel") then
-			TweenService:Create(d, TweenInfo.new(0.45), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			TweenService:Create(d, TweenInfo.new(fadeTime), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 		elseif d:IsA("ImageLabel") then
-			TweenService:Create(d, TweenInfo.new(0.45), { ImageTransparency = 1 }):Play()
+			TweenService:Create(d, TweenInfo.new(fadeTime), { ImageTransparency = 1 }):Play()
 		end
 	end
 end
-task.wait(0.5)
-idle:Disconnect()
+task.wait(fadeTime)
 player:SetAttribute("Loading", false)
 gui:Destroy()
