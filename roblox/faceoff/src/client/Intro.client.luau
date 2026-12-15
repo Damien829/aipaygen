@@ -39,7 +39,52 @@ gui.Name = "MixIntro"
 gui.IgnoreGuiInset = true
 gui.DisplayOrder = 50
 gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
+local tour = { finished = false }
+local touring = false
+local function finish()
+	if tour.finished then
+		return
+	end
+	tour.finished = true
+	if tour.tween then tour.tween:Cancel() end
+	gui.Enabled = false
+	local camera = Workspace.CurrentCamera
+	if camera then camera.CameraType = Enum.CameraType.Custom end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if camera and humanoid then
+		camera.CameraSubject = humanoid
+	end
+	local playerGui = player:FindFirstChild("PlayerGui")
+	local mixUI = playerGui and playerGui:FindFirstChild("MixUI")
+	if mixUI then
+		mixUI.Enabled = true
+	end
+	local actions = playerGui and playerGui:FindFirstChild("MixActions")
+	if actions then
+		actions.Enabled = true
+	end
+	player:SetAttribute("IntroPlaying", false)
+	pcall(function()
+		GuiService.TouchControlsEnabled = true
+	end)
+	Remotes.RequestState:FireServer("IntroDone") -- new players start the guided first fight now
+	if touring and player:GetAttribute("TourSeen") ~= true then
+		Remotes.RequestState:FireServer("TourSeen")
+	end
+end
+
+local inMatch = false
+Remotes.Match.OnClientEvent:Connect(function(payload)
+	inMatch = payload.Phase ~= "None"
+	if inMatch then
+		finish()
+	end
+end)
+
+local playerGui = player:WaitForChild("PlayerGui")
+if tour.finished then return end
+gui.Parent = playerGui
 
 local function bar(top)
 	local f = Instance.new("Frame")
@@ -94,46 +139,9 @@ corner.CornerRadius = UDim.new(0, 10)
 corner.Parent = skip
 
 -- Flow ---------------------------------------------------------------------------------------------
-local skipped = false
-local touring = false
-local running = true
-local function finish()
-	if not running then
-		return
-	end
-	running = false
-	gui.Enabled = false
-	local camera = Workspace.CurrentCamera
-	camera.CameraType = Enum.CameraType.Custom
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		camera.CameraSubject = humanoid
-	end
-	local mixUI = player.PlayerGui:FindFirstChild("MixUI")
-	if mixUI then
-		mixUI.Enabled = true
-	end
-	local actions = player.PlayerGui:FindFirstChild("MixActions")
-	if actions then
-		actions.Enabled = true
-	end
-	player:SetAttribute("IntroPlaying", false)
-	pcall(function()
-		GuiService.TouchControlsEnabled = true
-	end)
-	Remotes.RequestState:FireServer("IntroDone") -- new players start the guided first fight now
-	if touring and player:GetAttribute("TourSeen") ~= true then
-		Remotes.RequestState:FireServer("TourSeen")
-	end
-end
-skip.Activated:Connect(function()
-	skipped = true
-	finish()
-end)
+skip.Activated:Connect(finish)
 UserInputService.InputBegan:Connect(function(input)
 	if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.Return then
-		skipped = true
 		finish()
 	end
 end)
@@ -145,21 +153,55 @@ local function showText(t, c)
 	TweenService:Create(titleScale, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
-local playTour -- defined at the bottom
+local function playTour(camera, run)
+	for _, shot in SHOTS do
+		if run.finished then
+			return
+		end
+		camera.CFrame = shot.From
+		showText(shot.Title, shot.Caption)
+		local tween = TweenService:Create(camera, TweenInfo.new(shot.Time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { CFrame = shot.To })
+		run.tween = tween
+		tween:Play()
+		task.wait(shot.Time)
+		if run.finished then return end
+	end
+	-- Swoop down behind your fighter.
+	local character = player.Character or player.CharacterAdded:Wait()
+	if run.finished then return end
+	local root = character:WaitForChild("HumanoidRootPart", 5)
+	if run.finished then return end
+	if root then
+		local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		showText("LET'S GO!", touchOnly and "Left thumb: move · Right side: big attack buttons" or "Click or J: jab · E/K: heavy · Q/L: special · F/Shift: dodge")
+		local behind = root.CFrame * CFrame.new(0, 4, 12)
+		local tween = TweenService:Create(camera, TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.lookAt(behind.Position, root.Position + Vector3.new(0, 2, 0)) })
+		run.tween = tween
+		tween:Play()
+		task.wait(1.4)
+		if run.finished then return end
+	end
+	finish()
+end
+
+local initialTour = tour
 task.spawn(function()
 	-- Wait for the loading screen to finish, then the lobby and your profile (to know whether you're new).
 	local w = 0
 	while player:GetAttribute("Loading") ~= false and w < 45 do
 		w += task.wait(0.1)
+		if initialTour.finished then return end
 	end
 	local lobby = Workspace:WaitForChild("Lobby", 30)
+	if initialTour.finished then return end
 	-- The server sets TourSeen on your player as your profile loads (no waiting on the state push).
 	local seenHelp = false
 	local waited = 0
 	while player:GetAttribute("TourSeen") == nil and waited < 3 do
 		waited += task.wait(0.1)
+		if initialTour.finished then return end
 	end
-	if not lobby or skipped then
+	if not lobby then
 		finish()
 		return
 	end
@@ -176,17 +218,17 @@ task.spawn(function()
 		return
 	end
 	touring = true
-	playTour(camera)
+	playTour(camera, initialTour)
 end)
 
 -- Menu > Help > "Replay tour" sets this attribute: play the activity tour again.
 player:GetAttributeChangedSignal("ReplayTour"):Connect(function()
-	if not player:GetAttribute("ReplayTour") or running then
+	if not player:GetAttribute("ReplayTour") or not tour.finished then
 		return
 	end
 	player:SetAttribute("ReplayTour", false)
-	running = true
-	skipped = false
+	if inMatch then return end
+	tour = { finished = false }
 	touring = true
 	gui.Enabled = true
 	player:SetAttribute("IntroPlaying", true)
@@ -198,34 +240,5 @@ player:GetAttributeChangedSignal("ReplayTour"):Connect(function()
 	end
 	local camera = Workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	task.spawn(playTour, camera)
+	task.spawn(playTour, camera, tour)
 end)
-
--- (the tour itself; defined below the flow so both the first visit and replays use it)
-playTour = function(camera)
-	for _, shot in SHOTS do
-		if skipped then
-			return
-		end
-		camera.CFrame = shot.From
-		showText(shot.Title, shot.Caption)
-		local tween = TweenService:Create(camera, TweenInfo.new(shot.Time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { CFrame = shot.To })
-		tween:Play()
-		task.wait(shot.Time)
-	end
-	if skipped then
-		return
-	end
-	-- Swoop down behind your fighter.
-	local character = player.Character or player.CharacterAdded:Wait()
-	local root = character:WaitForChild("HumanoidRootPart", 5)
-	if root then
-		local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-		showText("LET'S GO!", touchOnly and "Left thumb: move · Right side: big attack buttons" or "Click or J: jab · E/K: heavy · Q/L: special · F/Shift: dodge")
-		local behind = root.CFrame * CFrame.new(0, 4, 12)
-		local tween = TweenService:Create(camera, TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.lookAt(behind.Position, root.Position + Vector3.new(0, 2, 0)) })
-		tween:Play()
-		task.wait(1.4)
-	end
-	finish()
-end
