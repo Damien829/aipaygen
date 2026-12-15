@@ -152,6 +152,8 @@ Remotes.Track.OnServerEvent:Connect(function(player, kind, detail)
 		Analytics.PlayClick(player, detail)
 	elseif kind == "FriendsOpen" then
 		Analytics.PartyStep(player, 1)
+	elseif kind == "InviteResultsTap" and detail == "win" then
+		Analytics.Share(player, kind, detail)
 	elseif kind == "ShareShown" or kind == "ShareTap" or kind == "ShareAccepted" then
 		if detail == "KO" or detail == "win" then
 			Analytics.Share(player, kind, detail)
