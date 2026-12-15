@@ -146,7 +146,9 @@ Remotes.Track.OnServerEvent:Connect(function(player, kind, detail)
 		return
 	end
 	detail = type(detail) == "string" and string.sub(detail, 1, 40) or ""
-	if kind == "PlayView" then
+	if kind == "LoadingDone" and detail == "" and player:GetAttribute("LogoIndex") ~= nil then
+		Analytics.FirstSession(player, 2)
+	elseif kind == "PlayView" then
 		Analytics.PlayView(player, detail)
 	elseif kind == "PlayClick" then
 		Analytics.PlayClick(player, detail)
@@ -333,6 +335,9 @@ local function onPlayerAdded(player)
 	local isNew = data.FirstSeen == 0 -- read before SetupPlayer stamps the first visit
 	if not isNew and next(data.Onboarded) == nil then
 		data.Onboarded["1"] = true -- joined before steps were saved: don't count them as new again
+	end
+	if isNew then
+		Analytics.FirstSession(player, 1)
 	end
 	Profile.SetupPlayer(player)
 	Analytics.Onboarding(player, Analytics.Steps.Joined)

@@ -6,7 +6,7 @@
 --   MatchFlow:   every match from queue to results (where do players drop out?).
 --   Custom:      MatchOutcome (mode/map/result), WeaponPickup, SuperUsed.
 -- Server only. Calls from Studio playtests are dropped by Roblox, so this is silent until published.
--- Limits respected: 1 currency, 6 funnels (limit 10), 7 custom event names (limit 100), at most 3 custom fields each.
+-- Limits respected: 1 currency, 7 funnels (limit 10), 7 custom event names (limit 100), at most 3 custom fields each.
 local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
 
@@ -101,6 +101,39 @@ function Analytics.Onboarding(player, step)
 	safe(AnalyticsService.LogOnboardingFunnelStepEvent, AnalyticsService, player, step, STEP_NAMES[step])
 end
 
+-- Roblox credits skipped steps. Appending early events after legacy step 13 would
+-- count loading as a next-day return. Use a separate one-time funnel and require
+-- consecutive evidence, including a first-session win before the day-one return.
+local FIRST_SESSION = {
+	"Joined",
+	"Loading done",
+	"Tutorial started",
+	"Tutorial complete",
+	"Public queue joined",
+	"Public match started",
+	"Public match finished",
+	"Public win",
+	"Returned next UTC day",
+}
+Analytics.FirstSessionNames = FIRST_SESSION
+local newPlayers = {}
+
+function Analytics.FirstSession(player, step)
+	local data = DataService.Get(player)
+	if not data or not player.Parent or not FIRST_SESSION[step] then
+		return
+	end
+	local saved = data.Onboarded
+	if step == 1 and data.FirstSeen == 0 and not saved["1"] then
+		newPlayers[player] = true
+	end
+	if (step ~= 9 and not newPlayers[player]) or (saved.FirstSession or 0) + 1 ~= step then
+		return
+	end
+	saved.FirstSession = step
+	safe(AnalyticsService.LogFunnelStepEvent, AnalyticsService, player, "FirstSession", nil, step, FIRST_SESSION[step])
+end
+
 -- MatchFlow funnel (each match is its own session) ---------------------------------------------------
 local MATCH_STEPS = { "Queued", "Fight started", "First hit", "Match finished" }
 local matchSession = {} -- [player] = { Id, Logged = {} }
@@ -124,6 +157,12 @@ end
 
 -- Custom events ------------------------------------------------------------------------------------
 function Analytics.MatchOutcome(player, mode, map, won, placement)
+	if mode ~= "Private" then
+		Analytics.FirstSession(player, 7)
+		if won then
+			Analytics.FirstSession(player, 8)
+		end
+	end
 	Analytics.MatchStep(player, 4)
 	matchSession[player] = nil
 	safe(AnalyticsService.LogCustomEvent, AnalyticsService, player, "MatchOutcome", placement or 1, {
@@ -200,6 +239,7 @@ function Analytics.TutorialSkipped(player, step)
 end
 
 Players.PlayerRemoving:Connect(function(player)
+	newPlayers[player] = nil
 	onboarded[player] = nil
 	matchSession[player] = nil
 	playView[player] = nil

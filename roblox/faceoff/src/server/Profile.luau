@@ -1311,6 +1311,7 @@ function Profile.SetupPlayer(player)
 			data.FirstSeen = os.time()
 		elseif today == Calendar.Day(data.FirstSeen) + 1 then
 			Analytics.Onboarding(player, Analytics.Steps.CameBackNextDay)
+			Analytics.FirstSession(player, 9)
 		end
 	else
 		player:SetAttribute("LogoIndex", math.random(1, 3))

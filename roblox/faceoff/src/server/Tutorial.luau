@@ -61,6 +61,7 @@ local function finish(run, completed)
 		data.TutorialDone = true
 		data.SeenHelp = true -- the tutorial taught it; no need to pop the help panel too
 		if completed then
+			Analytics.FirstSession(player, 4)
 			data.Coins += Tutorial.Reward
 			Analytics.CoinsEarned(player, Tutorial.Reward, data.Coins, "Onboarding", "Tutorial")
 			Profile.AddXP(player, Config.TutorialXP) -- level 1 right away
@@ -236,6 +237,7 @@ function Tutorial.MaybeStart(player)
 
 	Match.Broadcast(ctx)
 	send(run)
+	Analytics.FirstSession(player, 3)
 	Analytics.TutorialStep(player, 1)
 	task.spawn(watch, run)
 	return true

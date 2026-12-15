@@ -280,3 +280,10 @@ end
 task.wait(fadeTime)
 player:SetAttribute("Loading", false)
 gui:Destroy()
+
+-- Loading is client-local. Wait for server profile setup even on a slow data load.
+if player:GetAttribute("LogoIndex") == nil then
+	player:GetAttributeChangedSignal("LogoIndex"):Wait()
+end
+local remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
+remotes:WaitForChild("Track"):FireServer("LoadingDone")

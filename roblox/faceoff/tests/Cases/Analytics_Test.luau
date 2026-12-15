@@ -26,6 +26,18 @@ return function(t)
 		expect.equal(#Analytics.StepNames, 13)
 	end)
 
+	t.test("FirstSession keeps its own stable order", function()
+		local names = {
+			"Joined", "Loading done", "Tutorial started", "Tutorial complete",
+			"Public queue joined", "Public match started", "Public match finished",
+			"Public win", "Returned next UTC day",
+		}
+		expect.equal(#Analytics.FirstSessionNames, #names)
+		for step, name in names do
+			expect.equal(Analytics.FirstSessionNames[step], name)
+		end
+	end)
+
 	t.test("a second match comes after the first", function()
 		expect.equal(Analytics.Steps.SecondMatchDone, Analytics.Steps.FirstMatchDone + 1)
 	end)

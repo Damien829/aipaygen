@@ -128,6 +128,7 @@ local function joinQueue(player, mode)
 	Analytics.MatchQueued(player, mode)
 	table.insert(queues[mode], player)
 	queueOf[player] = mode
+	Analytics.FirstSession(player, 5)
 	joinedAt[player] = os.clock()
 	Remotes.Notify:FireClient(player, { Type = "Queue", Mode = mode, Since = serverNow() })
 end
@@ -831,6 +832,9 @@ local function runMatch(slot, mode, players, botCount, holder)
 	end
 	for _, entry in ctx.Entries do
 		if entry.Player then
+			if queues[mode] then
+				Analytics.FirstSession(entry.Player, 6)
+			end
 			Analytics.MatchStep(entry.Player, 2)
 			Analytics.Onboarding(entry.Player, Analytics.Steps.FirstFight)
 		end

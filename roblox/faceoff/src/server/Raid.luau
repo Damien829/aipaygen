@@ -331,6 +331,9 @@ function Raid.Start(players)
 	ctx.Banner = "👹 BOSS RAID: beat " .. R.Boss.Name .. " together!"
 	Match.Broadcast(ctx)
 	sendHP(raid, true)
+	for _, player in players do
+		Analytics.FirstSession(player, 6)
+	end
 	task.spawn(function()
 		local okRun, err = pcall(run, raid)
 		if not okRun then
