@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Analytics = require(script.Parent.Analytics)
+local Milestones = require(script.Parent.Milestones)
 local Arena = require(script.Parent.Arena)
 local Combat = require(script.Parent.Combat)
 local Match = require(script.Parent.Match)
@@ -215,6 +216,7 @@ local function finish(raid, won)
 		local player = entry.Player
 		if player and player.Parent and not entry.Left and Match.EntryOf(player) == entry then
 			Analytics.MatchOutcome(player, "Raid", ctx.Name, won, won and 1 or 2)
+			Milestones.Result(player, won)
 			local summary = Profile.RaidResult(player, { Won = won, Players = heroes, KOs = entry.KOs, Damage = entry.BossDamage or 0, Party = Match.PartyMates(player, ctx) > 0 })
 			if summary then
 				Remotes.Notify:FireClient(player, {
@@ -331,6 +333,9 @@ function Raid.Start(players)
 	ctx.Banner = "👹 BOSS RAID: beat " .. R.Boss.Name .. " together!"
 	Match.Broadcast(ctx)
 	sendHP(raid, true)
+	for _, player in players do
+		Milestones.Record(player, "FirstMatchStart")
+	end
 	task.spawn(function()
 		local okRun, err = pcall(run, raid)
 		if not okRun then

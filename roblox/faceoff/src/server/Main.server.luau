@@ -14,6 +14,7 @@ local Lobby = require(script.Parent.Lobby)
 local Match = require(script.Parent.Match)
 local Story = require(script.Parent.Story)
 local Analytics = require(script.Parent.Analytics)
+local Milestones = require(script.Parent.Milestones)
 local Guard = require(script.Parent.Guard)
 local Tutorial = require(script.Parent.Tutorial)
 local Invites = require(script.Parent.Invites)
@@ -146,7 +147,9 @@ Remotes.Track.OnServerEvent:Connect(function(player, kind, detail)
 		return
 	end
 	detail = type(detail) == "string" and string.sub(detail, 1, 40) or ""
-	if kind == "PlayView" then
+	if kind == "LoadDone" and detail == "" then
+		Milestones.Record(player, "LoadDone")
+	elseif kind == "PlayView" then
 		Analytics.PlayView(player, detail)
 	elseif kind == "PlayClick" then
 		Analytics.PlayClick(player, detail)
@@ -331,6 +334,9 @@ local function onPlayerAdded(player)
 		return
 	end
 	local isNew = data.FirstSeen == 0 -- read before SetupPlayer stamps the first visit
+	if isNew then
+		Milestones.Enroll(player, data)
+	end
 	if not isNew and next(data.Onboarded) == nil then
 		data.Onboarded["1"] = true -- joined before steps were saved: don't count them as new again
 	end

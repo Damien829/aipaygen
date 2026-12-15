@@ -1,0 +1,42 @@
+-- Only the first visit can record gameplay. Enrollment survives for the next-day check.
+local AnalyticsService = game:GetService("AnalyticsService")
+local Players = game:GetService("Players")
+local DataService = require(script.Parent.DataService)
+
+local Milestones = {}
+local firstVisit = {}
+
+function Milestones.Enroll(player, data)
+	data.FirstSession.Enrolled = true
+	firstVisit[player] = true
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	firstVisit[player] = nil
+end)
+
+function Milestones.Record(player, name)
+	if not player.Parent or (name ~= "ReturnNextDay" and not firstVisit[player]) then
+		return
+	end
+	local data = DataService.Get(player)
+	local flags = data and data.FirstSession
+	if not flags or not flags.Enrolled or flags[name] then
+		return
+	end
+	-- Claim before logging so overlapping callbacks cannot submit twice.
+	flags[name] = true
+	local ok, err = pcall(AnalyticsService.LogCustomEvent, AnalyticsService, player, name, 1)
+	if not ok then
+		warn("[Milestones]", err)
+	end
+end
+
+function Milestones.Result(player, won)
+	Milestones.Record(player, "FirstMatchEnd")
+	if won then
+		Milestones.Record(player, "FirstWin")
+	end
+end
+
+return Milestones
