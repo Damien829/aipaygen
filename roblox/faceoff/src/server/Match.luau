@@ -1233,18 +1233,26 @@ function Match.Init(info)
 		end
 		local list = blocked[player] or {}
 		blocked[player] = list
+		local stored = 0
+		for _ in list do
+			stored += 1
+		end
 		if action == "Sync" and type(value) == "table" then
 			local count = 0
 			for _, id in value do
-				if count >= 500 then
+				if count >= 500 or stored >= 500 then
 					break
 				end
 				count += 1
-				if validUserId(id) then
+				if validUserId(id) and not list[id] then
 					list[id] = true
+					stored += 1
 				end
 			end
 		elseif action == "Add" and validUserId(value) then
+			if stored >= 500 and not list[value] then
+				return
+			end
 			list[value] = true
 			local c = challenges[player]
 			if c and c.From.UserId == value then
