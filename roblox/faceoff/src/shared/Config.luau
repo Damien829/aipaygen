@@ -374,6 +374,13 @@ Config.PartOrder = {
 }
 Config.TotalParts = 18
 
+-- Free finishes for the three starter parts. No new moves or Forge unlocks.
+Config.StarterFinishes = {
+	{ Name = "Classic" },
+	{ Name = "Mint", Color = c(45, 245, 182) },
+	{ Name = "Berry", Color = c(252, 78, 154) },
+}
+
 -- Fighting styles (how your fighter moves: stance + click combo; same damage for every style)
 Config.StyleOrder = { "Boxer", "Kickboxer", "KungFu", "Brawler", "Ninja" }
 Config.StylePrices = { Boxer = 0, Kickboxer = 0, KungFu = 600, Brawler = 600, Ninja = 1200 }

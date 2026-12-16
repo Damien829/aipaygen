@@ -138,11 +138,11 @@ local function stringArg(fn)
 		return fn(player, key)
 	end)
 end
-Remotes.Equip.OnServerInvoke = guarded(function(player, slot, key)
+Remotes.Equip.OnServerInvoke = guarded(function(player, slot, key, finish)
 	if not shortString(slot) or not shortString(key) then
 		return false
 	end
-	return Profile.Equip(player, slot, key)
+	return Profile.Equip(player, slot, key, finish)
 end)
 Remotes.BuyPart.OnServerInvoke = stringArg(Profile.BuyPart)
 Remotes.BuyPaint.OnServerInvoke = stringArg(Profile.BuyPaint)
@@ -168,6 +168,9 @@ Remotes.Track.OnServerEvent:Connect(function(player, kind, detail)
 	detail = type(detail) == "string" and string.sub(detail, 1, 40) or ""
 	if kind == "LoadDone" and detail == "" then
 		Milestones.Record(player, "LoadDone")
+	elseif kind == "QuickBuildDone" and player:GetAttribute("QuickBuildEligible")
+		and (detail == "0" or detail == "1" or detail == "2" or detail == "3+") then
+		Milestones.Record(player, kind, detail)
 	elseif kind == "PlayView" then
 		Analytics.PlayView(player, detail)
 	elseif kind == "PlayClick" then
@@ -235,6 +238,7 @@ Remotes.RequestState.OnServerEvent:Connect(function(player, what)
 	if what == "HelpSeen" then
 		Profile.MarkHelpSeen(player)
 	elseif what == "IntroDone" then
+		player:SetAttribute("QuickBuildEligible", false)
 		-- Brand-new players go straight into the guided first fight. If their data or character is not
 		-- ready yet (slow save load), try again for a few seconds instead of leaving them standing idle.
 		task.spawn(function()
@@ -362,6 +366,7 @@ local function onPlayerAdded(player)
 		end
 	end
 	local isNew = data.FirstSeen == 0 -- read before SetupPlayer stamps the first visit
+	player:SetAttribute("QuickBuildEligible", isNew and not data.TutorialDone)
 	if isNew then
 		Milestones.Enroll(player, data)
 	end
@@ -386,6 +391,11 @@ local function onPlayerAdded(player)
 
 	-- Safety net: if the intro never reports back, start the guided first fight anyway.
 	Presence.Delay(player, 25, function()
+		if player:GetAttribute("QuickBuildEligible") then
+			-- Allow a slow loading screen plus the full card timer if IntroDone never arrives.
+			task.wait(35)
+			player:SetAttribute("QuickBuildEligible", false)
+		end
 		if player.Parent then
 			Tutorial.MaybeStart(player)
 		end

@@ -91,7 +91,7 @@ local function findBodyPart(model, names)
 end
 
 -- Puts the loadout's parts on a character (or NPC). `scale` grows pieces for big bosses.
-function Visuals.Dress(model, loadout, paintKey, scale)
+function Visuals.Dress(model, loadout, paintKey, scale, finishes)
 	scale = scale or 1
 	local old = model:FindFirstChild("MixParts")
 	if old then
@@ -102,9 +102,9 @@ function Visuals.Dress(model, loadout, paintKey, scale)
 	for _, slot in Config.Slots do
 		local part = Config.Parts[loadout[slot]]
 		-- Superheroes show their mask and hair, not a part-hat (the head part still gives its special).
-		-- Head parts only show when you picked one: the starter Bolt head (everyone has it) stays
-		-- invisible, so nobody walks around with a yellow box on their head. Its move still works.
-		local hideHead = slot == "Head" and (model:GetAttribute("HeroSuit") or loadout.Head == Config.StartParts.Head)
+		-- Show Bolt only when the player explicitly picked a starter finish.
+		local finish = finishes and loadout[slot] == Config.StartParts[slot] and Config.StarterFinishes[finishes[slot]]
+		local hideHead = slot == "Head" and (model:GetAttribute("HeroSuit") or (loadout.Head == Config.StartParts.Head and not finish))
 		if part and not hideHead then
 			local attach = ATTACH[SLOT_ATTACH[slot]]
 			local sides = slot == "Head" and 1 or 2
@@ -113,6 +113,9 @@ function Visuals.Dress(model, loadout, paintKey, scale)
 				if body then
 					for _, spec in part.Look do
 						local piece = makePiece(spec, paintKey, scale)
+						if finish and finish.Color and paintKey == "Default" and not spec.Keep then
+							piece.Color = finish.Color
+						end
 						piece:SetAttribute("Slot", slot)
 						local offset = spec.Offset
 						if side == 2 then

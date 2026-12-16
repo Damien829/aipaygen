@@ -44,6 +44,7 @@ local function finish()
 		return
 	end
 	tour.finished = true
+	player:SetAttribute("QuickBuild", false)
 	if tour.tween then tour.tween:Cancel() end
 	gui.Enabled = false
 	local camera = Workspace.CurrentCamera
@@ -140,6 +141,7 @@ corner.Parent = skip
 -- Flow ---------------------------------------------------------------------------------------------
 skip.Activated:Connect(finish)
 UserInputService.InputBegan:Connect(function(input)
+	if player:GetAttribute("QuickBuild") then return end
 	if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.Return then
 		finish()
 	end
@@ -196,7 +198,6 @@ task.spawn(function()
 	local lobby = Workspace:WaitForChild("Lobby", 30)
 	if initialTour.finished then return end
 	-- The server sets TourSeen on your player as your profile loads (no waiting on the state push).
-	local seenHelp = false
 	local waited = 0
 	while player:GetAttribute("TourSeen") == nil and waited < 3 do
 		waited += task.wait(0.1)
@@ -214,12 +215,22 @@ task.spawn(function()
 	end
 	local camera = Workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	if seenHelp or player:GetAttribute("TourSeen") == true then
+	if player:GetAttribute("TourSeen") == true then
 		finish() -- returning players go straight to the lobby
 		return
 	end
 	touring = true
-	playTour(camera, initialTour, true)
+	if player:GetAttribute("QuickBuildEligible") then
+		gui.Enabled = false
+		player:SetAttribute("QuickBuild", true)
+		local deadline = os.clock() + 16
+		while player:GetAttribute("QuickBuild") and os.clock() < deadline do
+			task.wait(0.05)
+		end
+		finish()
+	else
+		playTour(camera, initialTour, true)
+	end
 end)
 
 -- Menu > Help > "Replay tour" sets this attribute: play the activity tour again.
