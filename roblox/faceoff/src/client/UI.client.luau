@@ -2475,6 +2475,9 @@ RunService.RenderStepped:Connect(function()
 		if match.Mode == "FFA" then
 			local clock = timerLabel.Text
 			local objective = lobbyGoal.Objective.Text
+			if objective == "" then
+				objective = match.Banner or match.Arena or "" -- no goal: keep the arena info visible
+			end
 			bannerLabel.Text = clock .. (clock ~= "" and objective ~= "" and " · " or "") .. objective
 		end
 	end
