@@ -75,8 +75,10 @@ function Goals.Pick(state)
 			end
 		end
 	end
-	-- 2. Brand-new players: the first win (it comes with a free fighter).
-	if (state.Wins or 0) == 0 then
+	-- 2. Keep first win featured until an unpaid gift is at least 80% complete.
+	local minutes, giftMinutes = state.PlayMinutes or 0, 10
+	local giftPending = state.PlayPaid == false and minutes < giftMinutes
+	if (state.Wins or 0) == 0 and not (giftPending and minutes / giftMinutes >= 0.8) then
 		local gift = Config.FirstWinFighter and Config.Characters[Config.FirstWinFighter]
 		return {
 			Icon = "🏆",
@@ -86,7 +88,7 @@ function Goals.Pick(state)
 			Kind = "FirstWin",
 		}
 	end
-	-- 3. Otherwise the closest goal (highest % done) among: a quest, the next level, the next fighter.
+	-- 3. Rank the gift alongside quests, levels and fighters by progress.
 	local options = {}
 	for _, q in state.Quests or {} do
 		if not q.Claimed and q.Goal > 0 then
@@ -105,12 +107,12 @@ function Goals.Pick(state)
 			Bias = 0.02,
 		})
 	end
-	if state.PlayPaid == false and (state.PlayMinutes or 0) < 10 then
+	if giftPending then
 		table.insert(options, {
 			Icon = "⏱️",
-			Text = "Play 10 minutes today → 💰 " .. (Config.PlaytimeCoins or 100) .. " coins",
-			Progress = state.PlayMinutes or 0,
-			Max = 10,
+			Text = "Play " .. giftMinutes .. " minutes today → 💰 " .. (Config.PlaytimeCoins or 100) .. " coins",
+			Progress = minutes,
+			Max = giftMinutes,
 			Kind = "Playtime",
 			Bias = 0.01,
 		})
