@@ -1,9 +1,12 @@
 local QuickBuild = { Seconds = 8 }
 
 -- Always give the full window from when the card opens. A slow load must never skip the choice.
--- (The first reward lands on the first tap, so it doesn't wait for this timer.)
-function QuickBuild.deadline(now, _joined)
+function QuickBuild.deadline(now)
 	return now + QuickBuild.Seconds
+end
+
+function QuickBuild.rewardAt(shown, joined)
+	return math.max(shown, (joined or shown) + 7)
 end
 
 function QuickBuild.route(eligible, seen)

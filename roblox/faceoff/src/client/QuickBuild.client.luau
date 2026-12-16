@@ -51,6 +51,7 @@ local function show()
 	sound.SoundId = "rbxasset://sounds/electronicpingshort.wav"
 	sound.Volume = 0.35
 	local taps = 0
+	local rewardAt
 	local function complete()
 		if not player:GetAttribute("QuickBuild") then return end
 		Remotes.Track:FireServer("QuickBuildDone", taps >= 3 and "3+" or tostring(taps))
@@ -82,7 +83,10 @@ local function show()
 				TweenService:Create(scale, TweenInfo.new(0.14), { Scale = 1 }):Play()
 				highlight(i)
 				local ok, equipped = pcall(equip, i)
-				if ok and equipped then selected = i end
+				if ok and equipped then
+					selected = i
+					rewardAt = nil -- The server already claimed the reward on equip.
+				end
 				if request == revision and gui.Parent then highlight(selected) end
 			end)
 		end
@@ -106,9 +110,16 @@ local function show()
 		end
 	end)
 	Remotes.Track:FireServer("QuickBuildShown")
-	local deadline = QuickBuild.deadline(os.clock(), player:GetAttribute("JoinClock"))
+	local shown = os.clock()
+	local deadline = QuickBuild.deadline(shown)
+	rewardAt = QuickBuild.rewardAt(shown, player:GetAttribute("JoinClock"))
 	while player:GetAttribute("QuickBuild") do
-		local remaining = deadline - os.clock()
+		local now = os.clock()
+		if rewardAt and now >= rewardAt then
+			Remotes.Track:FireServer("QuickBuildReward")
+			rewardAt = nil
+		end
+		local remaining = deadline - now
 		if remaining <= 0 then complete() break end
 		timer.Text = math.ceil(remaining) .. "s"
 		local camera = workspace.CurrentCamera

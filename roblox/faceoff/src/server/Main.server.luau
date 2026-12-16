@@ -178,6 +178,8 @@ Remotes.Track.OnServerEvent:Connect(function(player, kind, detail)
 		Milestones.QueueInviteTap(player)
 	elseif kind == "QuickBuildShown" and detail == "" then
 		Milestones.QuickBuildShown(player, DataService.Get(player))
+	elseif kind == "QuickBuildReward" and detail == "" then
+		Tutorial.QuickBuild(player)
 	elseif kind == "QuickBuildDone" and player:GetAttribute("QuickBuildEligible")
 		and (detail == "0" or detail == "1" or detail == "2" or detail == "3+") then
 		Tutorial.QuickBuild(player)
