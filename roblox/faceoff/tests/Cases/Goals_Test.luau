@@ -56,6 +56,30 @@ return function(t)
 		expect.equal(Goals.Pick(s).Kind, "FirstWin")
 	end)
 
+	t.test("a nearby time gift takes over from starter after the second loss", function()
+		local s = base()
+		s.StarterMatches, s.Wins = 0, 0
+		s.PlayMinutes, s.PlayPaid = 9, false
+		StarterGoal.Record(s, { Won = false })
+		expect.equal(Goals.Pick(s).Kind, "Starter")
+		StarterGoal.Record(s, { Won = false })
+		local goal = Goals.Pick(s)
+		expect.equal(goal.Kind, "Playtime")
+		expect.equal(goal.Progress, 9)
+		expect.equal(goal.Max, 10)
+		s.PlayPaid = true
+		expect.equal(Goals.Pick(s).Kind, "FirstWin")
+	end)
+
+	t.test("a closer level and a ready claim still beat a nearby gift", function()
+		local s = base()
+		s.Wins, s.PlayMinutes, s.PlayPaid = 0, 9, false
+		s.StarXP = 95
+		expect.equal(Goals.Pick(s).Kind, "Level")
+		s.Quests[1].Progress = 2
+		expect.equal(Goals.Pick(s).Kind, "Claim")
+	end)
+
 	t.test("the closest goal wins: level almost done beats an empty quest", function()
 		local s = base()
 		s.StarXP = 90
