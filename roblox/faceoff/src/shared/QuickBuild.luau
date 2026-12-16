@@ -1,8 +1,9 @@
 local QuickBuild = { Seconds = 8 }
 
--- Reserve a second for the completion round trip when loading takes longer.
-function QuickBuild.deadline(now, joined)
-	return math.min(now + QuickBuild.Seconds, (joined or now) + 9)
+-- Always give the full window from when the card opens. A slow load must never skip the choice.
+-- (The first reward lands on the first tap, so it doesn't wait for this timer.)
+function QuickBuild.deadline(now, _joined)
+	return now + QuickBuild.Seconds
 end
 
 function QuickBuild.route(eligible, seen)

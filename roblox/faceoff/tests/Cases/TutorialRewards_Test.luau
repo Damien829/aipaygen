@@ -35,7 +35,7 @@ return function(t)
 
 	t.test("Quick Build allows eight seconds and accounts for load time", function()
 		t.expect.equal(build.deadline(101, 100), 109)
-		t.expect.equal(build.deadline(105, 100), 109)
+		t.expect.equal(build.deadline(105, 100), 113) -- slow load still gets the full 8 s
 		t.expect.equal(build.deadline(100, nil), 108)
 	end)
 end
