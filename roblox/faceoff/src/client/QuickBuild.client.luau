@@ -104,6 +104,7 @@ local function show()
 			complete()
 		end
 	end)
+	Remotes.Track:FireServer("QuickBuildShown")
 	local deadline = os.clock() + 15
 	while player:GetAttribute("QuickBuild") do
 		local remaining = deadline - os.clock()

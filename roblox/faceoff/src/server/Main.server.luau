@@ -168,6 +168,8 @@ Remotes.Track.OnServerEvent:Connect(function(player, kind, detail)
 	detail = type(detail) == "string" and string.sub(detail, 1, 40) or ""
 	if kind == "LoadDone" and detail == "" then
 		Milestones.Record(player, "LoadDone")
+	elseif kind == "QuickBuildShown" and detail == "" then
+		Milestones.QuickBuildShown(player, DataService.Get(player))
 	elseif kind == "QuickBuildDone" and player:GetAttribute("QuickBuildEligible")
 		and (detail == "0" or detail == "1" or detail == "2" or detail == "3+") then
 		Milestones.Record(player, kind, detail)
