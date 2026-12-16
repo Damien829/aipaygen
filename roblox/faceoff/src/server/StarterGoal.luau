@@ -10,6 +10,9 @@ function StarterGoal.Record(data, result)
 	data.StarterMatches += 1
 	if data.StarterMatches == 2 then
 		local key = Config.StarterFighter
+		if data.Characters[key] then
+			return nil -- already owned (bought earlier): no fake "unlocked" pop
+		end
 		data.Characters[key] = true
 		return Config.Characters[key]
 	end

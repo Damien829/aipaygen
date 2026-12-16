@@ -192,10 +192,7 @@ function DataService.Load(player)
 	local data
 	if ok then
 		data = type(result) == "table" and result or deepCopy(DEFAULT)
-		-- Carry forward public results from profiles saved before the starter goal.
-		if data.StarterMatches == nil then
-			data.StarterMatches = math.min(2, (tonumber(data.Wins) or 0) + (tonumber(data.Losses) or 0))
-		end
+		-- Profiles saved before the starter goal start it at 0 (via reconcile), so everyone can earn the reward.
 		reconcile(data, DEFAULT)
 	else
 		warn("[DataService] Failed to load data for", player.Name, result)
