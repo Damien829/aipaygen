@@ -1137,8 +1137,9 @@ RunService.RenderStepped:Connect(function(dt)
 				local vp = item.Viewport
 				local y = vp.AbsolutePosition.Y
 				if item.Deadline and now >= item.Deadline then
-					fightersPanel.Pending[key] = nil -- keep the icon until the next refresh
-				elseif vp.AbsoluteSize.Y > 0 and y < bottom and y + vp.AbsoluteSize.Y > top then
+					item.Deadline = nil -- timed out: keep the icon, and ask again next time the card is on screen
+				end
+				if vp.AbsoluteSize.Y > 0 and y < bottom and y + vp.AbsoluteSize.Y > top then
 					local source = folder and folder:FindFirstChild(key)
 					if source and #source:GetDescendants() >= (source:GetAttribute("PreviewSize") or math.huge) then
 						fightersPanel.Pending[key] = nil
