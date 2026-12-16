@@ -662,6 +662,7 @@ Config.PlaytimeCoins = 100
 Config.UGCItems = {}
 
 -- First-session rewards.
+Config.StarterFighter = "Titan"
 Config.FirstWinFighter = "Frost" -- your first win unlocks this fighter for free
 Config.RookieMatches = 5 -- your first 5 matches give double Star XP
 Config.RookieXP = 2

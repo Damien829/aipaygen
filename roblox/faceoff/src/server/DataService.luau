@@ -38,6 +38,7 @@ local DEFAULT = {
 	Trophies = 0,
 	Wins = 0,
 	Losses = 0,
+	StarterMatches = 0, -- capped at two, saved with the fighter grant
 	KOs = 0,
 	WinStreak = 0,
 	BestStreak = 0,
@@ -191,6 +192,10 @@ function DataService.Load(player)
 	local data
 	if ok then
 		data = type(result) == "table" and result or deepCopy(DEFAULT)
+		-- Carry forward public results from profiles saved before the starter goal.
+		if data.StarterMatches == nil then
+			data.StarterMatches = math.min(2, (tonumber(data.Wins) or 0) + (tonumber(data.Losses) or 0))
+		end
 		reconcile(data, DEFAULT)
 	else
 		warn("[DataService] Failed to load data for", player.Name, result)

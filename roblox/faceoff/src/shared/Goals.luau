@@ -56,6 +56,17 @@ function Goals.Pick(state)
 	if not state then
 		return nil
 	end
+	local matches = state.StarterMatches or 0
+	if matches < 2 then
+		local fighter = Config.Characters[Config.StarterFighter]
+		return {
+			Icon = fighter.Icon,
+			Text = (matches == 0 and "Play 2 matches" or "1/2 matches") .. " → free fighter " .. fighter.Name,
+			Progress = matches,
+			Max = 2,
+			Kind = "Starter",
+		}
+	end
 	-- 1. Something is ready to claim right now.
 	for _, list in { state.Quests or {}, state.Weekly or {} } do
 		for _, q in list do

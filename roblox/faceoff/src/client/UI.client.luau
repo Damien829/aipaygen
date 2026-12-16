@@ -367,7 +367,7 @@ local function goalCard(parent, props)
 		text.Text = goal.Text
 		local k = goal.Max > 0 and math.clamp(goal.Progress / goal.Max, 0, 1) or 0
 		TweenService:Create(fill, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(k, 1) }):Play()
-		count.Text = goal.Max > 1 and (Format.Number(math.floor(goal.Progress)) .. "/" .. Format.Number(goal.Max)) or ""
+		count.Text = goal.Kind ~= "Starter" and goal.Max > 1 and (Format.Number(math.floor(goal.Progress)) .. "/" .. Format.Number(goal.Max)) or ""
 	end
 	return card, update
 end
@@ -1993,7 +1993,8 @@ local function showResults(msg)
 	end
 	animateLevel(msg.Before, msg.After, token)
 	resUI.hideInvite()
-	setResGoal(Goals.Pick(state))
+	local resultGoal = Goals.Pick(state)
+	setResGoal(resultGoal)
 	resGoal.Visible = resGoal:GetAttribute("HasGoal") == true
 	if state and state.DailyNext then
 		local today = state.DailyNext
@@ -2101,7 +2102,7 @@ local function showResults(msg)
 	resLines.Text = table.concat(lines, "\n")
 	results.Visible = true
 	-- Only public queues offer a replay outside Story. Reuse the goal slot for eligible wins.
-	if msg.Won and againAction and not msg.Story and not msg.Private and not resUI.InviteTapped and resUI.InviteShows < 3 then
+	if msg.Won and againAction and (not resultGoal or resultGoal.Kind ~= "Starter") and not msg.Story and not msg.Private and not resUI.InviteTapped and resUI.InviteShows < 3 then
 		task.spawn(function()
 			if friendsPanel.CanInvite() and resUI.Token == token and results.Visible then
 				resUI.InviteShows += 1

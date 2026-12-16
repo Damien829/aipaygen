@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local QuickBuild = require(ReplicatedStorage.Shared.QuickBuild)
+local StarterGoal = require(script.Parent.StarterGoal)
 local Goals = require(ReplicatedStorage.Shared.Goals)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -917,6 +918,13 @@ local function firstWinGift(player, data)
 	end
 end
 
+local function recordStarterMatch(player, data, result)
+	local fighter = StarterGoal.Record(data, result)
+	if fighter then
+		Profile.Celebrate(player, "2/2 matches!", fighter.Name .. " unlocked! Pick " .. fighter.Name .. " in MENU › Fighters.", fighter.Icon)
+	end
+end
+
 function Profile.MatchResult(player, r)
 	local data = DataService.Get(player)
 	if not data then
@@ -926,6 +934,7 @@ function Profile.MatchResult(player, r)
 	local coins, xp
 	-- Rookie bonus: your first few matches give double Star XP, so the first levels come fast.
 	local played = data.Wins + data.Losses
+	recordStarterMatch(player, data, r)
 	local rookie = not r.Private and played < Config.RookieMatches
 	if r.Won then
 		coins, xp = R.WinCoins, R.WinXP
@@ -1064,6 +1073,7 @@ function Profile.RaidResult(player, r)
 	local coins = r.Won and R.WinCoins or R.LoseCoins
 	local xp = r.Won and R.WinXP or R.LoseXP
 	local played = data.Wins + data.Losses
+	recordStarterMatch(player, data, r)
 	local rookie = played < Config.RookieMatches
 	if rookie then
 		xp *= Config.RookieXP
@@ -1204,6 +1214,7 @@ local function snapshot(player, data)
 		Trophies = data.Trophies,
 		Rank = rank.Name,
 		Wins = data.Wins,
+		StarterMatches = data.StarterMatches,
 		Losses = data.Losses,
 		KOs = data.KOs,
 		WinStreak = data.WinStreak,
