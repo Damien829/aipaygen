@@ -1188,6 +1188,10 @@ local menu = new("Frame", {
 local menuButton = button("📋 MENU", Color3.fromRGB(60, 70, 110), UDim2.fromScale(1, 1), menu, { TextSize = 26 })
 local menuDot = new("Frame", { Size = UDim2.fromOffset(20, 20), Position = UDim2.new(1, -14, 0, -6), BackgroundColor3 = RED, Visible = false, Parent = menuButton }, { corner(10), stroke(WHITE, 2) })
 local menuPanel = makePanel("Menu", "📋 MENU", Vector2.new(820, 560), Color3.fromRGB(150, 170, 255))
+menuPanel.Goal = label({
+	Name = "Objective", Size = UDim2.new(1, 0, 0, 26), Text = "", TextColor3 = GOLD,
+	TextScaled = true, TextWrapped = false, Visible = false, Parent = menuPanel.Body,
+})
 local menuGrid = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = menuPanel.Body }, {
 	new("UIGridLayout", { CellSize = UDim2.new(0.2, -10, 0.333, -10), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
 })
@@ -2551,15 +2555,20 @@ RunService.RenderStepped:Connect(function()
 	end
 end)
 
--- The lobby goal card hides during fights, menus, the intro tour and the results pop-up.
+-- MENU mirrors the lobby objective while the HUD card is hidden behind panels.
 local function updateLobbyGoal()
-	lobbyGoal.Visible = state ~= nil
+	local showGoal = state ~= nil
 		and match == nil
 		and lobbyGoal:GetAttribute("HasGoal") == true
-		and not player:GetAttribute("PanelOpen")
 		and not player:GetAttribute("IntroPlaying")
 		and not results.Visible
 		and not popups.celebrate.Visible
+	lobbyGoal.Visible = showGoal and not player:GetAttribute("PanelOpen")
+	menuPanel.Goal.Text = lobbyGoal.Objective.Text
+	menuPanel.Goal.Visible = showGoal
+	local inset = showGoal and 32 or 0
+	menuGrid.Position = UDim2.fromOffset(0, inset)
+	menuGrid.Size = UDim2.new(1, 0, 1, -inset)
 end
 player:GetAttributeChangedSignal("PanelOpen"):Connect(updateLobbyGoal)
 player:GetAttributeChangedSignal("IntroPlaying"):Connect(updateLobbyGoal)
