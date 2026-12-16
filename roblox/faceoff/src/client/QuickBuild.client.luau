@@ -2,7 +2,8 @@ local player = game:GetService("Players").LocalPlayer
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(shared.Config)
 local Remotes = require(shared.Remotes)
-local fighters = require(shared.QuickBuild).fighters(Config)
+local QuickBuild = require(shared.QuickBuild)
+local fighters = QuickBuild.fighters(Config)
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
@@ -44,7 +45,7 @@ local function show()
 		return item
 	end
 	label("QUICK BUILD", 0.04, 0.01, 0.66, 0.13, 26)
-	local timer = label("15s", 0.76, 0.01, 0.2, 0.13, 19)
+	local timer = label(QuickBuild.Seconds .. "s", 0.76, 0.01, 0.2, 0.13, 19)
 	timer.TextColor3 = gold
 	local sound = Instance.new("Sound", gui)
 	sound.SoundId = "rbxasset://sounds/electronicpingshort.wav"
@@ -105,7 +106,7 @@ local function show()
 		end
 	end)
 	Remotes.Track:FireServer("QuickBuildShown")
-	local deadline = os.clock() + 15
+	local deadline = QuickBuild.deadline(os.clock(), player:GetAttribute("JoinClock"))
 	while player:GetAttribute("QuickBuild") do
 		local remaining = deadline - os.clock()
 		if remaining <= 0 then complete() break end

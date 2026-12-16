@@ -56,6 +56,7 @@ local DEFAULT = {
 	Revives = 0, -- saved Second Winds
 	Quests = {}, -- { Day = n, List = { { Id, Progress, Claimed }, ... } }
 	Weekly = {}, -- { Week = n, List = { { Id, Progress, Claimed }, ... } } (resets every Monday)
+	TutorialFirstPaid = false, -- shared by Quick Build and Move
 	TutorialDone = false, -- finished (or skipped) the guided first fight
 	LogoIndex = 0, -- which of the 3 SMASH logos the loading screen showed last (they take turns)
 	TourSeen = false, -- saw the first-timer lobby tour

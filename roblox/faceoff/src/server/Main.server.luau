@@ -142,7 +142,9 @@ Remotes.Equip.OnServerInvoke = guarded(function(player, slot, key, finish)
 	if not shortString(slot) or not shortString(key) then
 		return false
 	end
-	return Profile.Equip(player, slot, key, finish)
+	local equipped = Profile.Equip(player, slot, key, finish)
+	if equipped and finish ~= nil then Tutorial.QuickBuild(player) end
+	return equipped
 end)
 Remotes.BuyPart.OnServerInvoke = stringArg(Profile.BuyPart)
 Remotes.BuyPaint.OnServerInvoke = stringArg(Profile.BuyPaint)
@@ -152,7 +154,11 @@ Remotes.ClaimQuest.OnServerInvoke = claimArg(Profile.ClaimQuest)
 Remotes.ClaimWeekly.OnServerInvoke = claimArg(Profile.ClaimWeekly)
 Remotes.SetTitle.OnServerInvoke = stringArg(Profile.SetTitle)
 Remotes.SetStyle.OnServerInvoke = stringArg(Profile.SetStyle)
-Remotes.SetCharacter.OnServerInvoke = stringArg(Profile.SetCharacter)
+Remotes.SetCharacter.OnServerInvoke = stringArg(function(player, key)
+	local equipped = Profile.SetCharacter(player, key)
+	if equipped then Tutorial.QuickBuild(player) end
+	return equipped
+end)
 Remotes.SetCosmetic.OnServerInvoke = guarded(function(player, kind, key, variant)
 	if not shortString(kind) or not shortString(key) or (variant ~= nil and not shortString(variant)) then
 		return false
@@ -172,6 +178,7 @@ Remotes.Track.OnServerEvent:Connect(function(player, kind, detail)
 		Milestones.QuickBuildShown(player, DataService.Get(player))
 	elseif kind == "QuickBuildDone" and player:GetAttribute("QuickBuildEligible")
 		and (detail == "0" or detail == "1" or detail == "2" or detail == "3+") then
+		Tutorial.QuickBuild(player)
 		Milestones.Record(player, kind, detail)
 	elseif kind == "PlayView" then
 		Analytics.PlayView(player, detail)

@@ -32,6 +32,7 @@ local TIPS = {
 }
 
 local player = Players.LocalPlayer
+player:SetAttribute("JoinClock", os.clock())
 player:SetAttribute("Loading", true)
 pcall(function()
 	ReplicatedFirst:RemoveDefaultLoadingScreen()

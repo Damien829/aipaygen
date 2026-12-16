@@ -2325,14 +2325,17 @@ end
 -- "+25 💰" pops on the card when a step is done (the coins are real; the coin counter goes up too).
 local tutCoins = label({ Size = UDim2.fromOffset(116, 34), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 68), Text = "", TextSize = 26, TextColor3 = GOLD, TextStrokeTransparency = 0.2, Visible = false, Parent = tutorialCard })
 local tutCoinsScale = new("UIScale", { Parent = tutCoins })
+function popups.coinPop(target, scale, text)
+	target.Text = text
+	target.Visible = true
+	scale.Scale = 0.4
+	TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.15 }):Play()
+	sound(2.2, 0.4)
+end
 local function showTutorialStep(msg)
 	tutorialCard.Visible = true
 	if msg.Coins then
-		tutCoins.Text = "+" .. msg.Coins .. " 💰"
-		tutCoins.Visible = true
-		tutCoinsScale.Scale = 0.4
-		TweenService:Create(tutCoinsScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.15 }):Play()
-		sound(2.2, 0.4)
+		popups.coinPop(tutCoins, tutCoinsScale, "+" .. msg.Coins .. " 💰")
 		task.delay(1.6, function()
 			tutCoins.Visible = false
 		end)
@@ -2706,6 +2709,17 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		toast(msg.Text, msg.Color)
 	elseif t == "Feed" then
 		feedLine(msg.Text, msg.Color)
+	elseif t == "QuickBuildReward" then
+		-- MixUI is disabled during the build and normal celebrations wait out matches.
+		local overlay = new("ScreenGui", { Name = "FirstReward", DisplayOrder = 56, ResetOnSpawn = false, Parent = player.PlayerGui })
+		local banner = tutCoins:Clone()
+		banner.AnchorPoint = Vector2.new(0.5, 0)
+		banner.Position = UDim2.fromScale(0.5, 0.04)
+		banner.Size = UDim2.new(0.84, 0, 0, 36)
+		banner.TextScaled = true
+		banner.Parent = overlay
+		popups.coinPop(banner, banner.UIScale, "+" .. msg.Coins .. " coins! Nice fighter!")
+		task.delay(1.6, function() overlay:Destroy() end)
 	elseif t == "Celebrate" then
 		celebrateMsg(msg)
 	elseif t == "Open" then
