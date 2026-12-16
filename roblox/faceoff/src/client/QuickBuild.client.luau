@@ -51,7 +51,7 @@ local function show()
 	sound.Volume = 0.35
 	local taps = 0
 	local function complete()
-		if not player:GetAttribute("QuickBuild") then return end
+		if not player.Parent or not gui.Parent or not player:GetAttribute("QuickBuild") then return end
 		Remotes.Track:FireServer("QuickBuildDone", taps >= 3 and "3+" or tostring(taps))
 		player:SetAttribute("QuickBuild", false)
 	end
@@ -104,8 +104,11 @@ local function show()
 			complete()
 		end
 	end)
+	if player.Parent and gui.Parent and player:GetAttribute("QuickBuild") then
+		Remotes.Track:FireServer("QuickBuildShown")
+	end
 	local deadline = os.clock() + 15
-	while player:GetAttribute("QuickBuild") do
+	while player.Parent and gui.Parent and player:GetAttribute("QuickBuild") do
 		local remaining = deadline - os.clock()
 		if remaining <= 0 then complete() break end
 		timer.Text = math.ceil(remaining) .. "s"

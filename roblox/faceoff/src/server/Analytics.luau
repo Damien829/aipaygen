@@ -42,27 +42,28 @@ function Analytics.CoinsSpent(player, amount, balance, kind, sku)
 end
 
 -- Onboarding funnel (first time each step happens for a player) ------------------------------------
--- Steps 8-13 are the retention milestones (level 2/5/10, first unlock, party, next-day return).
--- (Renumbered on 2026-12-04 to add "Second match finished" while the game still had 0 visits, so no history
--- was split. From now on only APPEND new steps: the dashboard keeps history per step number.)
--- "Mode picked" is already in MatchFlow (step 1 carries "Mode - <mode>") and MatchOutcome.
+-- Quick Build shifted dashboard steps after Joined by two. Keep the original save keys below.
 Analytics.Steps = {
 	Joined = 1,
-	FirstFight = 2,
-	FirstHit = 3,
-	FirstMatchDone = 4,
-	SecondMatchDone = 5,
-	FirstWin = 6,
-	FirstPurchase = 7,
-	Level2 = 8,
-	Level5 = 9,
-	Level10 = 10,
-	FirstUnlock = 11,
-	PartyFormed = 12,
-	CameBackNextDay = 13,
+	QuickBuildShown = 2,
+	QuickBuildDone = 3,
+	FirstFight = 4,
+	FirstHit = 5,
+	FirstMatchDone = 6,
+	SecondMatchDone = 7,
+	FirstWin = 8,
+	FirstPurchase = 9,
+	Level2 = 10,
+	Level5 = 11,
+	Level10 = 12,
+	FirstUnlock = 13,
+	PartyFormed = 14,
+	CameBackNextDay = 15,
 }
 local STEP_NAMES = {
 	"Joined",
+	"QuickBuildShown",
+	"QuickBuildDone",
 	"First fight started",
 	"First hit landed",
 	"First match finished",
@@ -79,9 +80,21 @@ local STEP_NAMES = {
 Analytics.StepNames = STEP_NAMES
 local onboarded = {} -- [player] = { [step] = true } (avoids resending the same step this session)
 
--- Each step is logged once per player EVER (saved in data.Onboarded), not once per visit, so a
--- returning player doesn't count as "Joined" or "First win" again. Players from before this was
--- saved may log a step one last time.
+-- Existing profiles store Joined as "1" and FirstFight through CameBackNextDay as "2" to "13".
+function Analytics.ClaimStep(saved, step)
+	local key
+	if step == Analytics.Steps.QuickBuildShown or step == Analytics.Steps.QuickBuildDone then
+		key = STEP_NAMES[step]
+	elseif step >= Analytics.Steps.FirstFight and step <= Analytics.Steps.CameBackNextDay then
+		key = tostring(step - 2)
+	else
+		key = tostring(step)
+	end
+	if saved[key] then return false end
+	saved[key] = true
+	return true
+end
+
 function Analytics.Onboarding(player, step)
 	local done = onboarded[player]
 	if not done then
@@ -90,14 +103,10 @@ function Analytics.Onboarding(player, step)
 	end
 	local data = DataService.Get(player)
 	local saved = data and data.Onboarded
-	local key = tostring(step)
-	if done[step] or (saved and saved[key]) then
+	if done[step] or (saved and not Analytics.ClaimStep(saved, step)) then
 		return
 	end
 	done[step] = true
-	if saved then
-		saved[key] = true
-	end
 	safe(AnalyticsService.LogOnboardingFunnelStepEvent, AnalyticsService, player, step, STEP_NAMES[step])
 end
 

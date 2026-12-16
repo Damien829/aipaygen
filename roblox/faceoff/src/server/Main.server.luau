@@ -168,9 +168,16 @@ Remotes.Track.OnServerEvent:Connect(function(player, kind, detail)
 	detail = type(detail) == "string" and string.sub(detail, 1, 40) or ""
 	if kind == "LoadDone" and detail == "" then
 		Milestones.Record(player, "LoadDone")
-	elseif kind == "QuickBuildDone" and player:GetAttribute("QuickBuildEligible")
-		and (detail == "0" or detail == "1" or detail == "2" or detail == "3+") then
-		Milestones.Record(player, kind, detail)
+	elseif kind == "QuickBuildShown" or kind == "QuickBuildDone" then
+		if not player.Parent or not player:GetAttribute("QuickBuildEligible") or not DataService.Get(player) then
+			return
+		end
+		if kind == "QuickBuildShown" and detail == "" then
+			Analytics.Onboarding(player, Analytics.Steps.QuickBuildShown)
+		elseif kind == "QuickBuildDone" and (detail == "0" or detail == "1" or detail == "2" or detail == "3+") then
+			Analytics.Onboarding(player, Analytics.Steps.QuickBuildDone)
+			Milestones.Record(player, kind, detail)
+		end
 	elseif kind == "PlayView" then
 		Analytics.PlayView(player, detail)
 	elseif kind == "PlayClick" then
@@ -394,6 +401,7 @@ local function onPlayerAdded(player)
 		if player:GetAttribute("QuickBuildEligible") then
 			-- Allow a slow loading screen plus the full card timer if IntroDone never arrives.
 			task.wait(35)
+			if not player.Parent then return end
 			player:SetAttribute("QuickBuildEligible", false)
 		end
 		if player.Parent then
@@ -410,6 +418,7 @@ local function onPlayerAdded(player)
 end
 
 local function onPlayerRemoving(player)
+	player:SetAttribute("QuickBuildEligible", false)
 	Tutorial.ClearPlayer(player)
 	Match.ClearPlayer(player)
 	Story.ClearPlayer(player)
