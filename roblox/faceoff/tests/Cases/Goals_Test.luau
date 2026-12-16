@@ -3,11 +3,38 @@ return function(t)
 	local ReplicatedStorage = game:GetService("ReplicatedStorage")
 	local Goals = require(ReplicatedStorage.Shared.Goals)
 	local expect = t.expect
+	local StarterGoal = require(game:GetService("ServerScriptService").Server.StarterGoal)
+	local Config = require(ReplicatedStorage.Shared.Config)
+
+	t.test("a public bot loss advances the starter goal even with a claim ready", function()
+		local s = { StarterMatches = 0, Characters = {}, Quests = { { Progress = 1, Goal = 1 } } }
+		expect.equal(Goals.Pick(s).Kind, "Starter")
+		StarterGoal.Record(s, { Private = true, Won = true })
+		expect.equal(s.StarterMatches, 0)
+		expect.equal(StarterGoal.Record(s, { Won = false, Bots = true }), nil)
+		local goal = Goals.Pick(s)
+		expect.equal(goal.Kind, "Starter")
+		expect.equal(goal.Progress, 1)
+		expect.equal(goal.Max, 2)
+		expect.truthy(string.find(goal.Text, "1/2 matches", 1, true))
+	end)
+
+	t.test("a second loss unlocks once and hides the starter goal across rejoin", function()
+		local s = { StarterMatches = 1, Characters = {}, Wins = 0 }
+		expect.equal(StarterGoal.Record(s, { Won = false }), Config.Characters[Config.StarterFighter])
+		expect.equal(s.Characters[Config.StarterFighter], true)
+		expect.equal(s.StarterMatches, 2)
+		expect.equal(Goals.Pick(s).Kind, "FirstWin")
+		local saved = table.clone(s)
+		expect.equal(StarterGoal.Record(saved, { Won = true }), nil)
+		expect.equal(saved.StarterMatches, 2)
+	end)
 
 	local function base()
 		return {
 			Coins = 100,
 			Wins = 3,
+			StarterMatches = 2,
 			StarTier = 2,
 			StarXP = 10,
 			StarNeed = 100,
@@ -23,7 +50,7 @@ return function(t)
 		expect.equal(Goals.Pick(s).Kind, "Claim")
 	end)
 
-	t.test("a brand-new player is asked for the first win", function()
+	t.test("after two losses the first win goal is available", function()
 		local s = base()
 		s.Wins = 0
 		expect.equal(Goals.Pick(s).Kind, "FirstWin")
