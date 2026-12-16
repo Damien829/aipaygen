@@ -42,6 +42,7 @@ local DEFAULT = {
 	WinStreak = 0,
 	BestStreak = 0,
 	Parts = {}, -- ["Blaster"] = true (starter parts are always owned)
+	StarterFinishes = {},
 	Loadout = { Head = Config.StartParts.Head, Arms = Config.StartParts.Arms, Legs = Config.StartParts.Legs },
 	Paints = {}, -- ["Chrome"] = true
 	Paint = "Default",

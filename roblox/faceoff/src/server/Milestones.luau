@@ -15,7 +15,7 @@ Players.PlayerRemoving:Connect(function(player)
 	firstVisit[player] = nil
 end)
 
-function Milestones.Record(player, name)
+function Milestones.Record(player, name, taps)
 	if not player.Parent or (name ~= "ReturnNextDay" and not firstVisit[player]) then
 		return
 	end
@@ -26,7 +26,8 @@ function Milestones.Record(player, name)
 	end
 	-- Claim before logging so overlapping callbacks cannot submit twice.
 	flags[name] = true
-	local ok, err = pcall(AnalyticsService.LogCustomEvent, AnalyticsService, player, name, 1)
+	local fields = taps and { [Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = taps } or nil
+	local ok, err = pcall(AnalyticsService.LogCustomEvent, AnalyticsService, player, name, 1, fields)
 	if not ok then
 		warn("[Milestones]", err)
 	end

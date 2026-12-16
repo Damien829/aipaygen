@@ -388,7 +388,7 @@ function Profile.DressCharacter(player)
 	end
 	local suitDef = Config.Characters[data.Character]
 	character:SetAttribute("HeroSuit", suitDef ~= nil and suitDef.Kit == "Hero")
-	Visuals.Dress(character, data.Loadout, data.Paint)
+	Visuals.Dress(character, data.Loadout, data.Paint, nil, data.StarterFinishes)
 	local look = Config.Characters[data.Character]
 	-- An equipped skin recolors the fighter's kit (gold, shadow, ...).
 	local skinKey = look and data.Skin[data.Character]
@@ -440,7 +440,7 @@ function Profile.DressCharacter(player)
 	end
 end
 
-function Profile.Equip(player, slot, key)
+function Profile.Equip(player, slot, key, finish)
 	local data = DataService.Get(player)
 	local part = Config.Parts[key]
 	if not data or not part or part.Slot ~= slot then
@@ -454,9 +454,18 @@ function Profile.Equip(player, slot, key)
 		toast(player, "You can change parts back in the lobby.")
 		return false
 	end
+	if finish ~= nil then
+		if not player:GetAttribute("QuickBuildEligible") or key ~= Config.StartParts[slot]
+			or type(finish) ~= "number" or not Config.StarterFinishes[finish] then
+			return false
+		end
+		data.StarterFinishes[slot] = finish
+	else
+		data.StarterFinishes[slot] = nil
+	end
 	data.Loadout[slot] = key
 	Profile.DressCharacter(player)
-	toast(player, "Equipped " .. part.Name .. "!")
+	if not finish then toast(player, "Equipped " .. part.Name .. "!") end
 	Profile.Push(player)
 	return true
 end
