@@ -223,7 +223,7 @@ task.spawn(function()
 	touring = true
 	if route == "Build" then
 		player:SetAttribute("QuickBuild", true)
-		local deadline = os.clock() + 16
+		local deadline = os.clock() + QuickBuild.Seconds + 1
 		while player:GetAttribute("QuickBuild") and os.clock() < deadline do
 			task.wait(0.05)
 		end

@@ -1,4 +1,9 @@
-local QuickBuild = {}
+local QuickBuild = { Seconds = 8 }
+
+-- Reserve a second for the completion round trip when loading takes longer.
+function QuickBuild.deadline(now, joined)
+	return math.min(now + QuickBuild.Seconds, (joined or now) + 9)
+end
 
 function QuickBuild.route(eligible, seen)
 	if eligible == nil or seen == nil then return nil end

@@ -1,6 +1,6 @@
 -- The guided first fight: a brand-new player lands in a Dojo arena with a friendly Training Robot
 -- right after the intro, and learns one thing at a time (walk, hit, knock it off). Every step is
--- checked on the server and pays coins on the spot. Skippable any time; returning players never see it.
+-- checked on the server. Skippable any time; returning players never see it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -15,11 +15,26 @@ local Npc = require(script.Parent.Npc)
 local Profile = require(script.Parent.Profile)
 
 local Tutorial = {}
-Tutorial.Reward = 100
--- Every step done pays a few coins on the spot (the first one lands about 10 seconds in), so a new player
--- feels rewarded right away. 3 steps x 50 + 100 at the end + the 150 start coins = 400: exactly enough
--- for the first paint (Chrome) the moment the tutorial ends.
-Tutorial.StepCoins = 50
+local Rewards = require(script.Parent.TutorialRewards)
+Tutorial.Reward = Rewards.Completion
+
+local function payStep(player, step)
+	local data = DataService.Get(player)
+	local coins = Rewards.payStep(data, step)
+	if coins then
+		Analytics.CoinsEarned(player, coins, data.Coins, "Onboarding", "TutorialStep")
+		Profile.Push(player)
+	end
+	return coins
+end
+
+function Tutorial.QuickBuild(player)
+	if not player:GetAttribute("QuickBuildEligible") then return end
+	local coins = payStep(player, "QuickBuild")
+	if coins then
+		Remotes.Notify:FireClient(player, { Type = "QuickBuildReward", Coins = coins })
+	end
+end
 
 -- Three steps, picture first, then a few short words (many players can't read well yet): walk, hit,
 -- knock it off. Jump, big hit and special are on big labeled buttons and get found by playing.
@@ -86,12 +101,7 @@ end
 
 local function advance(run)
 	Analytics.TutorialStep(run.Player, run.Step + 1) -- step N done = funnel step N+1 (step 1 is "started")
-	local data = DataService.Get(run.Player)
-	if data then
-		data.Coins += Tutorial.StepCoins
-		Analytics.CoinsEarned(run.Player, Tutorial.StepCoins, data.Coins, "Onboarding", "TutorialStep")
-		Profile.Push(run.Player)
-	end
+	local coins = payStep(run.Player, STEPS[run.Step].Id)
 	run.Step += 1
 	run.Count = 0
 	if run.Step > #STEPS then
@@ -101,7 +111,7 @@ local function advance(run)
 	if STEPS[run.Step].Id == "KO" and run.Dummy and Combat.Alive(run.Dummy) then
 		Combat.SetDamage(run.Dummy, 130) -- one good hit sends it flying
 	end
-	send(run, data and Tutorial.StepCoins or nil)
+	send(run, coins)
 end
 
 -- Damage / attack events from Combat (wired up in Main and below).
