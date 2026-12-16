@@ -2631,7 +2631,7 @@ local function refresh()
 	if resUI.FirstState then
 		resUI.FirstState = false
 		task.delay(1, function()
-			while player:GetAttribute("IntroPlaying") do
+			while not player:GetAttribute("JoinReady") or player:GetAttribute("IntroPlaying") do
 				task.wait(0.2) -- let the intro finish first
 			end
 			if match then

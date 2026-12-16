@@ -9,6 +9,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes) -- creates the remotes
 local DataService = require(script.Parent.DataService)
 local Combat = require(script.Parent.Combat)
 local Npc = require(script.Parent.Npc)
+local Presence = require(script.Parent.Presence)
 local Profile = require(script.Parent.Profile)
 local Monetization = require(script.Parent.Monetization)
 local Lobby = require(script.Parent.Lobby)
@@ -267,6 +268,9 @@ Remotes.RequestState.OnServerEvent:Connect(function(player, what)
 		-- Brand-new players go straight into the guided first fight. If their data or character is not
 		-- ready yet (slow save load), try again for a few seconds instead of leaving them standing idle.
 		task.spawn(function()
+			if not Presence.Wait(player) then
+				return
+			end
 			for _ = 1, 8 do
 				local data = DataService.Get(player)
 				if not player.Parent or (data and data.TutorialDone) or Tutorial.MaybeStart(player) then
@@ -372,6 +376,7 @@ local function onCharacter(player, character)
 end
 
 local function onPlayerAdded(player)
+	Presence.Begin(player)
 	local data = DataService.Load(player)
 	if not data then
 		player:Kick("Could not load your data. Please rejoin in a minute.")
@@ -410,7 +415,7 @@ local function onPlayerAdded(player)
 	Profile.Push(player)
 
 	-- Safety net: if the intro never reports back, start the guided first fight anyway.
-	task.delay(25, function()
+	Presence.Delay(player, 25, function()
 		if player.Parent then
 			Tutorial.MaybeStart(player)
 		end

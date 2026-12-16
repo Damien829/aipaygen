@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Goals = require(ReplicatedStorage.Shared.Goals)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Presence = require(script.Parent.Presence)
 local DataService = require(script.Parent.DataService)
 local Npc = require(script.Parent.Npc)
 local Visuals = require(script.Parent.Visuals)
@@ -1306,7 +1307,7 @@ function Profile.SetupPlayer(player)
 		local returning = data.FirstSeen ~= 0 and Calendar.Day(os.time()) > Calendar.Day(data.FirstSeen)
 		if data.LastWeekSeen ~= 0 and data.LastWeekSeen ~= week then
 			local names = { Raid = "Boss Raid", Chaos = "Chaos FFA", FFA = "Quick Match", KotH = "King of the Hill", Duo = "2v2 Teams", Ranked = "Ranked" }
-			task.delay(12, function() -- after the loading screen and daily reward
+			Presence.Delay(player, 12, function() -- after the loading screen and daily reward
 				if player.Parent then
 					Profile.Celebrate(player, "NEW WEEK!", "3 new weekly challenges are up (MENU › Quests).\n⭐ Featured mode: " .. (names[Config.FeaturedMode(week)] or "?") .. " (+25% XP)" .. eventLine, "🗓️")
 				end
@@ -1314,7 +1315,7 @@ function Profile.SetupPlayer(player)
 		elseif returning and data.TutorialDone and event and data.EventCardDay ~= Calendar.Day(os.time()) then
 			-- (The daily chest already opens by itself on join, so this card only tells what's on.)
 			data.EventCardDay = Calendar.Day(os.time()) -- once a day, not on every rejoin
-			task.delay(12, function() -- after the loading screen and daily reward
+			Presence.Delay(player, 12, function() -- after the loading screen and daily reward
 				if player.Parent then
 					Profile.Celebrate(player, "WELCOME BACK!", string.sub(eventLine, 2) .. "\nIt's free: just play!", event.Icon)
 				end
