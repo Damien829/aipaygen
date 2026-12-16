@@ -33,6 +33,19 @@ function Milestones.Record(player, name, taps)
 	end
 end
 
+function Milestones.QuickBuildShown(player, data, analytics)
+	local flags = data and data.FirstSession
+	if not player:GetAttribute("QuickBuildEligible") or not flags or not flags.Enrolled or flags.QuickBuildShown then
+		return
+	end
+	analytics = analytics or AnalyticsService
+	local ok, err = pcall(analytics.LogCustomEvent, analytics, player, "QuickBuildShown", 1)
+	if ok then
+		flags.QuickBuildShown = true
+	else
+		warn("[Milestones]", err)
+	end
+end
 function Milestones.CoinEvent(player, data, event)
 	local key = event.name .. ":" .. event.startUtc
 	if data.CoinEventsSeen[key] then
