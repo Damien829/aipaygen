@@ -2,7 +2,7 @@
 local Presence = {}
 local readyAt = setmetatable({}, { __mode = "k" })
 
-function Presence.Begin(player)
+function Presence.Begin(player, timeout)
 	if readyAt[player] ~= nil or not player.Parent then
 		return
 	end
@@ -28,7 +28,7 @@ function Presence.Begin(player)
 				finish()
 			end
 		end)
-		task.delay(20, finish)
+		task.delay(timeout or 20, finish)
 	end
 end
 
