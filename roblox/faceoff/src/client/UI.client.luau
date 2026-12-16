@@ -332,8 +332,7 @@ task.spawn(function()
 	end
 end)
 
--- Next goal: ONE big, readable goal with a progress bar ("1 more win → quest done"). Shown in the lobby
--- under the coins and on the results screen, so there is always a clear next thing to do.
+-- Keep the fraction in the same line as the action, including in the FFA clock.
 local function goalCard(parent, props)
 	local card = new("Frame", {
 		Size = UDim2.new(0.9, 0, 0, 62),
@@ -344,76 +343,35 @@ local function goalCard(parent, props)
 	for k, v in props or {} do
 		card[k] = v
 	end
-	local icon = label({ Name = "Icon", Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(6, 5), Text = "", TextSize = 34, Parent = card })
 	local text = label({
-		Size = UDim2.new(1, -72, 0, 28),
-		Position = UDim2.fromOffset(62, 5),
-		Text = "",
-		TextSize = 19,
-		TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
+		Name = "Objective", Size = UDim2.new(1, -16, 1, -14),
+		Position = UDim2.fromOffset(8, 2), Text = "", TextScaled = true, TextWrapped = false,
 		Parent = card,
 	})
-	new("UITextSizeConstraint", { MaxTextSize = 20, Parent = text })
-	local barBack = new("Frame", { Size = UDim2.new(1, -140, 0, 14), Position = UDim2.fromOffset(62, 38), BackgroundColor3 = Color3.fromRGB(50, 52, 66), BorderSizePixel = 0, Parent = card }, { corner(7) })
+	local limits = new("UITextSizeConstraint", { MinTextSize = 18, MaxTextSize = 22, Parent = text })
+	local scale = parent:FindFirstChildOfClass("UIScale")
+	if scale then
+		local function fitText()
+			limits.MaxTextSize = math.ceil(22 / scale.Scale)
+			limits.MinTextSize = math.ceil(18 / scale.Scale)
+		end
+		scale:GetPropertyChangedSignal("Scale"):Connect(fitText)
+		fitText()
+	end
+	local barBack = new("Frame", { Size = UDim2.new(1, -24, 0, 5), Position = UDim2.new(0, 12, 1, -10), BackgroundColor3 = Color3.fromRGB(50, 52, 66), BorderSizePixel = 0, Parent = card }, { corner(3) })
 	local fill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD, BorderSizePixel = 0, Parent = barBack }, { corner(7) })
-	local count = label({ Size = UDim2.fromOffset(70, 20), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 35), Text = "", TextSize = 16, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right, Parent = card })
 	local function update(goal)
 		card:SetAttribute("HasGoal", goal ~= nil)
+		text.Text = Goals.Compact(goal)
 		if not goal then
 			return
 		end
-		icon.Text = goal.Icon
-		text.Text = goal.Text
 		local k = goal.Max > 0 and math.clamp(goal.Progress / goal.Max, 0, 1) or 0
 		TweenService:Create(fill, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(k, 1) }):Play()
-		count.Text = goal.Kind ~= "Starter" and goal.Max > 1 and (Format.Number(math.floor(goal.Progress)) .. "/" .. Format.Number(goal.Max)) or ""
 	end
 	return card, update
 end
-local lobbyGoal, setLobbyGoal = goalCard(gui, { Position = UDim2.fromOffset(224, 8), Size = UDim2.fromOffset(320, 62), Visible = false }) -- top-left, right of MENU
--- Compact: the card shrinks to just its icon after 4 seconds (never covers your fighter); tap to open.
-do
-	local collapsed = false
-	local token = 0
-	local lastText = nil
-	local function setCollapsed(value)
-		collapsed = value
-		for _, child in lobbyGoal:GetChildren() do
-			if child:IsA("GuiObject") and child.Name ~= "Icon" and child.Name ~= "Tap" then
-				child.Visible = not value
-			end
-		end
-		TweenService:Create(lobbyGoal, TweenInfo.new(0.25), { Size = value and UDim2.fromOffset(62, 62) or UDim2.fromOffset(lobbyGoal:GetAttribute("FullW") or 320, 62) }):Play()
-	end
-	local function expandForAWhile()
-		token += 1
-		local mine = token
-		setCollapsed(false)
-		task.delay(4, function()
-			if token == mine then
-				setCollapsed(true)
-			end
-		end)
-	end
-	local tap = new("TextButton", { Name = "Tap", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 5, Parent = lobbyGoal })
-	tap.Activated:Connect(function()
-		if collapsed then
-			expandForAWhile()
-		else
-			token += 1
-			setCollapsed(true)
-		end
-	end)
-	local baseSet = setLobbyGoal
-	setLobbyGoal = function(goal)
-		baseSet(goal)
-		if goal and goal.Text ~= lastText then
-			lastText = goal.Text
-			expandForAWhile() -- a new goal shows itself for a moment, then tucks away
-		end
-	end
-end
+local lobbyGoal, setLobbyGoal = goalCard(gui, { Position = UDim2.fromOffset(224, 8), Size = UDim2.fromOffset(320, 46), Visible = false })
 
 -- Panels -----------------------------------------------------------------------------------------------------
 local panels = {}
@@ -1374,19 +1332,19 @@ local function fitScreen()
 	local vp = camera.ViewportSize
 	menuScale.Scale = math.clamp(vp.Y / 700, 0.8, 1.15)
 	dailyScale.Scale = math.clamp((math.min(vp.X * 0.94, 760) - 24) / 690, 0.4, 1)
-	-- Narrow portrait phones: the goal card and event chip must not run off-screen or cover MENU / each other.
-	local narrow = vp.X < 560
-	local left = narrow and 170 or 224
-	local fullW = math.clamp(vp.X - left - 10, 150, 320)
-	lobbyGoal:SetAttribute("FullW", fullW)
-	lobbyGoal.Position = UDim2.fromOffset(left, 8)
-	if lobbyGoal.Size.X.Offset > 70 then
-		lobbyGoal.Size = UDim2.fromOffset(fullW, 62) -- (62 = tucked away to just its icon)
-	end
-	eventChip.Size = UDim2.fromOffset(math.clamp(vp.X - 20, 180, 330), 34)
-	eventChip.Position = UDim2.new(1, -10, 0, narrow and 78 or 8) -- below the MENU / goal row on phones
+	local width = gui.AbsoluteSize.X
+	local left = math.ceil(150 * menuScale.Scale) + 24
+	local below = width - left < 280
+	local y = below and math.ceil(64 * menuScale.Scale) + 20 or 8
+	left = below and 10 or left
+	local fullW = math.min(320, math.max(0, width - left - 10))
+	lobbyGoal.Position = UDim2.fromOffset(left, y)
+	lobbyGoal.Size = UDim2.fromOffset(fullW, 46)
+	eventChip.Size = UDim2.fromOffset(math.clamp(width - 20, 180, 330), 34)
+	eventChip.Position = UDim2.new(1, -10, 0, width >= left + fullW + 354 and 8 or y + 56)
 end
 fitScreen()
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitScreen)
 Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(fitScreen)
 if Workspace.CurrentCamera then
 	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitScreen)
@@ -1839,7 +1797,7 @@ resUI.Level = label({ Size = UDim2.fromOffset(110, 24), Position = UDim2.fromOff
 resUI.BarBack = new("Frame", { Size = UDim2.new(1, -150, 0, 18), Position = UDim2.fromOffset(130, 141), BackgroundColor3 = Color3.fromRGB(50, 52, 66), BorderSizePixel = 0, Parent = results }, { corner(9) })
 resUI.Bar = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(255, 220, 80), BorderSizePixel = 0, Parent = resUI.BarBack }, { corner(9) })
 resUI.LevelUp = label({ Size = UDim2.fromScale(1, 1), Text = "", TextSize = 16, Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.2, Parent = resUI.BarBack })
--- Keep long quest/bonus lists inside the gap above the goal or Invite.
+-- Share the scroll area between the match summary and optional quest details.
 resUI.Details = new("ScrollingFrame", {
 	Size = UDim2.new(1, -40, 0, 100), Position = UDim2.fromOffset(20, 170),
 	BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4,
@@ -1847,6 +1805,18 @@ resUI.Details = new("ScrollingFrame", {
 	ScrollingDirection = Enum.ScrollingDirection.Y, Parent = results,
 })
 local resLines = label({ Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = "", TextSize = 19, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left, Parent = resUI.Details })
+resUI.Toggle = button("Details", CARD, UDim2.fromOffset(100, 44), results, {
+	Position = UDim2.new(1, -120, 0, 172), TextSize = 18, Visible = false,
+})
+function resUI.showDetails(expanded)
+	resUI.Expanded = expanded
+	resUI.Toggle.Text = expanded and "Back" or "Details"
+	resUI.Details.CanvasPosition = Vector2.zero
+	resLines.Text = expanded and resUI.Extra or resUI.Summary
+end
+resUI.Toggle.Activated:Connect(function()
+	resUI.showDetails(not resUI.Expanded)
+end)
 popups.celBlocked = function()
 	-- also wait out the loading screen and the intro tour (the UI is hidden then, so a card would be lost)
 	return match ~= nil or results.Visible or player:GetAttribute("Loading") == true or player:GetAttribute("IntroPlaying") == true
@@ -1978,7 +1948,7 @@ end
 local function showResults(msg)
 	resUI.Token += 1
 	local token = resUI.Token
-	local lines = {}
+	local lines, extra = {}, {}
 	resUI.Coins.TextScaled = msg.CoinEventMult ~= nil
 	resUI.Coins.Text, resUI.XP.Text = "", ""
 	if (msg.Coins or 0) > 0 then
@@ -2001,10 +1971,10 @@ local function showResults(msg)
 		local reward = Config.Daily[today % #Config.Daily + 1]
 		if state.CanClaimDaily then
 			local current = Config.Daily[(today - 1) % #Config.Daily + 1]
-			table.insert(lines, "<font size='16'>🎁 Claim " .. current.Coins .. " coins at the lobby chest! Come back tomorrow for " .. reward.Coins .. ".</font>")
+			table.insert(extra, "<font size='16'>🎁 Claim " .. current.Coins .. " coins at the lobby chest! Come back tomorrow for " .. reward.Coins .. ".</font>")
 		else
 			local nextDay = today + 1
-			table.insert(lines, "📅 Tomorrow: Day " .. nextDay .. " = 💰 " .. reward.Coins .. (reward.XP and (" + ⭐ " .. reward.XP .. " XP") or ""))
+			table.insert(extra, "📅 Tomorrow: Day " .. nextDay .. " = 💰 " .. reward.Coins .. (reward.XP and (" + ⭐ " .. reward.XP .. " XP") or ""))
 		end
 	end
 	if msg.Story then
@@ -2053,7 +2023,7 @@ local function showResults(msg)
 			table.insert(lines, "<font color='#6CFF9A'>👥 Party bonus: +10% Star XP</font>")
 		end
 		if msg.PartyQuest then
-			table.insert(lines, "👥 Party quest: " .. msg.PartyQuest.Count .. "/" .. msg.PartyQuest.Goal .. " matches together" .. (msg.PartyQuest.Done and " ✅" or ""))
+			table.insert(extra, "👥 Party quest: " .. msg.PartyQuest.Count .. "/" .. msg.PartyQuest.Goal .. " matches together" .. (msg.PartyQuest.Done and " ✅" or ""))
 		end
 		if msg.Rookie then
 			table.insert(lines, "<font color='#8CF0FF'>🐣 ROOKIE BONUS: 2x Star XP (match " .. msg.Rookie.Match .. " of " .. msg.Rookie.Of .. ")</font>")
@@ -2061,10 +2031,10 @@ local function showResults(msg)
 		if (msg.StreakBonus or 0) > 0 then
 			table.insert(lines, "🔥 +" .. math.floor(msg.StreakBonus * 100 + 0.5) .. "% streak bonus on coins")
 		end
-		-- Quests that moved this match tick up, so every match shows progress.
+		-- Keep individual quest updates available behind Details.
 		for _, q in msg.Ticks or {} do
 			local done = q.To >= q.Goal
-			table.insert(lines, (done and "<font color='#6CFF9A'>✅ " or "📜 ") .. q.Text .. ": " .. q.To .. "/" .. q.Goal .. (done and " DONE!</font>" or ""))
+			table.insert(extra, (done and "<font color='#6CFF9A'>✅ " or "📜 ") .. q.Text .. ": " .. q.To .. "/" .. q.Goal .. (done and " DONE!</font>" or ""))
 		end
 		if msg.FriendBonus then
 			table.insert(lines, "👥 +20% coins for playing with a friend!")
@@ -2098,15 +2068,17 @@ local function showResults(msg)
 	resAgain.Visible = againAction ~= nil
 	resOk.AnchorPoint = againAction and Vector2.new(0, 1) or Vector2.new(0.5, 1)
 	resOk.Position = againAction and UDim2.new(0.5, 8, 1, -14) or UDim2.new(0.5, 0, 1, -14)
-	resUI.Details.CanvasPosition = Vector2.zero
-	resLines.Text = table.concat(lines, "\n")
+	resUI.Summary = table.concat(lines, "\n")
+	resUI.Extra = table.concat(extra, "\n")
+	resUI.Toggle.Visible = #extra > 0
+	resUI.Details.Size = UDim2.new(1, #extra > 0 and -152 or -40, 0, 100)
+	resUI.showDetails(false)
 	results.Visible = true
-	-- Only public queues offer a replay outside Story. Reuse the goal slot for eligible wins.
-	if msg.Won and againAction and (not resultGoal or resultGoal.Kind ~= "Starter") and not msg.Story and not msg.Private and not resUI.InviteTapped and resUI.InviteShows < 3 then
+	-- Only public queues offer a replay outside Story. Offer an invite only when the goal slot is empty.
+	if msg.Won and againAction and not resultGoal and not msg.Story and not msg.Private and not resUI.InviteTapped and resUI.InviteShows < 3 then
 		task.spawn(function()
-			if friendsPanel.CanInvite() and resUI.Token == token and results.Visible then
+			if friendsPanel.CanInvite() and resUI.Token == token and results.Visible and not resGoal.Visible then
 				resUI.InviteShows += 1
-				resGoal.Visible = false
 				player:SetAttribute("AskShowing", "Invite")
 				resUI.Invite.Visible = true
 			end
@@ -2244,6 +2216,7 @@ end)
 local hud = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = gui })
 local timerLabel = label({ Size = UDim2.fromOffset(160, 44), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Text = "", TextSize = 34, TextStrokeTransparency = 0.2, Parent = hud })
 local bannerLabel = label({ Size = UDim2.fromOffset(600, 30), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 50), Text = "", TextSize = 22, TextColor3 = GOLD, TextStrokeTransparency = 0.2, Parent = hud })
+new("UITextSizeConstraint", { MinTextSize = 18, MaxTextSize = 24, Parent = bannerLabel })
 local bigLabel = label({ Size = UDim2.fromOffset(600, 140), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Text = "", TextSize = 110, TextStrokeTransparency = 0, TextColor3 = GOLD, Parent = hud })
 local splash = label({ Size = UDim2.fromOffset(700, 120), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32), Text = "", TextSize = 90, TextStrokeTransparency = 0, TextTransparency = 1, TextStrokeColor3 = Color3.new(0, 0, 0), Parent = hud })
 local cardsRow = new("Frame", { Size = UDim2.new(1, -20, 0, 96), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), BackgroundTransparency = 1, Parent = hud }, {
@@ -2499,6 +2472,11 @@ RunService.RenderStepped:Connect(function()
 			timerLabel.Text = ""
 			bigLabel.Text = ""
 		end
+		if match.Mode == "FFA" then
+			local clock = timerLabel.Text
+			local objective = lobbyGoal.Objective.Text
+			bannerLabel.Text = clock .. (clock ~= "" and objective ~= "" and " · " or "") .. objective
+		end
 	end
 	if queueMode == "FFA" or queueMode == "Ranked" then
 		local now = serverNow()
@@ -2605,7 +2583,10 @@ local function refresh()
 	setLobbyGoal(goal)
 	if results.Visible then
 		setResGoal(goal) -- the new state (after the match) usually lands just after the results
-		resGoal.Visible = not resUI.Invite.Visible and resGoal:GetAttribute("HasGoal") == true
+		if goal and resUI.Invite.Visible then
+			resUI.hideInvite()
+		end
+		resGoal.Visible = goal ~= nil
 	end
 	updateLobbyGoal()
 	local total = #Config.StarRoad
@@ -2693,6 +2674,12 @@ Remotes.Match.OnClientEvent:Connect(function(payload)
 			finishDialogue()
 		end
 	end
+	local ffa = match and match.Mode == "FFA" or false
+	timerLabel.Visible = not ffa
+	bannerLabel.TextScaled = ffa
+	bannerLabel.TextWrapped = false
+	bannerLabel.Size = ffa and UDim2.new(1, -16, 0, 44) or UDim2.fromOffset(600, 30)
+	bannerLabel.Position = UDim2.new(0.5, 0, 0, ffa and 6 or 50)
 	bannerLabel.Text = match and (match.Banner or (match.Ranked and "1v1 RANKED · " .. match.Arena or (match.Arena or ""))) or ""
 	rebuildCards()
 	refreshVisibility()
