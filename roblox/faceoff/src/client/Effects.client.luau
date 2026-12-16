@@ -823,6 +823,41 @@ task.spawn(function()
 	end
 end)
 
+-- Keep tagged scenery in place in the hierarchy. Only change visibility on transitions.
+local function hideScenery(inst, data, t)
+	data.checkAt = t + 0.1
+	if data.hidden then return end
+	local saved = {}
+	data.hidden = saved
+	local function hide(item)
+		if item:IsA("BasePart") then
+			saved[item] = item.LocalTransparencyModifier
+			item.LocalTransparencyModifier = 1
+		elseif item:IsA("AdGui") or item:IsA("SurfaceGui") or item:IsA("BillboardGui") then
+			saved[item] = item.Enabled
+			item.Enabled = false
+		end
+	end
+	hide(inst)
+	if inst:IsA("Model") then
+		for _, item in inst:GetDescendants() do
+			hide(item)
+		end
+	end
+end
+
+local function restoreScenery(data)
+	if not data or not data.hidden then return end
+	for item, value in data.hidden do
+		if item:IsA("BasePart") then
+			item.LocalTransparencyModifier = value
+		else
+			item.Enabled = value
+		end
+	end
+	data.hidden = nil
+end
+
 -- Game-day blimps drift slowly across the sky (moved here on each screen so they glide smoothly).
 local blimps = {}
 local function addBlimp(model)
@@ -840,6 +875,7 @@ CollectionService:GetInstanceAddedSignal("AdBlimp"):Connect(function(model)
 	task.defer(addBlimp, model)
 end)
 CollectionService:GetInstanceRemovedSignal("AdBlimp"):Connect(function(model)
+	restoreScenery(blimps[model])
 	blimps[model] = nil
 end)
 RunService.RenderStepped:Connect(function()
@@ -852,7 +888,7 @@ RunService.RenderStepped:Connect(function()
 		if model.Parent then
 			local base = data.base
 			if (base.Position - eye).Magnitude > 151 + data.span then
-				data.checkAt = t + 0.1
+				hideScenery(model, data, t)
 				continue
 			end
 			local angle = t * 2 * math.pi / data.period + data.phase
@@ -861,10 +897,12 @@ RunService.RenderStepped:Connect(function()
 			local target = base * CFrame.new(x, y, 0)
 			if visible(camera, eye, target.Position) then
 				model:PivotTo(target * CFrame.Angles(0, 0, math.cos(angle) * 0.04))
+				restoreScenery(data)
 			else
-				data.checkAt = t + 0.1
+				hideScenery(model, data, t)
 			end
 		else
+			restoreScenery(data)
 			blimps[model] = nil
 		end
 	end
@@ -891,6 +929,7 @@ CollectionService:GetInstanceAddedSignal("FutureMover"):Connect(function(inst)
 	task.defer(addMover, inst)
 end)
 CollectionService:GetInstanceRemovedSignal("FutureMover"):Connect(function(inst)
+	restoreScenery(movers[inst])
 	movers[inst] = nil
 end)
 local touchDevice = game:GetService("UserInputService").TouchEnabled
@@ -934,8 +973,9 @@ RunService.RenderStepped:Connect(function()
 			local target = base + Vector3.new(x - base.Position.X, 0, 0)
 			if visible(camera, eye, target.Position) then
 				place(inst, target)
+				restoreScenery(data)
 			else
-				data.checkAt = t + 0.1
+				hideScenery(inst, data, t)
 			end
 		elseif mode == "Spin" then
 			local angle = t * (inst:GetAttribute("Speed") or 0.2) * math.pi * 2
