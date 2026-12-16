@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local QuickBuild = require(ReplicatedStorage.Shared.QuickBuild)
 local Goals = require(ReplicatedStorage.Shared.Goals)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -459,11 +460,12 @@ function Profile.Equip(player, slot, key, finish)
 			or type(finish) ~= "number" or not Config.StarterFinishes[finish] then
 			return false
 		end
-		data.StarterFinishes[slot] = finish
+		data.Loadout[slot] = key
+		QuickBuild.applyFinish(Config, data, finish)
 	else
 		data.StarterFinishes[slot] = nil
+		data.Loadout[slot] = key
 	end
-	data.Loadout[slot] = key
 	Profile.DressCharacter(player)
 	if not finish then toast(player, "Equipped " .. part.Name .. "!") end
 	Profile.Push(player)

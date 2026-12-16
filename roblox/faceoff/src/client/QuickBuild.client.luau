@@ -2,7 +2,7 @@ local player = game:GetService("Players").LocalPlayer
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(shared.Config)
 local Remotes = require(shared.Remotes)
-local picks = require(shared.QuickBuildDefaults)(Config)
+local fighters = require(shared.QuickBuild).fighters(Config)
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
@@ -55,20 +55,21 @@ local function show()
 		Remotes.Track:FireServer("QuickBuildDone", taps >= 3 and "3+" or tostring(taps))
 		player:SetAttribute("QuickBuild", false)
 	end
-	for row, slot in Config.Slots do
-		local y = 0.155 + (row - 1) * 0.205
-		label(string.upper(slot), 0.02, y, 0.18, 0.18, 16)
+	local function row(title, y, choices, equip)
+		label(title, 0.02, y, 0.2, 0.23, 16)
+		local width = 0.75 / #choices
+
 		local buttons = {}
 		local selected = 1
 		local revision = 0
 		local function highlight(index)
 			for i, button in buttons do
-				button.BackgroundColor3 = i == index and (Config.StarterFinishes[i].Color or gold) or idle
+				button.BackgroundColor3 = i == index and (choices[i].Color or gold) or idle
 				button.TextColor3 = i == index and ink or white
 			end
 		end
-		for i, finish in Config.StarterFinishes do
-			local button = label(finish.Name, 0.22 + (i - 1) * 0.255, y, 0.24, 0.18, 17, true)
+		for i, choice in choices do
+			local button = label(choice.Name, 0.23 + (i - 1) * width, y, width - 0.015, 0.23, 17, true)
 			buttons[i] = button
 			local scale = Instance.new("UIScale", button)
 			button.Activated:Connect(function()
@@ -79,16 +80,20 @@ local function show()
 				scale.Scale = 0.92
 				TweenService:Create(scale, TweenInfo.new(0.14), { Scale = 1 }):Play()
 				highlight(i)
-				local ok, equipped = pcall(function()
-					return Remotes.Equip:InvokeServer(slot, picks[slot], i)
-				end)
+				local ok, equipped = pcall(equip, i)
 				if ok and equipped then selected = i end
 				if request == revision and gui.Parent then highlight(selected) end
 			end)
 		end
 		highlight(selected)
 	end
-	local fight = label("FIGHT! ▶", 0.04, 0.775, 0.92, 0.19, 24, true)
+	row("FIGHTER", 0.18, fighters, function(i)
+		return Remotes.SetCharacter:InvokeServer(fighters[i].Key)
+	end)
+	row("COLOR", 0.47, Config.StarterFinishes, function(i)
+		return Remotes.Equip:InvokeServer("Head", Config.StartParts.Head, i)
+	end)
+	local fight = label("FIGHT ▶", 0.04, 0.775, 0.92, 0.19, 24, true)
 	fight.BackgroundColor3 = gold
 	fight.TextColor3 = ink
 	fight.Activated:Connect(complete)

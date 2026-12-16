@@ -84,6 +84,7 @@ end)
 local playerGui = player:WaitForChild("PlayerGui")
 -- No early return here even if a fight already started: the Skip and Replay Tour hookups below must still
 -- register. finish() already hid the gui, and the first-visit flow checks initialTour.finished itself.
+gui.Enabled = false
 gui.Parent = playerGui
 
 local function bar(top)
@@ -197,13 +198,17 @@ task.spawn(function()
 	end
 	local lobby = Workspace:WaitForChild("Lobby", 30)
 	if initialTour.finished then return end
-	-- The server sets TourSeen on your player as your profile loads (no waiting on the state push).
-	local waited = 0
-	while player:GetAttribute("TourSeen") == nil and waited < 3 do
-		waited += task.wait(0.1)
+	local QuickBuild = require(ReplicatedStorage.Shared.QuickBuild)
+	local deadline = os.clock() + 15
+	local route
+	repeat
 		if initialTour.finished then return end
-	end
-	if not lobby then
+		route = QuickBuild.route(player:GetAttribute("QuickBuildEligible"), player:GetAttribute("TourSeen"))
+		if route or os.clock() >= deadline then break end
+		task.wait(0.1)
+	until false
+	-- Never guess a tour when the profile is still unresolved.
+	if not lobby or not route or route == "Skip" then
 		finish()
 		return
 	end
@@ -215,13 +220,8 @@ task.spawn(function()
 	end
 	local camera = Workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	if player:GetAttribute("TourSeen") == true then
-		finish() -- returning players go straight to the lobby
-		return
-	end
 	touring = true
-	if player:GetAttribute("QuickBuildEligible") then
-		gui.Enabled = false
+	if route == "Build" then
 		player:SetAttribute("QuickBuild", true)
 		local deadline = os.clock() + 16
 		while player:GetAttribute("QuickBuild") and os.clock() < deadline do
@@ -229,6 +229,7 @@ task.spawn(function()
 		end
 		finish()
 	else
+		gui.Enabled = true
 		playTour(camera, initialTour, true)
 	end
 end)
