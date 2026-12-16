@@ -36,6 +36,7 @@ Config.Fight = {
 	DodgeCooldown = 1.0,
 	FinisherPush = 1.6, -- the last hit of a click combo knocks this much harder
 	DodgeSpeed = 65,
+	InviteWaitSeconds = 30, -- from the first eligible queue invite tap
 	BotFillSeconds = 12, -- alone in a queue this long? a bot joins so nobody waits
 	FFAWaitSeconds = 10, -- FFA starts this long after the 2nd player joins (or right away at 4)
 	FFAMax = 4,

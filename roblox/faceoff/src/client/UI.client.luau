@@ -967,7 +967,7 @@ function friendsPanel.Invite(queueToken)
 		if queueToken ~= friendsPanel.QueueInviteToken or not friendsPanel.QueueInvite.Parent.Visible then
 			return
 		end
-		friendsPanel.QueueInvite.Visible = canInvite
+		friendsPanel.QueueInvite.Visible = canInvite and not friendsPanel.InviteUntil
 	end
 	if canInvite then
 		-- The invite carries who sent it, so a NEW friend who joins pays out coins to both of you (server/Invites).
@@ -1611,6 +1611,12 @@ end)
 friendsPanel.QueueInvite = button("INVITE A FRIEND", GREEN, UDim2.fromOffset(164, 46), queueBar, {
 	Position = UDim2.new(0.5, -82, 0, -54), TextSize = 15, Visible = false,
 })
+friendsPanel.SkipWait = button("Play with bots now", GREEN, UDim2.fromOffset(180, 46), queueBar, {
+	Position = UDim2.new(0.5, -90, 0, -54), TextSize = 15, Visible = false,
+})
+friendsPanel.SkipWait.Activated:Connect(function()
+	Remotes.Queue:FireServer("SkipInviteWait")
+end)
 friendsPanel.QueueInvite.Activated:Connect(function()
 	if not queueBar.Visible or not friendsPanel.QueueInvite.Visible then
 		return
@@ -2537,9 +2543,13 @@ RunService.RenderStepped:Connect(function()
 			Remotes.QueueSign = sign
 		end
 		local count = sign and tonumber(sign.Text:match("\n(%d+)/%d+ waiting")) or 0
-		local left = math.ceil(Config.Fight.BotFillSeconds - (now - queueSince))
+		local deadline = friendsPanel.InviteUntil or (queueSince + Config.Fight.BotFillSeconds)
+		local left = math.ceil(deadline - now)
+		friendsPanel.SkipWait.Visible = friendsPanel.InviteUntil ~= nil and left > 0 and count < 2
 		if count >= 2 then
 			queueText.Text = count .. " players ready · starting soon"
+		elseif friendsPanel.SkipWait.Visible then
+			queueText.Text = "Waiting for your friend... " .. left .. "s"
 		elseif left > 0 then
 			queueText.Text = "Stay on the pad · bots join in " .. left .. "s"
 		else
@@ -2758,7 +2768,12 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 		popups.offerText.Text = msg.Text
 		popups.offerBuy.Text = "Get it (R$ " .. info.Price .. ")"
 		popups.offer.Visible = true
+	elseif t == "QueueWait" then
+		friendsPanel.InviteUntil = msg.Until
+		friendsPanel.QueueInvite.Visible = false
 	elseif t == "Queue" then
+		friendsPanel.InviteUntil = nil
+		friendsPanel.SkipWait.Visible = false
 		queueMode = msg.Mode
 		queueSince = msg.Since or serverNow()
 		friendsPanel.UpdateQueueInvite()
