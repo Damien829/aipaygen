@@ -139,4 +139,36 @@ function Goals.Pick(state)
 	return best
 end
 
+-- The snapshot carries quest text, so resolve its stat from the same definitions.
+local questActions = {
+	Win = "Win %s matches", KO = "Get %s KOs", Play = "Play %s matches",
+	Damage = "Deal %s%% damage", Special = "Use special %s",
+	Story = "Clear story %s", Train = "Hit dummies %s%%",
+}
+
+function Goals.Compact(goal)
+	if not goal then
+		return ""
+	end
+	local fraction = math.floor(goal.Progress) .. "/" .. goal.Max
+	if goal.Kind == "Starter" then
+		return "Play " .. fraction .. " matches → " .. Config.Characters[Config.StarterFighter].Name
+	elseif goal.Kind == "Claim" then
+		return "Claim in Quests " .. fraction
+	elseif goal.Kind == "FirstWin" then
+		return "Win first match " .. fraction
+	elseif goal.Kind == "Level" then
+		return "Earn " .. fraction .. " Star XP"
+	elseif goal.Kind == "Playtime" then
+		return "Play " .. fraction .. " min today"
+	elseif goal.Kind == "Quest" then
+		for _, def in Config.QuestPool do
+			if def.Text == goal.Text and questActions[def.Stat] then
+				return string.format(questActions[def.Stat], fraction)
+			end
+		end
+	end
+	return goal.Text .. " " .. fraction
+end
+
 return Goals
