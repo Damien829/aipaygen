@@ -5,6 +5,7 @@ local TextChatService = game:GetService("TextChatService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local QueueWait = require(ReplicatedStorage.Shared.QueueWait)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Arena = require(script.Parent.Arena)
@@ -74,7 +75,7 @@ local function bothReady(a, b)
 end
 
 local queues = { Ranked = {}, FFA = {}, Raid = {}, Chaos = {}, KotH = {}, Duo = {}, Tag = {} }
-local joinedAt = {} -- [Player] = os.clock()
+local queueEntries = {} -- [Player] = { JoinedAt, InvitedAt?, Skip? }
 local queueOf = {} -- [Player] = mode
 local entryOf = {} -- [Player] = entry while in a match
 local pads = {} -- [mode] = { Part = BasePart, Label = TextLabel }
@@ -120,7 +121,7 @@ local function leaveQueue(player, quiet)
 		table.remove(queues[mode], index)
 	end
 	queueOf[player] = nil
-	joinedAt[player] = nil
+	queueEntries[player] = nil
 	if not quiet and player.Parent then
 		Remotes.Notify:FireClient(player, { Type = "Queue", Mode = nil })
 	end
@@ -130,9 +131,27 @@ local function joinQueue(player, mode)
 	Analytics.MatchQueued(player, mode)
 	table.insert(queues[mode], player)
 	queueOf[player] = mode
-	joinedAt[player] = os.clock()
+	queueEntries[player] = { JoinedAt = os.clock() }
 	Milestones.Record(player, "FirstQueue")
 	Remotes.Notify:FireClient(player, { Type = "Queue", Mode = mode, Since = serverNow() })
+end
+
+local function botWait(player, now)
+	local entry = queueEntries[player]
+	return QueueWait.remaining(F.BotFillSeconds, F.InviteWaitSeconds, entry.InvitedAt, now - entry.JoinedAt, entry.Skip)
+end
+
+function Match.QueueInviteTap(player)
+	local mode = queueOf[player]
+	if (mode ~= "FFA" and mode ~= "Ranked") or #queues[mode] ~= 1 then
+		return
+	end
+	local entry = queueEntries[player]
+	local now = os.clock()
+	if not entry.InvitedAt and botWait(player, now) > 0 then
+		entry.InvitedAt = now - entry.JoinedAt
+		Remotes.Notify:FireClient(player, { Type = "QueueWait", Until = serverNow() + botWait(player, now) })
+	end
 end
 
 local function onPad(position, pad)
@@ -958,7 +977,7 @@ local function tick()
 			break
 		end
 	end
-	if #ranked == 1 and t - joinedAt[ranked[1]] >= F.BotFillSeconds then
+	if #ranked == 1 and botWait(ranked[1], t) <= 0 then
 		start("Ranked", { ranked[1] }, 1)
 	end
 
@@ -977,7 +996,7 @@ local function tick()
 			if start(mode, group, rules.Teams and (rules.Max - #group) or 0) then
 				readyAt[mode] = nil
 			end
-		elseif #q == 1 and t - joinedAt[q[1]] >= F.BotFillSeconds then
+		elseif #q == 1 and botWait(q[1], t) <= 0 then
 			-- (Studio testing only: a workspace attribute "FFABots" sets how many bots fill in.)
 			local testBots = game:GetService("RunService"):IsStudio() and tonumber(Workspace:GetAttribute("FFABots"))
 			start(mode, { q[1] }, testBots and math.clamp(testBots, 1, rules.Max - 1) or rules.SoloBots)
@@ -987,7 +1006,7 @@ local function tick()
 	-- Boss Raid: co-op, no bots. Starts when 4 are in, or WaitSeconds after the first one joined.
 	local raid = queues.Raid
 	if #raid >= 1 and Match.StartRaid then
-		if #raid >= Config.Raid.MaxPlayers or t - joinedAt[raid[1]] >= Config.Raid.WaitSeconds then
+		if #raid >= Config.Raid.MaxPlayers or t - queueEntries[raid[1]].JoinedAt >= Config.Raid.WaitSeconds then
 			local group = {}
 			for i = 1, math.min(#raid, Config.Raid.MaxPlayers) do
 				group[i] = raid[i]
@@ -1008,9 +1027,9 @@ local function tick()
 		local q = queues[key]
 		local text = MODES[key].Title .. "\n" .. #q .. "/" .. MODES[key].Max .. " waiting"
 		if key == "Raid" and #q >= 1 then
-			text ..= "\nStarts in " .. math.max(0, math.ceil(Config.Raid.WaitSeconds - (t - joinedAt[q[1]]))) .. "s"
+			text ..= "\nStarts in " .. math.max(0, math.ceil(Config.Raid.WaitSeconds - (t - queueEntries[q[1]].JoinedAt))) .. "s"
 		elseif #q == 1 then
-			local left = math.max(0, math.ceil(F.BotFillSeconds - (t - joinedAt[q[1]])))
+			local left = math.ceil(botWait(q[1], t))
 			text ..= "\nBot joins in " .. left .. "s"
 		elseif readyAt[key] then
 			text ..= "\nStarts in " .. math.max(0, math.ceil(F.FFAWaitSeconds - (t - readyAt[key]))) .. "s"
@@ -1078,6 +1097,13 @@ function Match.Init(info)
 			return
 		end
 		if mode ~= nil and (type(mode) ~= "string" or #mode > 64) then
+			return
+		end
+		if mode == "SkipInviteWait" then
+			local entry = queueEntries[player]
+			if entry and entry.InvitedAt and #queues[queueOf[player]] == 1 then
+				entry.Skip = true
+			end
 			return
 		end
 		if MODES[mode] and pads[mode] then
