@@ -48,34 +48,9 @@ Raid.Init()
 
 -- Keep templates off the replication tree. Only the requesting player's
 -- PlayerGui receives a copy, even when joining a server with a warm cache.
-local previews = {}
-local building = {}
-local function preparePreview(key, player)
-	local def = Config.Characters[key]
-	if not def or not def.Kit then
-		return
-	end
-	if not previews[key] then
-		if building[key] then
-			if player then
-				building[key][player] = true
-			end
-			return
-		end
-		local waiting = {}
-		building[key] = waiting
-		local ok, model = pcall(Npc.BuildPreview, def)
-		building[key] = nil
-		if not ok or not model then
-			return
-		end
-		model.Name = key
-		previews[key] = model
-		for other in waiting do
-			task.defer(preparePreview, key, other)
-		end
-	end
-	if not player or player.Parent ~= Players then
+local Previews = require(script.Parent.Previews)
+local preparePreview = Previews.new(Config.Characters, Npc.BuildPreview, function(player)
+	if player.Parent ~= Players then
 		return
 	end
 	local gui = player:FindFirstChildOfClass("PlayerGui")
@@ -90,13 +65,8 @@ local function preparePreview(key, player)
 		folder.Enabled = false
 		folder.Parent = gui
 	end
-	if not folder:FindFirstChild(key) then
-		-- Count the copy, not the template: non-Archivable parts don't clone, and the client waits for this many.
-		local copy = previews[key]:Clone()
-		copy:SetAttribute("PreviewSize", #copy:GetDescendants())
-		copy.Parent = folder
-	end
-end
+	return folder
+end)
 
 Remotes.RequestPreview.OnServerEvent:Connect(function(player, key)
 	if Guard.Allow(player, "RequestPreview") and type(key) == "string" and #key <= 64 then
