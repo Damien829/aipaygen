@@ -4,7 +4,7 @@ return function(t)
 	local build = require(shared.QuickBuild)
 	local rewards = require(game:GetService("ServerScriptService").Server.TutorialRewards)
 
-	t.test("selections, Done and Move share one claim across rejoin", function()
+	t.test("repeated accepted taps, Done and Move share one claim across rejoin", function()
 		local data = { Coins = config.StartCoins }
 		t.expect.equal(rewards.payStep(data, "QuickBuild"), 50)
 		t.expect.equal(rewards.payStep(data, "QuickBuild"), nil)
@@ -31,6 +31,24 @@ return function(t)
 			rewards.payStep(data, "KO")
 			t.expect.equal(data.Coins + rewards.Completion, 400)
 		end
+	end)
+
+	t.test("no tap pays once at seven seconds while editing continues", function()
+		local data = { Coins = config.StartCoins }
+		t.expect.equal(build.rewardAt(105, 100), 107)
+		t.expect.equal(build.deadline(105), 113)
+		t.expect.equal(rewards.payStep(data, "QuickBuild"), 50)
+		t.expect.equal(rewards.payStep(data, "QuickBuild"), nil) -- Done
+		t.expect.equal(rewards.payStep(data, "Move"), nil)
+		t.expect.equal(data.Coins, 200)
+	end)
+
+	t.test("late load pays immediately and keeps eight seconds to edit", function()
+		local data = { Coins = config.StartCoins }
+		t.expect.equal(build.rewardAt(111, 100), 111)
+		t.expect.equal(build.deadline(111), 119)
+		t.expect.equal(rewards.payStep(data, "QuickBuild"), 50)
+		t.expect.equal(rewards.payStep(data, "Move"), nil)
 	end)
 
 	t.test("Quick Build allows eight seconds and accounts for load time", function()
