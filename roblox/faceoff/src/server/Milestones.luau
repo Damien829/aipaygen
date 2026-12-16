@@ -5,6 +5,7 @@ local DataService = require(script.Parent.DataService)
 
 local Milestones = {}
 local firstVisit = {}
+local queueInviteLogged = {}
 
 function Milestones.Enroll(player, data)
 	data.FirstSession.Enrolled = true
@@ -13,7 +14,21 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	firstVisit[player] = nil
+	queueInviteLogged[player] = nil
 end)
+
+-- Session only, including returning players. A failed log can retry on the next tap.
+function Milestones.QueueInviteTap(player)
+	if not player.Parent or queueInviteLogged[player] then
+		return
+	end
+	local ok, err = pcall(AnalyticsService.LogCustomEvent, AnalyticsService, player, "QueueInviteTap", 1)
+	if ok then
+		queueInviteLogged[player] = true
+	else
+		warn("[Milestones]", err)
+	end
+end
 
 function Milestones.Record(player, name, taps)
 	if not player.Parent or (name ~= "ReturnNextDay" and not firstVisit[player]) then

@@ -174,6 +174,8 @@ Remotes.Track.OnServerEvent:Connect(function(player, kind, detail)
 	detail = type(detail) == "string" and string.sub(detail, 1, 40) or ""
 	if kind == "LoadDone" and detail == "" then
 		Milestones.Record(player, "LoadDone")
+	elseif kind == "QueueInviteTap" and detail == "" then
+		Milestones.QueueInviteTap(player)
 	elseif kind == "QuickBuildShown" and detail == "" then
 		Milestones.QuickBuildShown(player, DataService.Get(player))
 	elseif kind == "QuickBuildDone" and player:GetAttribute("QuickBuildEligible")
