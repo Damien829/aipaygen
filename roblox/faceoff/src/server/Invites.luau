@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local DataService = require(script.Parent.DataService)
+local Presence = require(script.Parent.Presence)
 local Profile = require(script.Parent.Profile)
 
 local Invites = {}
@@ -50,11 +51,15 @@ function Invites.OnJoin(player, isNew)
 	end
 	Profile.AddCoins(player, Config.InviteWelcomeCoins)
 	task.defer(function()
-		local showAt = os.clock() + 14 -- after the loading screen
+		local scheduled = os.clock()
 		if not DataService.Save(player) then
 			return
 		end
-		task.wait(math.max(0, showAt - os.clock()))
+		local ready = Presence.Wait(player)
+		if not ready then
+			return
+		end
+		task.wait(math.max(0, math.max(scheduled, ready) + 14 - os.clock()))
 		local deadline = os.clock() + 120
 		while player.Parent and Profile.GetActivity(player) do
 			if os.clock() >= deadline then
