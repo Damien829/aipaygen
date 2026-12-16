@@ -17,6 +17,7 @@ local Visuals = require(script.Parent.Visuals)
 local Analytics = require(script.Parent.Analytics)
 local Milestones = require(script.Parent.Milestones)
 local Calendar = require(ReplicatedStorage.Shared.Calendar)
+local DailyPreview = require(ReplicatedStorage.Shared.DailyPreview)
 
 local Profile = {}
 
@@ -735,6 +736,12 @@ end
 
 function Profile.CanClaimDaily(data)
 	return Calendar.CanClaimDaily(data.LastDaily, os.time())
+end
+
+function Profile.DailyPreview(data)
+	local claimedToday = not Profile.CanClaimDaily(data)
+	local today = claimedToday and data.DailyStreak or Calendar.NextStreak(data.LastDaily, data.DailyStreak)
+	return DailyPreview.Line(claimedToday, Config.Daily[today % #Config.Daily + 1].Coins)
 end
 
 function Profile.ClaimDaily(player)

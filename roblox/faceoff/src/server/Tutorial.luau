@@ -86,7 +86,11 @@ local function finish(run, completed)
 	if player.Parent then
 		Remotes.Notify:FireClient(player, { Type = "TutorialDone", Completed = completed })
 		if completed then
-			Profile.Celebrate(player, "YOU'RE READY TO SMASH!", "+" .. Tutorial.Reward .. " coins.\nPress PLAY to fight for real!", "🏆")
+			local text = "+" .. Tutorial.Reward .. " coins. Press PLAY to fight for real!"
+			if data then
+				text ..= "\n" .. Profile.DailyPreview(data)
+			end
+			Profile.Celebrate(player, "YOU'RE READY TO SMASH!", text, "🏆")
 		end
 		Profile.Push(player)
 	end
