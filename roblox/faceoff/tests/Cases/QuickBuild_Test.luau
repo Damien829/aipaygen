@@ -32,6 +32,10 @@ return function(t)
 		data.StarterFinishes.Arms = nil
 		build.applyFinish(config, data, 1)
 		t.expect.truthy(data.StarterFinishes.Arms == nil and data.StarterFinishes.Head == 1)
+		-- Regression: a color pick never swaps out a non-starter part.
+		data.Loadout.Head = "NotStarterHead"
+		build.applyFinish(config, data, 2)
+		t.expect.truthy(data.Loadout.Head == "NotStarterHead" and data.Loadout.Arms == "Drill")
 	end)
 
 	t.test("Quick Build starts with the free Mixer loadout", function()

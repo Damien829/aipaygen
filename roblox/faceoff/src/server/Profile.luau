@@ -460,7 +460,6 @@ function Profile.Equip(player, slot, key, finish)
 			or type(finish) ~= "number" or not Config.StarterFinishes[finish] then
 			return false
 		end
-		data.Loadout[slot] = key
 		QuickBuild.applyFinish(Config, data, finish)
 	else
 		data.StarterFinishes[slot] = nil
