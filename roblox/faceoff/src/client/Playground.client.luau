@@ -83,9 +83,18 @@ CollectionService:GetInstanceRemovedSignal("PlayStar"):Connect(refresh)
 local function starParts()
 	return stars
 end
-local homes = {}
-RunService.RenderStepped:Connect(function()
+local visible = require(ReplicatedStorage.Shared.CosmeticVisible)
+local homes = setmetatable({}, { __mode = "k" })
+local starAcc = 0
+RunService.RenderStepped:Connect(function(dt)
+	starAcc += dt
+	if starAcc < 1 / 30 then return end
+	starAcc %= 1 / 30
+	local camera = Workspace.CurrentCamera
+	if not camera then return end
+	local eye = camera.CFrame.Position
 	local t = os.clock()
+	local anyVisible = false
 	for _, s in starParts() do
 		if not foundLocal[s:GetAttribute("Index")] then
 			local home = homes[s]
@@ -93,9 +102,13 @@ RunService.RenderStepped:Connect(function()
 				home = s.Position
 				homes[s] = home
 			end
+			if not visible(camera, eye, home) then continue end
+			anyVisible = true
 			s.CFrame = CFrame.new(home + Vector3.new(0, math.sin(t * 2 + home.X) * 0.4, 0)) * CFrame.Angles(0, t * 2, 0)
 		end
 	end
+	-- Sleep for three motion ticks when no stars are in view.
+	if not anyVisible then starAcc -= 2 / 30 end
 end)
 
 -- The star counter: big, top-middle, only while you're hunting.
