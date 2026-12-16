@@ -543,11 +543,9 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 end)
 
 -- Spinning part displays + rainbow paint -----------------------------------------------------------------
--- Light on iPads: the tagged lists are kept (not fetched every frame), the loop runs ~30 times a second,
--- and only displays near the camera spin (nobody sees a far-away one turning, but moving a whole model
--- every frame still costs).
-local spinAngle = 0
-local hue = 0
+local visible = require(ReplicatedStorage.Shared.CosmeticVisible)
+-- Keep motion at 30 Hz and accumulate color time independently.
+local elapsed = 0
 local tagged = {}
 local function keep(tag)
 	tagged[tag] = CollectionService:GetTagged(tag)
@@ -560,19 +558,23 @@ end
 keep("Spin")
 keep("Sweep")
 keep("RainbowPart")
-local SPIN_NEAR = 140
+local colorAcc = 0
 local acc = 0
 RunService.RenderStepped:Connect(function(dt)
+	colorAcc += dt
 	acc += dt
 	if acc < 1 / 30 then
 		return
 	end
 	dt, acc = acc, 0
-	spinAngle += dt * 0.8
-	local eye = Workspace.CurrentCamera and Workspace.CurrentCamera.CFrame.Position or Vector3.zero
+	elapsed += dt
+	local spinAngle = elapsed * 0.8
+	local camera = Workspace.CurrentCamera
+	if not camera then return end
+	local eye = camera.CFrame.Position
 	for _, model in tagged.Spin do
 		local core = model.PrimaryPart
-		if core and (core.Position - eye).Magnitude < SPIN_NEAR then
+		if core and visible(camera, eye, core.Position) then
 			local base = model:GetAttribute("BaseCFrame")
 			if not base then
 				model:SetAttribute("BaseCFrame", core.CFrame)
@@ -583,6 +585,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	-- Sweeping stage spotlights
 	for _, rig in tagged.Sweep do
+		if not visible(camera, eye, rig.Position) then continue end
 		local base = rig:GetAttribute("BaseCFrame")
 		if not base then
 			rig:SetAttribute("BaseCFrame", rig.CFrame)
@@ -591,9 +594,14 @@ RunService.RenderStepped:Connect(function(dt)
 		local phase = rig:GetAttribute("SweepPhase") or 0
 		rig.CFrame = CFrame.new(base.Position) * CFrame.Angles(0, math.sin(spinAngle * 0.7 + phase) * 0.6, 0) * (base - base.Position)
 	end
-	hue = (hue + dt * 0.25) % 1
+	if colorAcc < 0.1 then return end
+	colorAcc %= 0.1
+	local hue = (elapsed * 0.25) % 1
+	local color = Color3.fromHSV(hue, 0.85, 1)
 	for _, part in tagged.RainbowPart do
-		part.Color = Color3.fromHSV(hue, 0.85, 1)
+		if visible(camera, eye, part.Position) then
+			part.Color = color
+		end
 	end
 end)
 
@@ -819,7 +827,10 @@ end)
 local blimps = {}
 local function addBlimp(model)
 	if model:IsA("Model") and model.PrimaryPart then
-		blimps[model] = model:GetPivot()
+		blimps[model] = {
+			base = model:GetPivot(), checkAt = 0, span = model:GetAttribute("Span") or 30,
+			period = model:GetAttribute("Period") or 50, phase = model:GetAttribute("Phase") or 0,
+		}
 	end
 end
 for _, model in CollectionService:GetTagged("AdBlimp") do
@@ -832,16 +843,27 @@ CollectionService:GetInstanceRemovedSignal("AdBlimp"):Connect(function(model)
 	blimps[model] = nil
 end)
 RunService.RenderStepped:Connect(function()
+	local camera = Workspace.CurrentCamera
+	if not camera or not next(blimps) then return end
+	local eye = camera.CFrame.Position
 	local t = Workspace:GetServerTimeNow()
-	for model, base in blimps do
+	for model, data in blimps do
+		if t < data.checkAt then continue end
 		if model.Parent then
-			local span = model:GetAttribute("Span") or 30
-			local period = model:GetAttribute("Period") or 50
-			local phase = model:GetAttribute("Phase") or 0
-			local x = math.sin(t * 2 * math.pi / period + phase) * span
-			local y = math.sin(t * 0.6 + phase) * 0.8
-			local tilt = math.cos(t * 2 * math.pi / period + phase) * 0.04
-			model:PivotTo(base * CFrame.new(x, y, 0) * CFrame.Angles(0, 0, tilt))
+			local base = data.base
+			if (base.Position - eye).Magnitude > 151 + data.span then
+				data.checkAt = t + 0.1
+				continue
+			end
+			local angle = t * 2 * math.pi / data.period + data.phase
+			local x = math.sin(angle) * data.span
+			local y = math.sin(t * 0.6 + data.phase) * 0.8
+			local target = base * CFrame.new(x, y, 0)
+			if visible(camera, eye, target.Position) then
+				model:PivotTo(target * CFrame.Angles(0, 0, math.cos(angle) * 0.04))
+			else
+				data.checkAt = t + 0.1
+			end
 		else
 			blimps[model] = nil
 		end
@@ -852,10 +874,15 @@ end)
 -- drones bob and searchlights / lasers sweep. Moved here on each screen: smooth, no network cost.
 local movers = {}
 local function addMover(inst)
+	if not inst.Parent or not CollectionService:HasTag(inst, "FutureMover") then return end
 	if inst:IsA("Model") and not inst.PrimaryPart then
 		return
 	end
-	movers[inst] = inst:IsA("Model") and inst:GetPivot() or inst.CFrame
+	-- Future sets these once before tagging. Recheck inactive scenery at 10 Hz.
+	movers[inst] = {
+		base = inst:IsA("Model") and inst:GetPivot() or inst.CFrame,
+		mode = inst:GetAttribute("Mode"), checkAt = 0,
+	}
 end
 for _, inst in CollectionService:GetTagged("FutureMover") do
 	addMover(inst)
@@ -886,17 +913,16 @@ end
 RunService.RenderStepped:Connect(function()
 	local t = Workspace:GetServerTimeNow()
 	local camera = Workspace.CurrentCamera
-	local camPos = camera and camera.CFrame.Position
-	for inst, base in movers do
-		if not inst.Parent then
-			movers[inst] = nil
+	if not camera then return end
+	local eye = camera.CFrame.Position
+	for inst, data in movers do
+		if t < data.checkAt then continue end
+		local base, mode = data.base, data.mode
+		-- Lane traffic can cross the camera even when its starting point is far away.
+		if mode ~= "Lane" and not visible(camera, eye, base.Position) then
+			data.checkAt = t + 0.1
 			continue
 		end
-		-- skip anything far from the camera (other arenas)
-		if camPos and (base.Position - camPos).Magnitude > 900 then
-			continue
-		end
-		local mode = inst:GetAttribute("Mode")
 		if mode == "Lane" then
 			local from, to = inst:GetAttribute("From") or 0, inst:GetAttribute("To") or 0
 			local span = to - from
@@ -905,7 +931,12 @@ RunService.RenderStepped:Connect(function()
 			local loop = span / math.max(speed, 0.1) + gap
 			local k = ((t + (inst:GetAttribute("Phase") or 0) / math.max(speed, 0.1)) % loop) * speed
 			local x = from + math.min(k, span)
-			place(inst, base + Vector3.new(x - base.Position.X, 0, 0))
+			local target = base + Vector3.new(x - base.Position.X, 0, 0)
+			if visible(camera, eye, target.Position) then
+				place(inst, target)
+			else
+				data.checkAt = t + 0.1
+			end
 		elseif mode == "Spin" then
 			local angle = t * (inst:GetAttribute("Speed") or 0.2) * math.pi * 2
 			local axis = inst:GetAttribute("Axis")
