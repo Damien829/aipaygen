@@ -69,7 +69,6 @@ local function preparePreview(key, player)
 			return
 		end
 		model.Name = key
-		model:SetAttribute("PreviewSize", #model:GetDescendants())
 		previews[key] = model
 		for other in waiting do
 			task.defer(preparePreview, key, other)
@@ -91,7 +90,10 @@ local function preparePreview(key, player)
 		folder.Parent = gui
 	end
 	if not folder:FindFirstChild(key) then
-		previews[key]:Clone().Parent = folder
+		-- Count the copy, not the template: non-Archivable parts don't clone, and the client waits for this many.
+		local copy = previews[key]:Clone()
+		copy:SetAttribute("PreviewSize", #copy:GetDescendants())
+		copy.Parent = folder
 	end
 end
 
