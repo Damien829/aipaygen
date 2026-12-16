@@ -961,8 +961,15 @@ function friendsPanel.CanInvite()
 	return ok and can == true
 end
 
-function friendsPanel.Invite()
-	if friendsPanel.CanInvite() then
+function friendsPanel.Invite(queueToken)
+	local canInvite = friendsPanel.CanInvite()
+	if queueToken then
+		if queueToken ~= friendsPanel.QueueInviteToken or not friendsPanel.QueueInvite.Parent.Visible then
+			return
+		end
+		friendsPanel.QueueInvite.Visible = canInvite
+	end
+	if canInvite then
 		-- The invite carries who sent it, so a NEW friend who joins pays out coins to both of you (server/Invites).
 		local options = Instance.new("ExperienceInviteOptions")
 		options.LaunchData = game:GetService("HttpService"):JSONEncode({ inv = player.UserId })
@@ -972,7 +979,9 @@ function friendsPanel.Invite()
 		toast("Invites aren't available right now.")
 	end
 end
-inviteButton.Activated:Connect(friendsPanel.Invite)
+inviteButton.Activated:Connect(function()
+	friendsPanel.Invite()
+end)
 label({ Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(10, 62), Text = "🎁 A new friend joins you: you get +" .. Config.InviteRewardCoins .. " coins, they get +" .. Config.InviteWelcomeCoins .. "!", TextSize = 15, TextColor3 = Color3.fromRGB(140, 255, 170), Parent = friendsPanel.Body })
 label({ Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(10, 86), Text = "👥 Party up (+10% Star XP together) or ⚔ challenge to a private 1v1:", TextSize = 15, TextColor3 = Color3.fromRGB(255, 225, 180), Parent = friendsPanel.Body })
 local friendsList = scroller(friendsPanel.Body, UDim2.new(1, 0, 1, -116), UDim2.fromOffset(0, 114))
@@ -1597,6 +1606,31 @@ local leaveButton = button("Leave", RED, UDim2.fromOffset(100, 44), queueBar, { 
 leaveButton.Activated:Connect(function()
 	Remotes.Queue:FireServer(nil)
 end)
+
+-- Center the touch target above the bar, between the movement and jump controls.
+friendsPanel.QueueInvite = button("INVITE A FRIEND", GREEN, UDim2.fromOffset(164, 46), queueBar, {
+	Position = UDim2.new(0.5, -82, 0, -54), TextSize = 15, Visible = false,
+})
+friendsPanel.QueueInvite.Activated:Connect(function()
+	if not queueBar.Visible or not friendsPanel.QueueInvite.Visible then
+		return
+	end
+	Remotes.Track:FireServer("QueueInviteTap")
+	friendsPanel.Invite(friendsPanel.QueueInviteToken)
+end)
+
+function friendsPanel.UpdateQueueInvite()
+	friendsPanel.QueueInvite.Visible = false
+	friendsPanel.QueueInviteToken = {}
+	if queueMode == "FFA" or queueMode == "Ranked" then
+		local token = friendsPanel.QueueInviteToken
+		task.defer(function()
+			if friendsPanel.CanInvite() and token == friendsPanel.QueueInviteToken then
+				friendsPanel.QueueInvite.Visible = true
+			end
+		end)
+	end
+end
 
 -- Pop-ups: celebrate, offer, revive, results ---------------------------------------------------------------------------------
 local function popupFrame(color, height)
@@ -2727,6 +2761,7 @@ Remotes.Notify.OnClientEvent:Connect(function(msg)
 	elseif t == "Queue" then
 		queueMode = msg.Mode
 		queueSince = msg.Since or serverNow()
+		friendsPanel.UpdateQueueInvite()
 		refreshVisibility()
 		if msg.Mode then
 			sound(1.4, 0.4)
