@@ -17,6 +17,7 @@ local Analytics = require(script.Parent.Analytics)
 local Milestones = require(script.Parent.Milestones)
 local Guard = require(script.Parent.Guard)
 local Lava = require(script.Parent.Lava)
+local TagRoster = require(script.Parent.TagRoster)
 
 local F = Config.Fight
 
@@ -649,12 +650,12 @@ function tagKO(ctx, entry, rec, position)
 	Combat.SetDamage(rec, 0) -- a fresh start next time they tag in
 	Match.Broadcast(ctx)
 	task.wait(F.RespawnDelay)
-	if ctx.Done then
+	-- Left the game, or the partner already tagged in during the wait: nothing more to do.
+	if ctx.Done or entry.Out or t.Active ~= entry then
 		return
 	end
 	if #t.Members > 1 then
 		bench(ctx, entry)
-		t.Active = entry
 		tagSwap(ctx, t, true) -- the partner jumps in
 	else
 		unpark(rec)
@@ -664,10 +665,24 @@ function tagKO(ctx, entry, rec, position)
 	end
 end
 
+-- A fighter left the game: their partner takes the stage alone (never stuck on the bench).
+local function tagLeave(ctx, entry)
+	local t = ctx.TagTeams and ctx.TagTeams[entry.Team]
+	if not t or ctx.Done then
+		return
+	end
+	local partner = TagRoster.Leave(t, entry)
+	if partner and not partner.Out then
+		tagIn(ctx, partner, ctx.RespawnPoint)
+		Combat.NotifyCtx(ctx, { Type = "TagSwap", Model = partner.Rec and partner.Rec.Model, Name = partner.Name })
+	end
+	tagSend(ctx)
+end
+
 function startTagTeam(ctx)
 	ctx.TagTeams = {}
 	for _, entry in ctx.Entries do
-		if entry.Team then
+		if entry.Team and not entry.Out then -- (Out: left during the countdown)
 			local t = ctx.TagTeams[entry.Team]
 			if not t then
 				t = { Members = {}, Lives = Config.TagTeam.Stocks, ReadyAt = 0 }
@@ -1039,6 +1054,7 @@ function Match.ClearPlayer(player)
 		entry.Rewarded = true -- leaving early gives no rewards
 		if entry.Ctx.Kind == "Match" then
 			eliminate(entry.Ctx, entry)
+			tagLeave(entry.Ctx, entry)
 			if not entry.Ctx.Done then
 				Match.Broadcast(entry.Ctx)
 			end
@@ -1151,6 +1167,9 @@ function Match.Init(info)
 				return
 			end
 			local party = partyOf[other]
+			if party and party == partyOf[player] then
+				return -- they invited each other: already together
+			end
 			if not party then
 				party = { Members = { other } }
 				partyOf[other] = party

@@ -36,6 +36,15 @@ return function(t)
 		expect.truthy(HitMath.BodyDistance(Vector3.new(0, 5, 0), 1.8, Vector3.new(0, 2, 0)) == 0)
 	end)
 
+	t.test("charge boosts only the charged heavy, and only while it lasts", function()
+		local heavy, jab = {}, {}
+		local rec = { ChargeMult = 1.6, ChargeMove = heavy, ChargeUntil = 10 }
+		expect.equal(HitMath.ChargeMult(rec, heavy, 9), 1.6)
+		expect.equal(HitMath.ChargeMult(rec, jab, 9), 1)
+		expect.equal(HitMath.ChargeMult(rec, heavy, 10), 1)
+		expect.equal(HitMath.ChargeMult({}, heavy, 9), 1)
+	end)
+
 	t.test("every hero signature move has an animation and a known sound", function()
 		for key, hero in Config.Characters do
 			if hero.Signature then

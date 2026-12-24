@@ -28,6 +28,7 @@ local function lockedByOther(data)
 	return lock and lock.JobId ~= JOB_ID and os.time() - lock.Time < LOCK_TIMEOUT
 end
 
+local releasing = {} -- [key] = true while a leaving player's last save is still on its way
 local profiles = {} -- [Player] = { Data, Key, CanSave }
 
 local DEFAULT = {
@@ -153,6 +154,12 @@ end
 
 function DataService.Load(player)
 	local key = "Player_" .. player.UserId
+	-- Back in the same server before the last save landed? Wait for it. The session lock can't catch
+	-- this (same server), and loading early would bring back the older coins.
+	local deadline = os.clock() + 15
+	while releasing[key] and os.clock() < deadline do
+		task.wait(0.1)
+	end
 	local ok, result
 	local errors = 0
 	for _ = 1, LOCK_RETRIES do
@@ -271,7 +278,13 @@ function DataService._write(profile, release)
 end
 
 function DataService.Release(player)
+	local profile = profiles[player]
+	if not profile then
+		return
+	end
+	releasing[profile.Key] = true
 	DataService.Save(player, true)
+	releasing[profile.Key] = nil
 	profiles[player] = nil
 end
 

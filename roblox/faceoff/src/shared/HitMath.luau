@@ -15,4 +15,13 @@ function HitMath.HitRadius(scale)
 	return 1.6 * (scale or 1)
 end
 
+-- Damage multiplier of a hit. Only the charged heavy itself is boosted: a jab, special or Super
+-- thrown right after a charged heavy hits as normal.
+function HitMath.ChargeMult(rec, move, t)
+	if rec.ChargeMult and rec.ChargeMove == move and (rec.ChargeUntil or 0) > t then
+		return rec.ChargeMult
+	end
+	return 1
+end
+
 return HitMath

@@ -201,20 +201,22 @@ Remotes.Track.OnServerEvent:Connect(function(player, kind, detail)
 	end
 end)
 -- Play time: once a minute (10-minute gift, session-length funnel).
-Players.PlayerAdded:Connect(function(player)
+local function trackPlaytime(player)
 	Analytics.SessionStep(player, 1)
-	task.spawn(function()
-		local minutes = 0
-		while player.Parent do
-			task.wait(60)
-			if not player.Parent then
-				break
-			end
-			minutes += 1
-			Profile.TickPlaytime(player, minutes)
+	local minutes = 0
+	while player.Parent do
+		task.wait(60)
+		if not player.Parent then
+			break
 		end
-	end)
-end)
+		minutes += 1
+		Profile.TickPlaytime(player, minutes)
+	end
+end
+Players.PlayerAdded:Connect(trackPlaytime)
+for _, player in Players:GetPlayers() do
+	task.spawn(trackPlaytime, player) -- joined while the server was still starting
+end
 Remotes.Tag.OnServerEvent:Connect(function(player)
 	if Guard.Allow(player, "Emote") then
 		Match.RequestTag(player)

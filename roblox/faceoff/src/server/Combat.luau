@@ -444,7 +444,7 @@ end
 -- opts: Damage, Speed (fixed launch speed), Angle
 function Combat.Hit(attacker, target, move, dir, opts)
 	opts = opts or {}
-	local charged = attacker.ChargeMult and (attacker.ChargeUntil or 0) > now() and attacker.ChargeMult or 1
+	local charged = HitMath.ChargeMult(attacker, move, now())
 	local amount = (opts.Damage or move.Damage) * charged
 	setDamage(target, target.Damage + amount)
 	if Combat.Hooks.OnDamage then
@@ -904,11 +904,14 @@ Remotes.Attack.OnServerEvent:Connect(function(player, kind, charge)
 	if charge ~= nil and (type(charge) ~= "number" or not (math.abs(charge) < math.huge)) then
 		return
 	end
-	if kind == "Heavy" and charge ~= nil then
+	if kind == "Heavy" then
 		-- Hold-to-charge smash: up to +60% damage and a harder launch (the client can't send more).
+		-- Tied to this one heavy, so it never boosts jabs, specials or Supers.
 		local rec = Combat.ForPlayer(player)
-		if rec then
-			rec.ChargeMult = 1 + math.clamp(charge, 0, 1) * 0.6
+		if rec and (rec.Cool.Heavy or 0) <= now() then
+			local arms = Config.Parts[rec.Loadout.Arms]
+			rec.ChargeMove = charge ~= nil and arms and arms.Move or nil
+			rec.ChargeMult = 1 + math.clamp(charge or 0, 0, 1) * 0.6
 			rec.ChargeUntil = now() + 0.9
 		end
 	end
