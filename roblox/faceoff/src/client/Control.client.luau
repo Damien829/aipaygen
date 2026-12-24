@@ -913,13 +913,14 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 			and (airJumpsLeft > 0 or not recoveryUsed)
 	else
 		recoveryHint.Visible = false
+		ledgeClimb = nil -- never finish an old climb in the next arena
 	end
 	if now < dashUntil and not stunned and not parked then
 		local v = root.AssemblyLinearVelocity
 		root.AssemblyLinearVelocity = Vector3.new(dashDir.X * F.DodgeSpeed, math.max(v.Y, -8), dashDir.Z * F.DodgeSpeed)
 	end
 	if character:GetAttribute("Glide") and not stunned and not parked then
-		local held = UserInputService:IsKeyDown(Enum.KeyCode.Space) or humanoid.Jump
+		local held = UserInputService:IsKeyDown(Enum.KeyCode.Space) or humanoid.Jump or touchJumpHeld
 		local v = root.AssemblyLinearVelocity
 		if held and v.Y < -10 then
 			root.AssemblyLinearVelocity = Vector3.new(v.X, -10, v.Z)
@@ -1409,6 +1410,9 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 	end
 	if not bar.Visible then
+		-- A finger still down when the buttons hide may never send its release.
+		touchJumpHeld = false
+		chargeStart = nil
 		return
 	end
 	labelClock += dt
