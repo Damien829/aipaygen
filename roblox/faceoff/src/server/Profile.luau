@@ -1334,7 +1334,7 @@ function Profile.SetupPlayer(player)
 		end
 		local returning = data.FirstSeen ~= 0 and Calendar.Day(os.time()) > Calendar.Day(data.FirstSeen)
 		if data.LastWeekSeen ~= 0 and data.LastWeekSeen ~= week then
-			local names = { Raid = "Boss Raid", Chaos = "Chaos FFA", FFA = "Quick Match", KotH = "King of the Hill", Duo = "2v2 Teams", Ranked = "Ranked" }
+			local names = { Raid = "Boss Raid", Chaos = "Chaos FFA", FFA = "Quick Match", KotH = "King of the Hill", Duo = "2v2 Teams", Tag = "Tag Team", Ranked = "Ranked" }
 			Presence.Delay(player, 12, function() -- after the loading screen and daily reward
 				if player.Parent then
 					Profile.Celebrate(player, "NEW WEEK!", "3 new weekly challenges are up (MENU › Quests).\n⭐ Featured mode: " .. (names[Config.FeaturedMode(week)] or "?") .. " (+25% XP)" .. eventLine, "🗓️")
