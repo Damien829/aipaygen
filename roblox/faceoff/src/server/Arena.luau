@@ -51,6 +51,16 @@ function Arena.Acquire()
 	return nil
 end
 
+-- True when a match could get an arena right now (takes nothing).
+function Arena.HasFree()
+	for i = 1, SLOTS do
+		if not used[i] then
+			return true
+		end
+	end
+	return false
+end
+
 function Arena.Release(ctx)
 	if ctx.Released then
 		return

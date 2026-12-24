@@ -890,16 +890,20 @@ local function runMatch(slot, mode, players, botCount, holder)
 	finish(ctx)
 end
 
+local function toastBusy(players)
+	for _, player in players do
+		-- tick() retries 4x a second; only remind every 10 seconds.
+		if not busyToastAt[player] or os.clock() - busyToastAt[player] > 10 then
+			busyToastAt[player] = os.clock()
+			Profile.Toast(player, "All arenas are busy. Your match starts in a moment!")
+		end
+	end
+end
+
 local function start(mode, players, botCount)
 	local slot = Arena.Acquire()
 	if not slot then
-		for _, player in players do
-			-- tick() retries 4x a second; only remind every 10 seconds.
-			if not busyToastAt[player] or os.clock() - busyToastAt[player] > 10 then
-				busyToastAt[player] = os.clock()
-				Profile.Toast(player, "All arenas are busy. Your match starts in a moment!")
-			end
-		end
+		toastBusy(players)
 		return false
 	end
 	for _, player in players do
@@ -992,12 +996,16 @@ local function tick()
 			for i = 1, math.min(#raid, Config.Raid.MaxPlayers) do
 				group[i] = raid[i]
 			end
-			for _, player in group do
-				leaveQueue(player) -- (tells the client the queue is over)
-			end
-			if not Match.StartRaid(group) then
+			if not Arena.HasFree() then
+				toastBusy(group) -- keep their place: the raid starts as soon as an arena frees up
+			else
 				for _, player in group do
-					Profile.SetActivity(player, nil)
+					leaveQueue(player) -- (tells the client the queue is over)
+				end
+				if not Match.StartRaid(group) then
+					for _, player in group do
+						Profile.SetActivity(player, nil)
+					end
 				end
 			end
 		end
