@@ -326,7 +326,22 @@ function Raid.Start(players)
 		Match.Place(entry, ctx, ctx.Spawns[spots[i]] or ctx.Spawns[1], 2)
 	end
 	local bossEntry = { Name = R.Boss.Name, Stocks = 1, MaxStocks = 1, KOs = 0, Ctx = ctx, Team = "Boss", Boss = true }
-	local boss = Npc.Spawn(ctx, R.Boss, ctx.Spawns[2], "Boss")
+	local okBoss, boss = pcall(Npc.Spawn, ctx, R.Boss, ctx.Spawns[2], "Boss")
+	if not okBoss then
+		-- Never leave the team stuck in an arena with no boss.
+		warn("[Raid] boss spawn failed:", boss)
+		raid.Over = true
+		for _, player in players do
+			if player.Parent and Match.EntryOf(player) and Match.EntryOf(player).Ctx == ctx then
+				Match.SendHome(player)
+				Profile.Toast(player, "The boss didn't show up. Try the raid again!")
+			end
+		end
+		ctx.Done = true
+		raids[ctx] = nil
+		Arena.Release(ctx)
+		return false
+	end
 	boss.Entry = bossEntry
 	bossEntry.Rec = boss
 	table.insert(ctx.Entries, bossEntry)
