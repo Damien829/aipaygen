@@ -239,7 +239,7 @@ local function skyCity(model, origin, theme, rng)
 	holo(model, CFrame.new(origin + Vector3.new(-62, 22, -44)), 18, 9, theme.Accent, "SMASH")
 	holo(model, CFrame.new(origin + Vector3.new(70, 30, -52)), 16, 8, rgb(255, 150, 40), "SKY CITY")
 	-- Hover traffic: three lanes at different depths and heights.
-	local lanes = { { -30, 14, 20 }, { -46, 30, -26 }, { -62, 4, 34 } }
+	local lanes = { { -30, 14, 20 }, { -46, 30, 26 }, { -62, 4, 34 } }
 	for li, lane in lanes do
 		for k = 1, 2 do -- a calm sky: a couple of cars per lane, not a swarm
 			flyer(model, origin + Vector3.new(0, lane[2], lane[1]), accents[(li + k) % 3 + 1], lane[3], origin.X - 200, origin.X + 200, k * 200, 1.2)

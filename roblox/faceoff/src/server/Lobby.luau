@@ -322,6 +322,16 @@ local function rewardText(reward)
 	if reward.Revive then
 		table.insert(bits, "💨 Second Wind")
 	end
+	if reward.Emote then
+		for _, e in Config.Emotes do
+			if e.Key == reward.Emote then
+				table.insert(bits, e.Icon .. " " .. e.Name .. " emote")
+			end
+		end
+	end
+	if reward.Trail and Config.Trails[reward.Trail] then
+		table.insert(bits, "✨ " .. Config.Trails[reward.Trail].Name .. " trail")
+	end
 	return table.concat(bits, "\n")
 end
 Lobby.RewardText = rewardText
