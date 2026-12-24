@@ -812,8 +812,9 @@ task.spawn(function()
 				})
 				sweat.Rate = model:GetAttribute("Winded") and 14 or 0
 			elseif torso then
-				for _, name in { "MixSmoke", "MixSparks" } do
-					local e = torso:FindFirstChild(name)
+				local head = model:FindFirstChild("Head") or torso
+				for _, name in { "MixSmoke", "MixSparks", "MixSweat" } do
+					local e = (name == "MixSweat" and head or torso):FindFirstChild(name)
 					if e then
 						e.Rate = 0
 					end
