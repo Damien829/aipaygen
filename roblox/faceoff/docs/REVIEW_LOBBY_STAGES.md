@@ -1,0 +1,4 @@
+- Lobby.luau:325 — Walk up to Star Road tiles 2, 5 or 9 to see only the tier number, or 6, 10 or 13 to see only part of the reward. The signs omitted emotes and trails. **fixed**
+- Future.luau:242 — Enter Sky City and watch the middle traffic lane. Speed -26 makes the client subtract distance from the left endpoint, so neither car crosses the stage. **fixed** with speed 26, matching the client's forward-only lane calculation.
+- Stages.luau — no bug found
+- Visuals.luau — no bug found
