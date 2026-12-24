@@ -336,7 +336,7 @@ local function predictAttack(character, kind)
 		key, move = weapon.Anim, weapon.Move
 	elseif kind == "Light" then
 		local style = AnimPack.Styles[character:GetAttribute("Style") or "Boxer"] or AnimPack.Styles.Boxer
-		if now - predictLastLight > 0.9 then
+		if now - predictLastLight > 1.1 then -- (same reset as Combat.Attack, or the swing shown is the wrong one)
 			predictCombo = 0
 		end
 		predictLastLight = now
@@ -402,7 +402,7 @@ local function attack(kind, charge)
 	end
 	if (localCool[kind] or 0) > os.clock() then
 		-- Input buffer: pressed a little early? It fires the moment the move is ready.
-		pendingAttack = { Kind = kind, At = os.clock() }
+		pendingAttack = { Kind = kind, At = os.clock(), Charge = charge }
 		return
 	end
 	pendingAttack = nil
@@ -754,7 +754,7 @@ RunService:BindToRenderStep("MixControl", Enum.RenderPriority.Input.Value + 1, f
 		if now - pendingAttack.At > 0.25 then
 			pendingAttack = nil
 		elseif (localCool[pendingAttack.Kind] or 0) <= now then
-			attack(pendingAttack.Kind)
+			attack(pendingAttack.Kind, pendingAttack.Charge)
 		end
 	end
 	if match and not controllingJumps then
